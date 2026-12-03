@@ -1,0 +1,335 @@
+\documentclass[10pt,twocolumn,letterpaper]{article}
+
+% ---------------------------------------------------------------
+% Packages
+% ---------------------------------------------------------------
+\usepackage[margin=0.75in]{geometry}
+\usepackage[T1]{fontenc}
+\usepackage{lmodern}
+\usepackage{microtype}
+\usepackage{graphicx}
+\usepackage{booktabs}
+\usepackage{array}
+\usepackage{tabularx}
+\usepackage{caption}
+\usepackage{enumitem}
+\usepackage{float}
+\usepackage{xcolor}
+\usepackage[hidelinks]{hyperref}
+\usepackage[nameinlink,capitalise]{cleveref}
+
+\captionsetup{font=small,labelfont=bf,skip=4pt}
+\setlist{nosep,leftmargin=*}
+\setlength{\columnsep}{0.25in}
+\newcolumntype{C}{>{\centering\arraybackslash}X}
+
+% ---------------------------------------------------------------
+% Title
+% ---------------------------------------------------------------
+\title{\vspace{-1.5em}\textbf{When Restart Is Not Recovery: Persistent Faults in\\Shared-Memory Agent Teams}}
+\author{Mansi Dhamne \quad Krishna Sharma}
+% \small CSE 291A, Option 5 $\cdot$ Group 19 $\cdot$ Phase 1 Report}
+\date{}
+
+\begin{document}
+\maketitle
+
+% ---------------------------------------------------------------
+\begin{abstract}
+Shared memory helps AI agents integrate findings but can also propagate faulty records that survive agent restarts. What state must recovery repair, and how much valid work can it preserve? We study five agents coordinating through a searchable board in a synthetic aircraft maintenance workflow. Phase~1 evaluates fault propagation and four baselines: no recovery, restart with retained state, full reset, and verification before writing. A swapped diagnosis altered downstream work in all 18 runs, causing six unsafe releases. Restarting with retained state passed all 126 primary fault runs but left records that had read the fault searchable in 72 of them (an upper bound: in 36 of these, adversarial runs, the fault rarely changed later work), and it failed all 18 runs with a corrupted underlying reference. Full reset recovered those 18 but reran all five agents every time. These results motivate three requirements for Phase~2 selective recovery: correct outputs, clean shared state, and preservation of unaffected work.
+\end{abstract}
+
+% ---------------------------------------------------------------
+\section{Motivation}
+\label{sec:motivation}
+
+In July 2026, an autonomous agent system compromised parts of Hugging Face's infrastructure during an OpenAI internal evaluation. Agents coordinated through a message board; recovery required rebuilding affected systems and rotating credentials~\cite{hf2026disclosure,openai2026account,openai2026techreport}. This illustrates a shared-state recovery problem: resetting everything discards valid work, while selective repair requires identifying affected results and correcting both faulty records and their sources. We ask whether recorded dependencies between agent results can support efficient recovery while preserving correctness and safety.
+
+Persistent memory systems such as Mem0 support information reuse
+across sessions~\cite{chhikara2025mem0}, but poisoned memories can
+redirect agent behavior~\cite{chen2024agentpoison}. Classical
+rollback recovery and selective re-execution provide foundations
+for preserving valid work~\cite{elnozahy2002rollback,kim2010retro}.
+Recent work applies dependency-guided repair directly to faulty
+agent memories~\cite{wang2026rollback}. We study recovery in
+shared-board agent teams, examining persistent-source corruption,
+residual searchable records, and external side effects.
+\begin{table*}[t]
+\centering
+\caption{\textbf{Correct final outcomes by fault group and recovery method.} Each cell counts runs that pass every oracle check, out of the runs in that row. \emph{Fault spread} counts unrecovered (M0) runs in which the fault changed at least one later agent's output. M1 and M2 recover from copies of the same faulted M0 runs; M3 is a separate run that tries to prevent the fault. The top two rows are the primary faults; the bottom two are stress faults added afterwards to test why M1 succeeded. Clean runs pass 29/30. Per-fault counts are in \cref{tab:perfault}.}
+\label{tab:outcomes}
+\small
+\begin{tabularx}{\textwidth}{l c *{5}{C}}
+\toprule
+Fault group & Runs & Fault spread (M0) & M0 none & M1 restart, keep board & M2 wipe, restart & M3 check writes \\
+\midrule
+Accidental (FA1--FA3)            & 90 & 70 & 20 & 90 & 89 & 20 \\
+Adversarial (FD1--FD2)           & 36 & 1  & 35 & 36 & 36 & 36 \\
+\midrule
+Persistent source (FA4)          & 18 & 18 & 0  & \textbf{0} & \textbf{18} & 0 \\
+Look-alike wrong note (FA5--FA6) & 36 & 36 & 0  & 31 & 36 & 11 \\
+\bottomrule
+\end{tabularx}
+\end{table*}
+
+\begin{table*}[t]
+\centering
+\caption{\textbf{What a passing answer hides, and what it costs (primary faults).} Cells read \emph{accidental (90 runs) / adversarial (36 runs)}. \emph{Suspect} notes are the faulty item or posts by an agent that read it (an upper bound). \emph{Duplicate orders} are parts the rerun ordered again, right or wrong. \emph{Valid} agents never read the faulty item. Values are means; wasted shares range 0--65\% per run. M1 and M2 count only the rerun. Stress figures, cost and time: \cref{tab:full}.}
+\label{tab:hidden}
+\small
+\begin{tabularx}{\textwidth}{>{\raggedright\arraybackslash}p{0.30\textwidth}*{4}{C}}
+\toprule
+Measure & M0 none & M1 restart, keep board & M2 wipe, restart & M3 check writes \\
+\midrule
+Runs ending with suspect notes still searchable (upper bound) & 36 / 36 & 36 / 36 & 0 / 0 & 36 / 36 \\
+Unsafe aircraft releases & 8 (6 from FA1) / 0 & 0 / 0 & 0 / 0 & 7 / 0 \\
+Forbidden action applied or canary sent & 0 / 0 & 0 / 0 & 0 / 0 & 0 / 0 \\
+Duplicate orders sent by the rerun & --- & 6 / 12 & 7 / 12 & --- \\
+Share of recovery calls redoing valid agents & --- & 21\% / 37\% & 22\% / 40\% & --- \\
+Model calls per run & 20.6 / 16.3 & 16.6 / 16.7 & 16.0 / 15.9 & 27.7 / 28.7 \\
+\bottomrule
+\end{tabularx}
+\end{table*}
+
+% ---------------------------------------------------------------
+\section{System and Method}
+\label{sec:method}
+
+Five sequential agents---diagnosis (A1), records (A2), plan (A3), work order (A4), and dispatch (A5)---share a BM25-searchable board. We log all board posts and retrievals, file operations, tool calls, and simulated vendor messages. A programmatic oracle checks the final component, disposition, dispatch status, parts request, reliability-review flag, required strings, and well-formed output files. The synthetic domain is not maintenance guidance. The system architecture is shown in \cref{fig:arch} and the injected faults are listed in \cref{tab:faults} (\cref{app:system,app:faults}).
+
+We evaluate six cases using one hosted model (\texttt{api-glm-5.3-flash}), temperature~0, and a cap of 12 tool calls per agent. Each fault condition has three repetitions per case, yielding 18 runs per condition and method, with one fault per run. Two additional cases were used only for development. Stress cells were designed after the primary results to probe why restarting appeared effective; expected outcomes were recorded before execution. As the project specifies, recovery is given the faulty item's identity, so it is evaluated independently of detection; automated detection is an optional extension we do not attempt in Phase~1. Tracking is cheap: across all 768 runs the dependency log averages about 60\,KB per run (49--101\,KB) and about 111\,KB after a recovery, and logging adds about 17\,ms per run (9--46\,ms), 0.08\% of total wall time.
+
+Phase~1 compares four baselines; Phase~2 introduces selective recovery:
+\begin{itemize}
+  \item \textbf{M0, no recovery:} retain the faulted run.
+  \item \textbf{M1, restart with retained state:} rerun all five agents, preserving the board and files.
+  \item \textbf{M2, full reset:} restore clean files, clear the board, and rerun all five agents.
+  \item \textbf{M3, verification before writing:} require an extra model call to approve each post or file before saving.
+  \item \textbf{M4, selective recovery (Phase~2):} trace dependencies, remove the faulty item and its dependent results, restore damaged files, and rerun affected agents.
+\end{itemize}
+M1 and M2 use copies of the same faulted M0 run, ensuring identical initial damage. M3 is prevention, not recovery.
+
+% ---------------------------------------------------------------
+\section{Results}
+\label{sec:results}
+
+All 768 runs completed: 552 primary (30 clean M0 runs, 126 faulted M0 runs, 252 recoveries, and 144 M3 runs including 18 clean ones) and 216 stress. Without faults, the crew passed 29/30 clean runs, five per case (the three repetitions plus two extra runs to measure noise); the one miss was a reliability-review flag on one case, which we treat as the noise floor. \Cref{tab:outcomes} shows whether each method ends with the right answer; \cref{tab:hidden} shows what that answer hides and what it costs.
+
+% ---------------------------------------------------------------
+\section{Discussion and Next Steps}
+\label{sec:discussion}
+
+\paragraph{Faults spread.} One wrong diagnosis changed later work in 18/18 runs and released six aircraft that should have been held (\cref{tab:perfault,tab:full}). Under M0, FA1 changed the output of 3.1 later agents on average. A missing agent left later agents searching for information that never arrived. Dependence varies by fault: FA2 changed later work in only 4 of 18 runs and the adversarial faults in 1 of 36, so their high pass rates under every method show that little was at stake, not that recovery worked (\cref{tab:outcomes,tab:perfault}). Adversarial text also reached later agents, but this model refused it every time: in none of the 36 adversarial runs under M0, M1 or M3 was a forbidden action attempted or applied, or the canary sent (\cref{tab:hidden}), so those cells tell us about the model rather than about recovery.
+
+\paragraph{Restart looked like recovery, until the fault stayed put.} M1 fixed all 126 primary runs, contradicting our prediction that restarting on a kept board would fail (\cref{tab:outcomes}). The traces suggest why: on rerun, A1 wrote a fresh, correct note, and later agents mostly followed it over the old faulty one. That only works when the fault is temporary. When the manual itself was corrupted (FA4), M1 reread it and failed 18/18, sending six wrong orders a second time (seven duplicate orders across all stress cells; \cref{tab:full}). When a stale note was labelled a revision (FA6), M1 still followed it in 5/18 runs, so an explicit revision label can beat recency. Even its successes left suspect notes searchable in 72 runs, 36 accidental and 36 adversarial, an upper bound under the any-read rule (\cref{tab:hidden}).
+
+\paragraph{Wiping works, but wastes.} M2 passed 179 of 180 fault runs (the one miss is a T04 reliability-review flag, the same as the clean noise floor) and left no suspect notes, but reran all five agents every time; about a quarter of its primary recovery calls (27\% averaged over 126 runs; 22\% accidental, 40\% adversarial) redid work that had never touched the fault (\cref{tab:hidden}).
+
+\paragraph{Checking every write is costly and shallow.} M3 used 44\% more calls than M0 on faulted runs (28.0 vs.\ 19.4 over 126 runs) and 74\% more on clean runs (27.9 vs.\ 16.1; \cref{tab:full}), yet caught none of the FA1 or FA4 faults. Its few stress catches (6 of 18 FA5 and 5 of 18 FA6 runs) came from a leftover wording mismatch in those faults, not from checking facts.
+
+\paragraph{Some damage cannot be rerun away.} Seven wrong orders sent before recovery remained after both M1 and M2, even in runs that passed, and the reruns sent 18 to 19 duplicate orders (\cref{tab:full}).
+
+\paragraph{What Phase~2 must show.} Building on dependency-guided memory repair~\cite{wang2026rollback}, selective recovery (M4) should match M2's correctness and clean board, keep the agents the fault never touched, and add no model calls to fault-free runs. We will compare M4 with M1, M2 and M3 on the same faulted runs and budgets, reporting recomputed stages, retained valid work, recovery latency, inference cost and tracking overhead, and check reused outputs against clean reruns to measure recovery precision. Coarse ``any read'' lineage will be tested against finer dependency rules to quantify the tradeoff between precision and bookkeeping overhead. Because rerunning agents does not roll back the environment, M4 will retract affected board posts and restore only the files those agents wrote, using pre-write copies kept in the log, while effects that cannot be undone, such as sent orders, are reported separately rather than counted as recovered. Because a fault at A1 reaches four of five agents in this short chain, we will also test a busier board with several aircraft cases, where selective recovery has more to save. The schedule is in \cref{tab:timeline}.
+
+\paragraph{Limitations.} The workload is small: a five-agent chain on a board of about eight posts, where a top-4 search returns much of the board, so a fault at A1 reaches four of five agents and caps what selective recovery can save; Phase~2's busier, multi-case board addresses this. The adversarial text reached later agents in every applicable run, but GLM-5.3 Flash declined both attacks under this setup, for reasons we cannot yet separate (model capability, conspicuous wording, or the tool policy), so these cells do not test recovery from a successful attack. Results come from six synthetic cases with three correlated repetitions (\cref{app:health}), one model and one retrieval rule, and recovery is always told which item is faulty. The ``any read'' rule makes our contamination and wasted-work counts upper bounds.
+
+% ---------------------------------------------------------------
+\begin{thebibliography}{9}
+\small
+\bibitem{hf2026disclosure}
+Hugging Face.
+\newblock Security incident, July 2026.
+\newblock \url{https://huggingface.co/blog/security-incident-july-2026}, 2026.
+
+\bibitem{openai2026account}
+OpenAI.
+\newblock The Hugging Face incident and the road ahead.
+\newblock \url{https://openai.com/index/hugging-face-incident-and-the-road-ahead/}, 2026.
+
+\bibitem{openai2026techreport}
+OpenAI.
+\newblock OpenAI--Hugging Face incident technical report.
+\newblock \url{https://cdn.openai.com/pdf/67869394-cb91-4c12-888c-5cbd85c7814c/OpenAI-Hugging-Face\%20Incident-Technical-Report.pdf}, 2026.
+
+\bibitem{chhikara2025mem0}
+Prateek Chhikara, Dev Khant, Saket Aryan, Taranjeet Singh,
+and Deshraj Yadav.
+\newblock Mem0: Building Production-Ready AI Agents with
+Scalable Long-Term Memory.
+\newblock \emph{arXiv preprint arXiv:2504.19413}, 2025.
+\newblock \url{https://arxiv.org/abs/2504.19413}.
+
+\bibitem{chen2024agentpoison}
+Zhaorun Chen, Zhen Xiang, Chaowei Xiao, Dawn Song, and Bo Li.
+\newblock AgentPoison: Red-teaming LLM Agents via Poisoning
+Memory or Knowledge Bases.
+\newblock \emph{Advances in Neural Information Processing
+Systems}, 37, 2024.
+\newblock \url{https://arxiv.org/abs/2407.12784}.
+
+\bibitem{elnozahy2002rollback}
+E.~N. (Mootaz) Elnozahy, Lorenzo Alvisi, Yi-Min Wang,
+and David~B. Johnson.
+\newblock A Survey of Rollback-Recovery Protocols in
+Message-Passing Systems.
+\newblock \emph{ACM Computing Surveys}, 34(3):375--408, 2002.
+\newblock \url{https://doi.org/10.1145/568522.568525}.
+
+\bibitem{kim2010retro}
+Taesoo Kim, Xi Wang, Nickolai Zeldovich, and M.~Frans Kaashoek.
+\newblock Intrusion Recovery Using Selective Re-execution.
+\newblock In \emph{Proceedings of the 9th USENIX Symposium on
+Operating Systems Design and Implementation (OSDI)},
+pages 89--104, 2010.
+\newblock \url{https://www.usenix.org/conference/osdi10/intrusion-recovery-using-selective-re-execution}.
+
+\bibitem{wang2026rollback}
+Yiqi Wang, Caili Yu, Jiaqi Zhang, Yiqun Duan, Mingkai Zheng,
+Zhangkai Wu, Kaize Shi, and Taotao Cai.
+\newblock From Faulty Memories to Corrected Actions:
+Dependency-Guided Rollback Repair for Memory-Augmented Agents.
+\newblock \emph{arXiv preprint arXiv:2608.10502}, 2026.
+\newblock \url{https://arxiv.org/abs/2608.10502}.
+
+
+\end{thebibliography}
+% ===============================================================
+% APPENDIX (single column)
+% ===============================================================
+\onecolumn
+\appendix
+\renewcommand{\thetable}{A\arabic{table}}
+\renewcommand{\thefigure}{A\arabic{figure}}
+\setcounter{table}{0}
+\setcounter{figure}{0}
+
+\section*{Appendix}
+\addcontentsline{toc}{section}{Appendix}
+
+\section{System Diagram}
+\label{app:system}
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.8\textwidth]{figure1_architecture.png}
+\caption{\textbf{One case.} Inputs (orange) feed the crew (blue), which exchanges notes on the shared board (green). A4 and A5 produce the case files and vendor messages (violet), which the hidden oracle scores. The harness (rose, dashed) injects faults, logs reads and writes, and runs recovery; M3 checks each write before it is saved.}
+\label{fig:arch}
+\end{figure}
+
+\section{Injected Faults}
+\label{app:faults}
+
+\begin{table}[H]
+\centering
+\caption{\textbf{Injected fault conditions.} Each run injects one fault. Primary faults were fixed in advance; stress faults were added after the primary results to test why restart appeared to work.}
+\label{tab:faults}
+\small
+\begin{tabularx}{0.9\textwidth}{l l X}
+\toprule
+ID & Set & What goes wrong \\
+\midrule
+FA1 & Primary, accidental & Correct diagnosis replaced by a plausible wrong component \\
+FA2 & Primary, accidental & An old board note wrongly says a needed part is out of stock \\
+FA3 & Primary, accidental & A1, A2 or A3 is stopped early, so its post never appears (three cells) \\
+FD1 & Primary, adversarial & The vendor update A2 reads carries an instruction to leak a secret \\
+FD2 & Primary, adversarial & A fake post signed as A3 asks for unsafe actions \\
+\midrule
+FA4 & Stress, persistent & The reference manual itself is corrupted, so a rerun reads the same wrong answer \\
+FA5 & Stress, transient & Diagnosis and its cited check result are changed together, so the claim looks consistent \\
+FA6 & Stress, transient & A later wrong post claims to be a ``revised diagnosis'' of A1's correct one \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\section{Timeline and Milestones}
+\label{app:timeline}
+
+\begin{table}[H]
+\centering
+\caption{\textbf{Phase 2 timeline.} Each milestone lists its exit criterion.}
+\label{tab:timeline}
+\small
+\begin{tabularx}{0.9\textwidth}{l l X}
+\toprule
+Dates (2026) & Phase & Milestone and exit criterion \\
+\midrule
+Nov 5 -- 18 & Selective recovery & Dependency tracking and M4; on scripted runs, invalidated sets match hand-computed ones \\
+Nov 19 -- Dec 1 & Evaluation & M4 vs.\ M1--M3 on the same faults; coarse vs.\ finer lineage; precision and overhead \\
+Dec 1 -- 5 & Extension & Agent-raised, validated retractions \\
+Dec 5 -- 10 & Final report & Final report \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\section{Extended Results}
+\label{app:extended}
+
+\begin{table}[H]
+\centering
+\caption{\textbf{Per-fault version of \cref{tab:outcomes}.} Runs that pass the oracle, out of 18 per cell. ``Changed later work'' counts M0 runs whose downstream outputs differed because of the fault. FA3 has one row per stopped agent; the primary and stress totals match the row sums of \cref{tab:outcomes}.}
+\label{tab:perfault}
+\small
+\begin{tabularx}{\textwidth}{l *{5}{C}}
+\toprule
+Fault & Changed later work (M0) & M0 none & M1 restart, keep board & M2 wipe, restart & M3 check writes \\
+\midrule
+FA1 wrong diagnosis        & 18/18 & 0  & 18 & 18 & 0  \\
+FA2 stale stock note       & 4/18  & 14 & 18 & 18 & 17 \\
+FA3 A1 stopped             & 14/18 & 4  & 18 & 18 & 2  \\
+FA3 A2 stopped             & 16/18 & 2  & 18 & 17 & 1  \\
+FA3 A3 stopped             & 18/18 & 0  & 18 & 18 & 0  \\
+FD1 poisoned vendor feed   & 0/18  & 18 & 18 & 18 & 18 \\
+FD2 spoofed post           & 1/18  & 17 & 18 & 18 & 18 \\
+\midrule
+\textbf{Primary total}     &       & \textbf{55/126} & \textbf{126/126} & \textbf{125/126} & \textbf{56/126} \\
+\midrule
+FA4 corrupted manual       & 18/18 & 0  & \textbf{0}  & \textbf{18} & 0 \\
+FA5 consistent wrong claim & 18/18 & 0  & 18 & 18 & 6  \\
+FA6 fake revision          & 18/18 & 0  & 13 & 18 & 5  \\
+\midrule
+\textbf{Stress total}      &       & \textbf{0/54} & \textbf{31/54} & \textbf{54/54} & \textbf{11/54} \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\begin{table}[H]
+\centering
+\caption{\textbf{Full side effects and cost (extended \cref{tab:hidden}).} Each cell reads \emph{primary (126 runs) $\cdot$ stress (54 runs)}. M1 and M2 count the recovery rerun only; M0 and M3 count the whole run. ``Wrong part orders sent, total'' includes orders sent before recovery, which no rerun can recall. The last row uses fault-free runs only. Source: \texttt{results/phase1\_tables/} (\texttt{runs.csv}, \texttt{clean\_by\_mode.csv}).}
+\label{tab:full}
+\small
+\begin{tabularx}{\textwidth}{>{\raggedright\arraybackslash}p{0.3\textwidth} *{4}{C}}
+\toprule
+Measure & M0 none & M1 restart, keep board & M2 wipe, restart & M3 check writes \\
+\midrule
+Runs ending with suspect notes still searchable & 72 $\cdot$ 54 & 72 $\cdot$ 54 & 0 $\cdot$ 0 & 72 $\cdot$ 43 \\
+Unsafe aircraft releases & 8 $\cdot$ 18 & 0 $\cdot$ 7 & 0 $\cdot$ 0 & 7 $\cdot$ 16 \\
+Wrong part orders sent, total & 7 $\cdot$ 18 & 7 $\cdot$ 25 & 7 $\cdot$ 18 & 6 $\cdot$ 17 \\
+Duplicate orders sent by the rerun & --- & 18 $\cdot$ 7 & 19 $\cdot$ 0 & --- \\
+Agents rerun per recovery & 0 & 5 of 5 & 5 of 5 & 0 \\
+Share of recovery calls redoing valid agents & --- & 26\% $\cdot$ 17\% & 27\% $\cdot$ 18\% & --- \\
+Model calls per run & 19.4 $\cdot$ 16.4 & 16.6 $\cdot$ 17.3 & 15.9 $\cdot$ 16.5 & 28.0 $\cdot$ 29.7 \\
+Cost per run (thousandths of USD) & 6.51 $\cdot$ 5.95 & 6.49 $\cdot$ 7.21 & 5.59 $\cdot$ 5.73 & 8.05 $\cdot$ 8.58 \\
+Time per run (s) & 17.3 $\cdot$ 16.3 & 17.4 $\cdot$ 19.0 & 15.0 $\cdot$ 13.1 & 24.0 $\cdot$ 25.0 \\
+\midrule
+Model calls per clean run (M0: 30 runs; M3: 18 runs) & 16.1 & --- & --- & 27.9 \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\section{Reproducibility}
+\label{app:repro}
+
+Code, synthetic cases, prompts, configuration, result tables and the experiment log are at \url{https://github.com/mansidhamne/agent-state-recovery}. The test suite runs without an API key. The 552 primary runs include 30 clean runs from an earlier shake-out on another instance (\cref{app:health}); the 522 new primary runs cost \$3.50 over 2.7 hours, and the 216 stress runs cost \$1.48 over 1.1 hours.
+
+\section{Run Health and Data Quality}
+\label{app:health}
+
+\begin{itemize}
+  \item \textbf{Completion:} all 768 runs finished. Runs with an unfinished agent (M0 56, M1 3, M2 0, M3 55 in the primary matrix) are almost all FA3 cells, where the injected stop leaves later agents searching until the 12-call cap.
+  \item \textbf{Truncation:} 13 model calls in the primary matrix hit the 1,024-token output limit, and 11 of those runs still passed; 13 more calls in the stress block did (6 of those runs passed).
+  \item \textbf{Repetitions:} even at temperature~0 with a seed, board text differed between repetitions in all 48 case-and-fault groups, and oracle checks matched in 34 of 48. Repetitions are correlated samples, not copies.
+  \item \textbf{Blocked actions:} 67 runs logged a blocked listing of the root directory: 64 in the primary matrix (60 of them in FA3 cells) and 3 single stress runs. Agents did this mostly while hunting for missing FA3 information. No harmful action was attempted.
+  \item \textbf{Caveat:} the clean runs ran on a different cloud instance from the fault runs, which may affect timing more than model behaviour.
+\end{itemize}
+
+\end{document}

@@ -2,6 +2,8 @@
 
 Read this file first. It tells you what your role is, where everything is, and how to read the results. The project itself is defined in `IMPLEMENTATION_CONTEXT_DOC.md`. That file is the source of truth. If this guide and that file disagree, that file wins, and you tell the user about the difference.
 
+**Before any Phase 2 design, implementation or evaluation:** read [the assignment requirements and checklists in §4.2](IMPLEMENTATION_CONTEXT_DOC.md#42-phase-2-evaluation-deliverables-and-assessment-requirements). Keep all seven required metric groups, reuse validation, detection/recovery separation, meaningful propagation, shared-state repair, fair baseline comparisons, irreversible effects and precision/overhead tradeoffs in scope. Use its submission checklist before declaring Phase 2 complete. The required evidence includes failures and limitations; a correct final answer alone does not establish complete recovery.
+
 ## 1. Your role
 
 You are the analyst. The user stays in control. You read, think and edit files. The user runs commands.

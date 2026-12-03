@@ -1018,3 +1018,20 @@ Interpretation:
 Decision / follow-up: use `results/phase1_tables/` and `results/phase1_figures/` for the Phase 1 report. `mccr-2` needs `pip install -r requirements.txt` before it can build the figures.
 
 Caveats: valid and wasted work use coarse lineage and agent-level granularity. The figures were built on the Mac, not on the instance.
+
+---
+
+## E31: Phase 2 assignment requirements added to the project context
+
+- Date: 2026-11-03
+- Type: documentation decision
+- Relates to: Option 5 assignment supplied by the user; implementation doc §4.2, §8, §11 and §13
+- Code commit / settings: n/a; documentation only, no experiment run
+- Where the data is: n/a; source is the assignment text supplied in the conversation
+
+Decision / change:
+- Preserved the assignment's evaluation/deliverable and detailed assessment text in `IMPLEMENTATION_CONTEXT_DOC.md` §4.2, followed by implementation/evaluation and submission checklists.
+- Linked the requirements from the implementation doc's startup instructions and `ANALYST_GUIDE.md`; added Phase 2 evaluation and final-submission exit criteria in §13 and recorded the decision in §17.
+- Future Phase 2 work must account for all required metrics, validate reused outputs, distinguish detection from recovery, demonstrate propagation, repair shared state, report irreversible effects, and explain recovery precision versus overhead. Package the workflow, injection harness, recovery mechanism, traces and success/failure analysis.
+
+Verification: documentation reviewed for consistency with the user-supplied assignment and existing section references. No code, schemas, prompts, tasks, run logs or reported results changed; no experiments or tests were run.
