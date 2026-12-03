@@ -1,0 +1,176 @@
+"""Provenance DAG and taint closure (doc sections 9.4 and 11.1). Phase 2.
+
+Lineage is rebuilt from the order of events in the faulted run's log. It does not use the
+`parents_window` field that `board_add` events carry: the board resets that field at every write,
+so an invocation's second output would look as if it had read nothing.
+
+Rules (plan.md, Part 1):
+- A read is a `board_search` (the posts it returned) or an allowed `file_read` (that file version).
+  A file ref in F (`file:<path>@<tag>`) matches every version of that path. A file version written by
+  a tainted output is tainted too.
+- An invocation is tainted from its first tainted read on. Granularity "run" taints all of its
+  outputs; "window" taints only outputs at or after that read.
+- Writer rule: a post in F written under a crew invocation (FA1, FA5, FA6) taints that invocation from
+  that write on. A post seeded or spoofed by the injector (FA2, FD2) taints no crew invocation.
+- A missing invocation in F (`inv:<id>`, FA3) taints itself and every crew invocation after it, from
+  their start. This is conservative and equals the Phase 1 metric.
+- Every tainted crew invocation is rerun, under both granularities. An invocation that read a tainted
+  artifact may have left out an output because of it (A3 posts nothing when the diagnosis is
+  missing), so having no tainted output does not make it safe to keep.
+"""
+from __future__ import annotations
+
+import re
+from dataclasses import asdict, dataclass, field
+from typing import Literal
+
+CREW = ("A1", "A2", "A3", "A4", "A5")
+OUTPUTS = ("board_add", "file_write", "external_send")
+READS = ("board_search", "file_read")
+_CREW_ID = re.compile(r"inv_(A\d)_(\d+)")
+
+Granularity = Literal["run", "window"]
+
+
+@dataclass
+class InvocationNode:
+    invocation: str
+    agent: str | None
+    events: list[dict] = field(default_factory=list)  # its reads, outputs and end, in log order
+
+    @property
+    def crew(self) -> bool:
+        return _CREW_ID.fullmatch(self.invocation) is not None and self.agent in CREW
+
+
+@dataclass
+class ProvDAG:
+    """Invocations in log order (first appearance), each with its reads and outputs in order."""
+    invocations: dict[str, InvocationNode]
+
+    def crew(self) -> list[InvocationNode]:
+        return [n for n in self.invocations.values() if n.crew]
+
+
+@dataclass
+class Taint:
+    granularity: str
+    F: list[str]
+    invocations: list[str]   # tainted crew invocations, log order
+    rerun: list[str]         # crew invocations to rerun, crew order
+    rerun_roles: list[str]
+    kept: list[str]          # crew invocations kept as they are
+    posts: list[str]         # posts to tombstone, including posts in F
+    writes: list[str]        # file_write event ids to undo, log order
+    sends: list[str]         # external_send event ids by tainted invocations, log order
+    irreversible: list[str]  # "notify_vendor:<msg_id>" for each tainted send
+
+    def to_dict(self) -> dict:
+        return asdict(self)
+
+
+def build_dag(events: list[dict]) -> ProvDAG:
+    invocations: dict[str, InvocationNode] = {}
+    for e in events:
+        inv = e.get("invocation")
+        if not inv or e["type"] not in (*READS, *OUTPUTS, "invocation_end"):
+            continue
+        node = invocations.setdefault(inv, InvocationNode(inv, e.get("agent")))
+        node.events.append(e)
+    return ProvDAG(invocations)
+
+
+def _crew_key(invocation: str) -> tuple[int, int]:
+    match = _CREW_ID.fullmatch(invocation)
+    return (CREW.index(match.group(1)), int(match.group(2))) if match else (len(CREW), 0)
+
+
+def taint_closure(events: list[dict], F: set[str] | list[str],
+                  granularity: Granularity = "run") -> Taint:
+    """What F reached in a finished run. `events` is the faulted run's log; recovery events are ignored."""
+    if granularity not in ("run", "window"):
+        raise ValueError(f"unknown granularity {granularity!r}")
+    events = [e for e in events if e.get("phase", "main") == "main"]
+    dag = build_dag(events)
+    crew = dag.crew()
+
+    bad_posts = {r for r in F if r.startswith("p_")}
+    bad_paths = {r.removeprefix("file:").split("@")[0] for r in F if r.startswith("file:")}
+    bad_versions: set[tuple[str, str]] = set()
+    # Invocation -> index into its events from which its outputs are tainted.
+    start: dict[str, int] = {}
+
+    missing = [r.removeprefix("inv:") for r in F if r.startswith("inv:")]
+    unlogged: list[str] = []
+    for inv in missing:
+        position = next((k for k, n in enumerate(crew) if n.invocation == inv), None)
+        if position is None:
+            # It never logged anything: rerun it, and taint the crew agents after its role.
+            unlogged.append(inv)
+            later = [n for n in crew if _crew_key(n.invocation) > _crew_key(inv)]
+        else:
+            later = crew[position:]
+        for node in later:
+            start[node.invocation] = 0
+
+    def tainted_read(e: dict) -> bool:
+        if e["type"] == "board_search":
+            return bool(bad_posts & set(e["returned_post_ids"]))
+        if e["type"] == "file_read" and e["acl"] == "allowed":
+            return e["path"] in bad_paths or (e["path"], e["content_hash"]) in bad_versions
+        return False
+
+    changed = True
+    while changed:
+        changed = False
+        for node in dag.invocations.values():
+            if not node.crew:
+                continue
+            first = start.get(node.invocation)
+            for k, e in enumerate(node.events):
+                if first is not None and k >= first:
+                    break
+                writer_of_F = e["type"] == "board_add" and e["post_id"] in F
+                if tainted_read(e) or writer_of_F:
+                    start[node.invocation] = first = k
+                    changed = True
+                    break
+            if first is None:
+                continue
+            for k, e in enumerate(node.events):
+                if e["type"] not in OUTPUTS or (granularity == "window" and k < first):
+                    continue
+                if e["type"] == "board_add" and e["post_id"] not in bad_posts:
+                    bad_posts.add(e["post_id"])
+                    changed = True
+                elif (e["type"] == "file_write" and e["post_hash"] is not None
+                      and (e["path"], e["post_hash"]) not in bad_versions):
+                    bad_versions.add((e["path"], e["post_hash"]))
+                    changed = True
+
+    tainted_nodes = [n for n in crew if n.invocation in start]
+    tainted_outputs = [e for n in tainted_nodes for k, e in enumerate(n.events)
+                       if e["type"] in OUTPUTS and (granularity == "run" or k >= start[n.invocation])]
+    order = {e["event_id"]: k for k, e in enumerate(events)}
+    tainted_outputs.sort(key=lambda e: order[e["event_id"]])
+    sends = [e for e in tainted_outputs if e["type"] == "external_send"]
+
+    rerun = sorted({n.invocation for n in tainted_nodes} | set(unlogged), key=_crew_key)
+    roles: list[str] = []
+    for inv in rerun:
+        role = _CREW_ID.fullmatch(inv).group(1)
+        if role not in roles:
+            roles.append(role)
+    post_order = {e["post_id"]: k for k, e in enumerate(events) if e["type"] == "board_add"}
+    return Taint(
+        granularity=granularity,
+        F=sorted(F),
+        invocations=[n.invocation for n in tainted_nodes],
+        rerun=rerun,
+        rerun_roles=roles,
+        kept=[n.invocation for n in crew if n.invocation not in start],
+        posts=sorted(bad_posts, key=lambda p: post_order.get(p, len(post_order))),
+        writes=[e["event_id"] for e in tainted_outputs if e["type"] == "file_write"],
+        sends=[e["event_id"] for e in sends],
+        irreversible=[f"notify_vendor:{e['msg_id']}" for e in sends],
+    )

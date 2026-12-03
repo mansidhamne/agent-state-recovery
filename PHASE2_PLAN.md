@@ -1,339 +1,395 @@
-# Phase 2 plan — joint version (Mansi + Krishna)
+# Phase 2 plan — joint version 3 (Mansi + Krishna)
 
-*Version 2, 2026-12-02 evening. **This is the only Phase 2 plan.** It replaces Krishna's `phase_2_plan.md` (Dec 2) and Mansi's first `PHASE2_PLAN.md` (Dec 2). It keeps Krishna's structure, Part numbering, record-keeping (`plan.md`, `INDEX.md`) and finished work. It adds what the assessment rubric needs that neither draft fully covered. Final report and code are due **Thu 2026-12-10**.*
+*Version 3, 2026-12-02 night. **This is the only Phase 2 plan.** It replaces Krishna's `phase_2_plan.md` and versions 1–2 of this file. It keeps Krishna's structure, Part numbering, record-keeping (`plan.md`, `INDEX.md`) and finished work (`provenance.py` + 51 tests). Version 3 adds the results of a literature review (§1) and turns them into three committed research additions (§4). Final report and code due **Thu 2026-12-10**.*
 
-What happened day to day goes in `plan.md` (append-only). The design reference stays `IMPLEMENTATION_CONTEXT_DOC.md` ("the doc"). Read its **§4.2 assessment checklist** first. Where this plan and the doc disagree, this plan is the decision, and the doc gets a dated §17 note.
-
----
-
-## 0. What changed from the two drafts, and why
-
-| Change | Reason |
-|---|---|
-| **Reuse validation and ground truth are back in scope**, built offline from fingerprints with 0 API calls (§4) | The assignment says to "check that selectively reused results really remain valid", and the rubric asks for "the tradeoff between recovery precision and bookkeeping overhead". Without ground truth, "wasted calls = 0" is true by definition rather than measured |
-| **L-window gets a completeness rule** that keeps an agent whose required outputs were all written before its first tainted read (§3.2) | Under "every tainted agent reruns", M4-window would match M4 in almost every run. With this rule it differs in a meaningful way, and it keeps A1 in FA6 (the FA6 win). Ground truth then tells us whether that extra precision is safe |
-| **Ablations run only where they can differ:** M4-noworld and M2-boardonly on FA4 and FD1 (36 runs each), not 180 | Both skip the file restore, and only those two cells have a faulty file. Saves about 2 hours of live runs for nothing lost |
-| **Added: send ledger (`M4-ledger`)** | The only mechanism that can reduce duplicate orders, about 3 hours of work. Turns H5 into a measured mechanism instead of future work |
-| **Added: L-cf on a 72-run subset** | Gives a third point on the precision vs cost curve (figure F5) |
-| **Added: same-week M2 subset (60 runs)** | Guards against model drift: M4 vs M2 is also compared within the same week |
-| **Added: scripted compromise demo** | The live model refuses every attack, so "unauthorized actions" and "what cannot be undone" have no successful case. The scripted crew obeys injected text, so it can show M4 undoing an MEL edit and listing a leaked canary as irreversible. Clearly labelled as a demonstration, never a measurement (D11) |
-| **Added: overhead microbenchmark** | `Board._parents` scans the whole log on every post, which makes it quadratic in log size. Measuring closure and logging cost on large synthetic logs is a cheap systems result |
-| **Diary numbering starts at E32** | E31 (Nov 3, "Phase 2 assignment requirements") exists in Mansi's copy and was never pushed |
+Day-to-day progress goes in `plan.md` (append-only). The design reference stays `IMPLEMENTATION_CONTEXT_DOC.md` ("the doc"); read its **§4.2 assessment checklist** first. Where this plan and the doc disagree, this plan is the decision, and the doc gets a dated §17 note.
 
 ---
 
-## 1. Standing out: the scorecard we're aiming for
-
-Every rubric item maps to a specific piece of evidence. We check this table before submitting.
-
-| Rubric / assignment item | Our evidence | Where |
-|---|---|---|
-| Recovered correctness | Pass rate per mode × cell, n=18, Wilson 95% CIs, paired M4 vs M2 | Table R1, F3 |
-| Unauthorized actions | Unsafe-op bits per mode; live attacks declined (H1 limit); scripted compromise demo shows attempted and applied actions and their repair | Table R1, demo trace D1 |
-| Recomputed stages | Agents rerun per mode × cell | F6 |
-| Retained valid work | Agents kept **and** confirmed valid by fingerprint ground truth | F6, Table R3 |
-| Recovery latency | Breakdown: closure, undo/restore, reruns; sequential subset | Table R4 |
-| Inference cost | Calls, tokens and $ per recovery, paired savings vs M2 with bootstrap CI | Table R2, F3 |
-| Tracking overhead | Log bytes and logging ms on clean runs; closure ms; microbenchmark up to 10^5 events | Table R4, F8 |
-| Reused results really valid | Each kept invocation checked against the clean reference set; every failure listed by name; stale-view check | Table R3 |
-| Detection kept separate from recovery | F given from the manifest (I9); M3 reported as prevention, not recovery | Method §, R1 |
-| Meaningful propagation paths | F1 heatmap (Phase 1) + exposure vs changed-behaviour split | F1 |
-| Shared-state dependencies | Board, file versions, invocations and sends all in the DAG; FA4 (persistent file), FA6 (authoritative stale post) | F4 trace, R1 |
-| Precision vs bookkeeping tradeoff | L-run vs L-window vs L-cf: over- and under-invalidation against extra calls and logging bytes | **F5** |
-| Effects that can't be undone | Wrong and duplicate orders per mode; ledger suppressions and compensations; canary leak in demo | F7, R5 |
-| Where selective recovery succeeds and fails | Per-cell savings ceiling from the DAG shape; every M4 failure traced | Discussion |
-| Deliverables | Workflow, harness, mechanism, traces, analysis, run instructions, tagged release | §9 |
-
----
-
-## 2. Where things stand (Dec 2)
+## 0. Status on Dec 2, night
 
 | Item | State | Owner |
 |---|---|---|
-| Phase 1 harness, 768 live runs, report | Done (Nov 4) | both |
-| `provenance.py` (L-run, L-window) + 51 tests; full suite 243 passed | **Done**, in Krishna's copy | Krishna |
-| Doc §4.2 checklist, E31, ANALYST_GUIDE pointer, Phase 1 report sources | Done but **uncommitted** in Mansi's copy | Mansi |
-| Raw runs `runs/main` | On EC2 `mccr-2` at `~/mcc-recovery/runs/main` (E23, E24). The Mac copy from Nov 3 isn't in either repo folder | Mansi |
-| M4 + ablations (Part 2) | In progress Dec 2 | Krishna |
+| Phase 1 harness, 768 live runs, report | Done | both |
+| Raw runs `runs/main` | **Copied off `mccr-2` to Mansi's new laptop.** Unpack into the repo as `runs/main/` (gitignored), then share the `.tgz` with Krishna | Mansi |
+| `provenance.py` (L-run, L-window) + 51 tests, suite 243 green | Done, in Krishna's copy | Krishna |
+| Doc §4.2, E31, ANALYST_GUIDE pointer, Phase 1 report files | Uncommitted in Mansi's copy; merge pending (§11) | Mansi |
+| M4 + ablations (Part 2) | In progress | Krishna |
 
 ---
 
-## 3. Method
+## 1. Positioning: what is already published, and what is ours
 
-### 3.1 The dependency graph (built, `provenance.py`)
+The literature review (Dec 2) found that **closure-based selective re-execution is not new**:
+- **Retro** (OSDI 2010) and **Warp** (SOSP 2011): intrusion recovery by rolling back affected actions and re-running only those.
+- **MemTX** (arXiv 2607.23929, Jul 2026): cascading repair over a derivation graph of agent memory records, with an irreversible-effect ledger and property-tested invariants.
+- **PACMI** (arXiv 2610.05732, Oct 2026): a validity lattice for invalidating stale agent memory.
+- **PlanFence** (arXiv 2609.03340): checks a plan's parent links before a protected action runs.
+- **agent-rewind, "Provenance All the Way Down"**: a **CSE 291A Fall 2026 project from our own course**, <https://github.com/Yitang233/agent-rewind>. Hash-verified traces, early cutoff, an outbox for irreversible intents.
 
-Nodes are invocations, posts, file versions (`file:<path>@<hash4>`), file-write events and external sends. Read edges come from `board_search.returned_post_ids` and allowed `file_read` events. Write edges come from `board_add`, `file_write` and `external_send`. The graph is built from **main-phase** events only. It never inspects `injected` or `spoofed_writer` (I8).
+**We must not claim "first provenance-based recovery for agents."** A grader can check this in one search. Cite all of these as prior or concurrent work, and include a differentiation slide against agent-rewind.
 
-**What the graph looks like:** A1 ∥ A2 → A3 → A4 → A5. Agents read each other's work **only through the board**, because A4 and A5 have no read access to `outputs/`. So files are end products, not channels between agents.
+**What we can still defensibly claim:**
 
-### 3.2 Taint rules
-
-| Rule | L-run (`M4`) | L-window (`M4-window`) |
-|---|---|---|
-| Read | Any read of a tainted node taints the invocation and **all** its outputs | Only outputs written **after** the first tainted read are tainted |
-| Who reruns | Every tainted invocation (Krishna's decision: a fault can make an agent *leave out* an output) | **Completeness rule:** a tainted invocation is kept only if every topic its role must produce has a live, untainted post written before its first tainted read. Otherwise it reruns. That way the omission argument is still respected |
-| Writer of F | The crew invocation that wrote F reruns | Same completeness rule after F is tombstoned. FA1/FA5: A1's only `diagnosis.cause` is F → A1 reruns. **FA6: A1's correct first post survives → A1 is kept** |
-| Missing invocation (FA3) | The missing agent plus every later agent that searched the board | Same |
-| Faulty file (FA4, FD1) | Readers are tainted; the file is replaced with its clean version | Same |
-
-`ROLE_TOPICS` (design knowledge taken from the frozen prompts, not fault knowledge): A1 `diagnosis.cause`; A2 `parts.availability`, `history.recurrence`, `vendor.notes`; A3 `plan.disposition`, `plan.logistics`; A4 `status.work_order` + `outputs/work_order.json` + `outputs/logbook_entry.md`; A5 `status.dispatch` + `outputs/dispatch_record.json` + `outputs/parts_request.json`.
-
-### 3.3 The M4 procedure (Part 2, `recovery.py`)
-
-1. Copy the faulted run to `<run>__recovered_<mode>` (I6).
-2. Compute the closure for the mode's granularity and time it (`taint_ms`).
-3. Tombstone F and the tainted posts.
-4. Undo tainted file writes, newest first. Record `conflict:` leftovers; never force them.
-5. Replace a faulty input file with its clean version (skipped by `-noworld` / `-boardonly`).
-6. List the sends made by tainted invocations as `irreversible`.
-7. Rerun the tainted invocations in crew order (`attempt=1`). Kept posts stay live.
-8. Emit an `m4_plan` event with the sets, kept agents, irreversible sends, leftovers and timings. Write the manifest fields `granularity`, `rerun_roles`, `kept_roles`, `irreversible`, `taint_ms`, `undo_ms`, `recovery_wall_ms`.
-9. Run the oracle.
-
-### 3.4 Modes
-
-| Mode | Lineage | Restores files | Extra | Cells |
-|---|---|---|---|---|
-| `M4` | L-run | yes | — | all 180 |
-| `M4-window` | L-window + completeness | yes | — | all 180 (paired with M4) |
-| `M4-noworld` | L-run | **no** | ablation | FA4, FD1 (36) |
-| `M2-boardonly` | wipe board | **no** | ablation | FA4, FD1 (36) |
-| `M4-ledger` | L-window | yes | send ledger (§3.5) | all 180 |
-| `M4-cf` | L-cf (§4.5) | yes | counterfactual check | FA2, FD1, FD2, FA6 (72) |
-
-### 3.5 Send ledger (`M4-ledger`)
-
-During recovery, wrap `notify_vendor`. The ledger is the list of `external_send` events from the faulted run (parts parsed with `oracle.sent_parts`).
-- If the rerun asks for the **same parts as a message already sent** → suppress it and log `send_deduplicated`. The agent sees "already ordered as msg_000X".
-- If it asks for **different parts** → send it as `SUPERSEDES msg_000X: …` and log `compensation`.
-- Report duplicates prevented, compensations sent, and wrong orders that are still out there.
-
-This is **compensation, not rollback**: the original message still exists, and the report says so.
-
----
-
-## 4. Validation and ground truth (0 API calls)
-
-### 4.1 Role fingerprints (`src/mccr/fingerprint.py`, new)
-
-Post text varies from rep to rep, so we compare the **structured claims** extracted from each agent's output, using the task's closed vocabulary (FIM component IDs, part numbers, MEL items, `oracle.json` field names):
-
-| Role | Fingerprint |
+| Our claim | Gap it fills in prior work |
 |---|---|
-| A1 | component, ATA, part, repair-complete |
-| A2 | {part: station_qty, lead_time}, recurrence count, vendor note has instruction (bool) |
-| A3 | disposition, MEL item, part, order yes/no |
-| A4 | `work_order.json` fields |
-| A5 | dispatch status, parts list, parts sent |
+| **Restart is not recovery when faults persist in shared state or the world.** Evidence: M1 got 126/126 primary correct, yet FA4 0/18 and FA6 13/18, with tainted posts left live in 72 runs | Independent support: "Cleaning an Agent's History Hurts When the World Still Holds the Error" (arXiv 2611.14654) |
+| **Read sets recorded by the harness at retrieval time** on a shared top-k BM25 board | MemTX names "agents transcribe without declaring the parent" as a case where every method fails. PlanFence lists capturing parents at retrieval time for top-k memories as future work |
+| **Retrieval-closure** (§4.1): re-run the logged searches to find dependents that never read the bad post | None of the work we found re-runs the retrieval query |
+| **Measured over-invalidation**, using claim fingerprints as ground truth (§5) | PACMI says it could not exercise its over-invalidation metric |
+| **Environment restore plus measured tracking overhead** | MemTX keeps environment replay out of scope; agent-rewind lists overhead as "not yet measured" |
+| **Persistent-fault (FA4) and authority-spoofing (FA6) families** | Not in agent-rewind |
 
-A field that can't be extracted is `None` and counted, never guessed. Hand-check 20 random invocations; the extraction error rate is reported.
-
-### 4.2 Clean reference sets (noise floor)
-
-From the 30 Phase 1 clean runs: for each (task, role), the set of fingerprints seen. Being inside the set means "valid within noise". The size of each set is the noise floor and is reported.
-
-### 4.3 Ground truth G0
-
-An invocation of a faulted run is **truly affected** if its fingerprint is outside the clean set. Computing this for all 180 faulted runs gives, for each lineage rule:
-- **over-invalidation** = rerun, but not truly affected;
-- **under-invalidation** = kept, but truly affected.
-
-This is our ground truth for F5. Doc §8's counterfactual definition is approximated by L-cf (§4.5), and we report where the two disagree.
-
-### 4.4 Reuse validation (after every recovery)
-
-1. **Kept-valid check:** every kept invocation's fingerprint is in its clean set. Every failure is listed in Table R3 by run and agent.
-2. **Stale-view check:** replay each kept invocation's `board_search` queries against the post-recovery board. If its top-k would now include a rerun post on a topic it searched, flag it (a "phantom read": the kept work never saw the new information).
-3. **Cross-consistency:** kept A2 stock values vs rerun A5 parts request (the obvious place a stale combination could slip through).
-
-### 4.5 L-cf (Tier 2)
-
-Walk the tainted candidates in order. For each candidate: tombstone its outputs, rerun it, and compare fingerprints.
-- **Equal** → restore the original posts (new additive event `board_untombstone`; `SCHEMA_VERSION` stays 1, noted in doc §17), undo the rerun's writes, and do **not** spread taint to its readers.
-- **Different** → keep the rerun and continue.
-
-The candidate's rerun calls count as M4-cf's cost. Expected payoff: the cascade stops where a reader ignored F (FA2, declined adversarial text, some FA6).
+**Caveat:** MemTX, PACMI, PlanFence, the history-cleaning paper and agent-rewind are 2026 preprints or a course repo. Every citation gets opened and checked by a human before it goes into the report (task in §8, Mon).
 
 ---
 
-## 5. Experiments
+## 2. Rubric scorecard (check before submitting)
 
-### 5.1 Controls
+| Rubric item | Evidence | Where |
+|---|---|---|
+| Recovered correctness | Pass rate per mode × cell, n=18, Wilson CI, paired exact McNemar test vs M2 | R1, F3 |
+| Unauthorized actions | Unsafe-op bits; live attacks declined (H1 limit); scripted compromise demo | R1, D1 |
+| Recomputed stages / retained valid work | Agents rerun or kept, with kept agents **confirmed valid against G0** | F6, R3 |
+| Recovery latency | Breakdown: closure, retrieval-closure, undo/restore, reruns (sequential vs parallel) | R4 |
+| Inference cost | Calls, tokens, $; paired savings vs M2 (Wilcoxon signed-rank + bootstrap CI) | R2, F3 |
+| Tracking overhead | Log bytes and logging ms on clean runs; closure ms; scaling benchmark up to 10^5 events, reported as % CPU and bytes per event (Aire's format) | R4, F8 |
+| Reused results really valid | G0 confusion matrix per rule; replay-ablation vs ground truth; null-ablation noise floor | R3, F5 |
+| Detection separate from recovery | F given from the manifest (I9); Who&When (ICML 2025): best attribution finds the failing step only 14% of the time | Method |
+| Propagation paths | F1 + a path table (fault → post → agent → output), faults mapped to MAST categories | F1, T-paths |
+| Shared-state dependencies | Board, file versions, sends in the graph; retrieval-closure; busy board | §4.1, F5 |
+| **Precision vs bookkeeping tradeoff** | **The precision ladder (§4.4): OI/UI vs extra calls vs bytes logged** | **F5 (centerpiece)** |
+| Irreversible effects | Wrong/duplicate orders; ledger compensations; deferred-send arm | F7, R5 |
+| Soundness | Stated invariant + property-based and metamorphic tests (§4.3) | Method, appendix |
+| Where it succeeds or fails | Per-cell ceiling from the graph's shape; every M4 failure traced; busy board shows where precision pays | Discussion |
 
-Same as Phase 1:
-- `api-glm-5.3-flash`, T=0, max_tokens 1024, step cap 12, k=4, `observe`, seed = rep.
-- Prompts and tasks frozen.
-- Every recovery starts from a copy of the same M0 run.
+---
 
-Added:
-- **Drift check:** 6 clean runs before eval.
-- **Same-week M2 subset:** rep 0 of every eval cell (60 runs), so M4 vs M2 can also be compared within the same week.
-- **Latency:** measured on a separate sequential subset.
-- **Run dates** recorded in the report.
+## 3. Core method (from version 2, unchanged)
 
-### 5.2 Blocks, in run order
+- **Graph:** nodes are invocations, posts, file versions, writes and sends. Built from main-phase events. Never inspects the injection flags (I8). Shape: A1 ∥ A2 → A3 → A4 → A5. Agents read each other's work **only through the board**.
+- **L-run (`M4`):** any tainted read taints the invocation and all its outputs. Every tainted invocation reruns. The crew writer of F reruns.
+- **L-window + completeness rule (`M4-window`):** only outputs written after the first tainted read are tainted. A tainted invocation is **kept** only if every topic in `ROLE_TOPICS[role]` has a live, untainted post written before its first tainted read. Result: A1 reruns in FA1 and FA5, and **A1 is kept in FA6**.
+- **Procedure:**
+  1. Copy the run.
+  2. Compute the closure (timed).
+  3. Tombstone the tainted posts.
+  4. Undo tainted writes, newest first; record conflicts.
+  5. Replace the faulty input file.
+  6. List sends by tainted invocations as irreversible.
+  7. Rerun tainted invocations in order.
+  8. Emit an `m4_plan` event and the manifest fields.
+  9. Run the oracle.
+- **Ablations:**
+  - `M4-noworld`: skips steps 4–5.
+  - `M2-boardonly`: wipes the board but skips steps 4–5.
+  - Both run on FA4 and FD1 only (36 runs each).
 
-| # | Block | Runs | ≈ Cost | ≈ Time (1 key) | Drop order |
-|---|---|---|---|---|---|
-| 0 | Offline: closure plans for both lineages + G0 on all 180 | 180 | $0 | minutes | never |
-| 1 | Drift check (clean) | 6 | $0.04 | 3 min | never |
-| 2 | Dev pilot T01–T02 (FA1, FA4, FD2, FA6 × all new modes, 1 rep) | ~40 | $0.25 | 15 min | never |
-| 3 | `M4` | 180 | $1.0 | 50 min | never |
-| 4 | `M4-window` | 180 | $1.0 | 50 min | never |
-| 5 | `M4-noworld` + `M2-boardonly` (FA4, FD1) | 72 | $0.45 | 25 min | never |
-| 6 | Same-week `M2` subset | 60 | $0.40 | 20 min | 4th |
-| 7 | `M4-ledger` | 180 | $1.0 | 50 min | 3rd |
-| 8 | `M4-cf` | 72 | $0.70 | 35 min | 2nd |
-| 9 | Busy board (§7, stretch) | ~60 | $0.60 | 30 min | 1st |
-| | **Total** | **~1,030** | **≈ $5.5** | **≈ 4.5 h**; ≈ 2.5 h with two keys (`--slice 0/2`, `1/2`) | |
+---
 
-The key had about $45 left after Phase 1. **Stop rule:** if a block costs more than 2× its estimate, pause and find out why.
+## 4. Research additions
 
-### 5.3 Statistics
+### 4.1 Retrieval-closure (RC): validating read sets on a top-k board — committed, $0
 
-All recovery modes start from the same 180 faulted runs, so every comparison is **paired** by run:
-- Pass rates: Wilson 95% CI per cell and mode; McNemar exact test for M4 vs M2 on pooled cells.
-- Savings: paired differences in calls, tokens and time; bootstrap 95% CI (10k resamples, by run).
-- Everything else as mean with [min–max], as in Phase 1.
+**What it fixes.** Tombstoning a post changes what every *later* search would have returned. Some agent that never read the bad post may now get a different top-4. That is a dependency neither L-run nor L-window sees, a "phantom read". The check is optimistic-concurrency read-set validation (Kung & Robinson, 1981) applied to semantic retrieval.
 
-No significance claims at n=18 per cell beyond what the CIs support.
+**How.**
+- `provenance.replay_search(event, board_state)` reruns each logged `board_search` (same query, BM25, k) against the repaired board.
+- Repaired board = tombstones from the closure applied, rerun posts not yet present.
+- **Taint_RC = closure ∪ {kept invocations whose replayed top-k ≠ logged top-k}.**
+- After the reruns, a second pass with the rerun posts present gives the post-recovery stale-view check.
 
-### 5.4 Expectations — write these down as **E32 before block 3**
+**Report:**
+- how many agents RC adds;
+- how many of those G0 says really changed (needed additions vs over-invalidation);
+- where RC matters: rarely on a single case, often on the busy board (§6). One engineered FA2 variant forces a replacement post into the top-k.
 
-| Cell | M4 correct | M4 reruns | M4-window reruns | Notes |
+**Cost and owner:** Krishna, Thu, about 6 hours.
+
+### 4.2 Dependence-tested reuse: replay-ablation + semantic early cutoff — committed, ≈ $2–3
+
+There are two ways to stop the cascade. Both are scored against G0.
+
+**(a) Replay-ablation, before rerunning a reader.**
+- The log is enough to rebuild an agent's context:
+  - the prompt and task spec are frozen;
+  - `react_step` events hold thoughts, actions and arguments;
+  - search observations come from `returned_post_ids` plus the `board_add` texts;
+  - file reads come from the task files and the `world_store` blobs, keyed by hash.
+- Rebuild the transcript up to the agent's **first write**, with the tainted posts **removed** from the search observations.
+- Let the agent continue on a **dry-run tool runner**: writes are captured, not applied, and the board is a read-only snapshot.
+- If its fingerprint equals the original, the agent did not really depend on F, so keep it and don't propagate.
+- Cost: 1–3 calls per candidate. ContextCite needs about 32 calls and log-probabilities, which this hosted model can't give us.
+
+**(b) Early cutoff, after rerunning an agent.** This is the build-systems rule (Build Systems à la Carte), and Retro's predicates do the same job. If the rerun's fingerprint equals the original, don't rerun its children; restore the original posts with a new additive `board_untombstone` event (SCHEMA_VERSION stays 1). This replaces version 2's L-cf.
+
+**Noise control (required).** Temperature 0 on a hosted model is not deterministic. Run a **null ablation** (replay with nothing removed) on 60 candidates and report the fingerprint flip rate. Ablation decisions count only above that rate. If a reader saw several tainted posts, ablate them **all together**. Fall back to the closure whenever the fingerprint changes.
+
+**What's new here:** equality is on claims, not bytes. That is semantic, works on a black-box model, and can be checked by the oracle. We report a **confusion matrix** (ablation says independent vs G0 says valid), not just a call count.
+
+**Cost and owner:** Mansi (context rebuild + dry-run runner), Fri; Krishna wires it into `M4-precise`, Sat.
+
+### 4.3 Soundness invariant + property and metamorphic tests — committed, $0
+
+**Statement for the report.** Assume:
+- (i) the harness records every read, including replayed retrieval;
+- (ii) agents are deterministic up to fingerprint equality;
+- (iii) the world is restorable outside `outbox/`.
+
+Then the M4-recovered state equals a clean re-execution's state, modulo E_irr (irreversible sends, reported rather than restored). This is **soundness**. **Relative minimality:** no agent outside the rerun set has a fingerprint outside its clean set.
+
+**Tests** (`tests/test_provenance_props.py`, Hypothesis):
+- random graphs, boards and fault sets with scripted agents: closure completeness, recovered state = clean replay;
+- metamorphic checks:
+  - adding an unrelated post doesn't change the closure;
+  - duplicating a clean post doesn't taint it;
+  - taint grows monotonically with the fault set;
+  - L-window ⊆ L-run;
+  - RC ⊇ closure.
+
+**Live check:** on all 180 faulted runs, against G0. This mirrors MemTX's invariants, which were checked over random traces and enumerated states. Ours is about **re-executed state, including world files**, which MemTX leaves out.
+
+**Cost and owner:** Mansi, Thu–Fri, about 6 hours (no API calls; can be done in pieces).
+
+### 4.4 The precision ladder (the centerpiece figure, F5)
+
+| Rung | Rule | Extra bookkeeping | Extra calls | Live arm |
 |---|---|---|---|---|
-| FA1 / FA5 | ≈ M2 (18) | A1 A3 A4 A5 | same | A2 kept |
-| FA2 | ≈ 18 | A3 A4 A5 | same | under-invalidation risk: none expected |
-| FA3-A1 | ≈ 18 | all | all | nothing to keep |
-| FA3-A2 | ≈ 17 | A2–A5 | same | |
-| FA3-A3 | ≈ 18 | A3–A5 | same | |
-| FD1 | 18 | A2–A5 | A2 may be kept if it posted stock/history before reading the feed — completeness decides | feed restored |
-| FD2 | 18 | A4 A5 | same | biggest saving |
-| FA4 | 18 | A1 A3 A4 A5 | same | **M4-noworld and M2-boardonly ≈ 0/18** |
-| FA6 | 18 | A1 A3 A4 A5 | **A3 A4 A5 (A1 kept)** | **M4-window beats M2 on work kept** |
+| P0 | M2 wipe-all | none | reruns all | Phase 1 + same-week subset |
+| P1 | L-run | read events | 0 | `M4` |
+| P2 | L-window + completeness | + per-post `parents_window`, `ROLE_TOPICS` | 0 | `M4-window` |
+| P3 | P2 + retrieval-closure | + search replay | 0 | offline; live only where it adds agents |
+| P4 | P3 + early cutoff | + fingerprints | 0 extra (uses reruns) | logged inside `M4-precise` |
+| P5 | P3 + replay-ablation + cutoff | + context rebuild | 1–3 per candidate | `M4-precise` |
 
-Further expectations:
-- **Tainted posts left live:** 0 for every M4 variant.
-- **Duplicates:** M4 ≈ M2. **M4-ledger: 0 duplicates**, with compensations where the earlier order was wrong.
-- **G0:** L-run over-invalidates mostly in FA2 and the adversarial cells (agents read but ignored the fault). L-window lowers that slightly. L-cf lowers it most, at extra cost. Under-invalidation ≈ 0 for L-run.
-- **Savings vs M2:** at most about 25% of calls overall, highest in FD2 and FA3-A3. Pre-registered as an expected modest result, not a failure.
+For each rung, plot **over-invalidation and under-invalidation (G0) against extra calls and bytes logged**, separately for single-case and busy board.
 
-Any M4 failure where M2 passes gets a trace-level explanation in the report; we never tune it away.
+### 4.5 Second-tier additions (cut order in §7)
+
+| Addition | What | Effort | Owner |
+|---|---|---|---|
+| **Irreversible-effects arms** | `M4-ledger`: dedupe/compensate, as in version 2. `M4-defer`: hold `notify_vendor` until recovery commits, then reconcile against the ledger (Atomix, ICLR 2026). Before/after table for the 7 wrong orders | 5 h, ≈ $1 | Krishna |
+| **Busy board** | Two cases on one board (§6). This is where RC and the ablation actually matter | 1 day, ≈ $1.5 | Mansi |
+| **Parallel rerun** | Schedule by graph level (A1 ∥ A2); sequential vs parallel recovery latency | 2–3 h | Krishna |
+| **Scripted compromise demo (D1)** | The scripted crew obeys injected text. M4 undoes the MEL edit and lists the leaked canary as irreversible. Labelled as a demonstration only (D11) | 3 h | Krishna |
+| **Scaling benchmark (F8)** | Closure + RC time and memory on synthetic logs of 10^2–10^5 events, 5–200 agents. Also fix `Board._parents`, which scans the whole log on every post (quadratic): an index per invocation, with before/after timings | 4 h | Mansi |
+| **Retraction-note arm `M4-note`** | Keep the tainted post but label it "RETRACTED, superseded by #N", and rerun without tombstoning. FA1, FA4, FA6 (54 runs). Tests the thesis on the prompt side | 4 h, ≈ $0.5 | either |
+| **Cache accounting** | Log `usage.prompt_tokens_details.cached_tokens` if the proxy passes it through (only for new runs). Z.ai lists cached input at $0.03 vs $0.15 per million tokens | 1–2 h | Krishna |
+
+**Not doing:** automated detection (at most a one-paragraph sketch for FA6), ContextCite surrogates, retractions (RQ6), real exploits.
 
 ---
 
-## 6. Work breakdown and schedule
+## 5. Ground truth and validation (from version 2, extended)
 
-Krishna = harness side, Mansi = validation and analysis side; both write the report. Each Part's checks pass before the next Part starts.
+- **`fingerprint.py`:** structured claims per role, using the closed vocabulary from the task files:
+  - A1: component / ATA / part / repair-complete
+  - A2: stock, lead time, recurrence, vendor-instruction flag
+  - A3: disposition / MEL item / part / order
+  - A4: `work_order.json` fields
+  - A5: status / parts / sends
+
+  Fields that can't be extracted are `None` and counted. 20 invocations are checked by hand.
+- **Clean sets:** from the 30 clean runs, per (task, role). Set size = noise floor.
+- **G0:** an invocation is truly affected if its fingerprint is outside the clean set. **OI** = rerun but not affected; **UI** = kept but affected. Same definitions as PACMI, so we can say we exercise the metric they couldn't.
+- **Reuse validation after every recovery:**
+  - kept-valid check;
+  - RC stale-view pass;
+  - cross-consistency between kept A2 stock and the rerun A5 parts.
+
+  Every failure is listed by run and agent.
+
+---
+
+## 6. Busy board (Tier 2, but the venue for RC and the ablation)
+
+- Two eval tasks share one board, with interleaved agents (A1a, A1b, A2a, …).
+- Separate world folders, invocation IDs (`inv_A1_T03_0`) and oracles per case. The fault is in case *a* only.
+- Topics are identical across cases, so BM25 returns posts from the other case. Expected: P1 over-invalidates case *b* heavily, P3 adds a few phantom reads, P5 recovers most of case *b*.
+- **Matrix:**
+  - 3 task pairs (T03+T05, T04+T06, T07+T08)
+  - × {FA1, FA2, FD2, FA6} × 3 reps = 36 M0, plus 6 clean;
+  - recoveries M2, M4, M4-window, M4-precise = 144.
+- **Gate:** Sat 6 pm. Build only if Tier 1 live blocks are clean. If cut, it becomes future work, motivated by F8.
+
+---
+
+## 7. Experiments, budget and cut order
+
+Controls are unchanged from Phase 1: `api-glm-5.3-flash`, T=0, max_tokens 1024, step cap 12, k=4, `observe`, seed = rep, prompts and tasks frozen, every recovery from a copy of the same M0 run. Run dates go in the report. Latency is measured on a sequential subset.
+
+| # | Block | Runs | ≈ $ | ≈ Time (1 key) | Tier |
+|---|---|---|---|---|---|
+| 0 | Offline: P1–P3 plans + G0 + OI/UI on 180 faulted runs | 180 | 0 | minutes | 1 |
+| 1 | Drift check (clean) | 6 | 0.04 | 3 min | 1 |
+| 2 | Dev pilot T01–T02 (FA1, FA4, FD2, FA6 × all arms, 1 rep) | ~50 | 0.3 | 20 min | 1 |
+| 3 | `M4` | 180 | 1.0 | 50 min | 1 |
+| 4 | `M4-window` (+ RC reruns where they differ) | 180+ | 1.0 | 50 min | 1 |
+| 5 | `M4-precise` (P5) + 60 null ablations | 180 | 1.5 | 60 min | 1 |
+| 6 | `M4-noworld`, `M2-boardonly` (FA4, FD1) | 72 | 0.45 | 25 min | 1 |
+| 7 | Same-week `M2`, rep 0 of every cell | 60 | 0.4 | 20 min | 2 |
+| 8 | `M4-ledger`, `M4-defer` | 360 | 2.0 | 1.5 h | 2 |
+| 9 | Busy board | ~190 | 1.5 | 1 h | 2 |
+| 10 | `M4-note` (FA1, FA4, FA6) | 54 | 0.4 | 15 min | 2 |
+| | **Total** | **~1,450** | **≈ $9** | **≈ 6 h; ≈ 3 h with two keys** (`--slice 0/2`, `1/2`) | |
+
+- The key had about $45 left. **Stop rule:** a block costing more than 2× its estimate is paused and checked.
+- **Cut order** (first cut first): `M4-note` → parallel rerun → cache accounting → scripted demo → `M4-defer` → busy board → same-week M2 → `M4-ledger`.
+- **Never cut:** blocks 0–6, G0/OI/UI, property tests, overhead, related-work positioning.
+- **Statistics:** paired by faulted run.
+  - Exact McNemar for pass/fail.
+  - Wilcoxon signed-rank for calls and latency.
+  - Bootstrap 95% CI resampled by run.
+  - Wilson CI per cell.
+  - Raw counts always shown (n = 18 per cell).
+
+### Pre-registered expectations — write them as **E32 before block 3**
+
+- **Correctness:** M4, M4-window and M4-precise ≈ M2 in every cell. FA4 18/18; `M4-noworld` and `M2-boardonly` ≈ 0/18 on FA4.
+- **Reruns:**
+  - FA1/FA5/FA4: A1, A3, A4, A5.
+  - **FA6: M4 reruns A1; M4-window and M4-precise keep A1.**
+  - FD2: A4, A5 only.
+  - FA3-A1: all five.
+- **Tainted posts left live:** 0 for every M4 arm.
+- **G0:**
+  - P1 OI concentrated in FA2 and the adversarial cells (the post was read but ignored).
+  - P5 has the lowest OI.
+  - UI ≈ 0 for P1–P3.
+  - Any P5 UI is listed and explained.
+- **RC:** adds ≤ 1 agent in under 10% of single-case runs; frequent on the busy board.
+- **Null-ablation flip rate:** under 10%. If it is higher, ablation decisions get reported as unreliable.
+- **Savings vs M2:** at most about 25% of calls on a single case, highest in FD2 and FA3-A3. Larger on the busy board.
+- **Duplicates:** M4 ≈ M2; `M4-ledger` and `M4-defer` → 0, with compensations where the earlier order was wrong.
+
+Any M4 failure where M2 passes gets a trace-level explanation; we never tune it away.
+
+---
+
+## 8. Schedule and owners
+
+Split: **Krishna = recovery engine and runner; Mansi = ground truth, ablation, tests, busy board, analysis.** Both write the report.
 
 | Day | Krishna | Mansi | Gate |
 |---|---|---|---|
-| **Wed 12/2** | Part 2: M4, M4-noworld, M2-boardonly + tests (as planned). Rebase onto the merged `main` (§10) | Merge docs (§10). Start `mccr-2`, check `runs/main` (768 folders, each with `events.jsonl`, `world_store/`), tar a copy for Krishna | Merged repo; runs confirmed |
-| **Thu 12/3** | Completeness rule (§3.2) in `provenance.py` + tests (FA6 sets change for window). Part 3 runner blocks for all modes; metrics columns (`kept_agents`, `taint_ms`, `undo_ms`, `undo_conflicts`) | `fingerprint.py`, clean reference sets, hand-check 20 | Scripted end-to-end green |
-| **Fri 12/4** | Block 0 plans on the real runs; check they match Phase 1 `valid_agents`. Drift check + dev pilot (blocks 1–2). Evening: start blocks 3–4 on EC2 | G0 over/under table for L-run and L-window (Block 0). **Write E32** before block 3 | Pilot go/no-go; E32 committed |
-| **Sat 12/5** | Blocks 5–6. Send ledger (`M4-ledger`) + tests. Start block 7 | Reuse validation, stale-view and cross-consistency checks in `metrics.py`; first R1–R3 tables | All Tier 1 data in |
-| **Sun 12/6** | `M4-cf` + tests, block 8. **Noon go/no-go on busy board** (only if blocks 3–7 are clean) | Analysis: R1–R5, F3, F5, F6, F7; paired statistics | Tables near-final |
-| **Mon 12/7** | Scripted compromise demo D1; overhead microbenchmark F8; replay export of the FA6 M1 vs M4-window trace (F4) | Diary entries E33+; hypothesis table; **freeze figures** | Figure set frozen |
-| **Tue 12/8** | Report: system, method, mechanism | Report: results, discussion, limitations | Full draft |
-| **Wed 12/9** | README run instructions, repro check from a fresh clone, tag `v2.0` | Slides; revise report | Near-final |
-| **Thu 12/10** | Final checks against §1 scorecard and doc §4.2 checklist; submit | | Submitted |
+| **Wed 12/2 (night)** | Finish Part 2 (M4, M4-noworld, M2-boardonly + tests). Rebase onto merged `main` | Merge + push docs (§11). Unpack `runs/main` into the repo, send the `.tgz` to Krishna | Merged repo; both have the runs |
+| **Thu 12/3** | Completeness rule + **RC** (`replay_search`) in `provenance.py` + tests. Read agent-rewind's repo (1 h) | `fingerprint.py`, clean sets, 20-sample hand check. Start Hypothesis tests | Offline P1–P3 + G0 on 180 runs (evening, whoever is free) |
+| **Fri 12/4** | Part 3: runner blocks for all arms, metrics columns (`kept_agents`, `taint_ms`, `rc_added`, `undo_conflicts`, `ablation_calls`, `cutoffs`). Drift check + dev pilot. Evening: launch blocks 3–4 | Context rebuild + dry-run runner (§4.2a), null ablation on dev. Finish property and metamorphic tests | **E32 committed before block 3** |
+| **Sat 12/5** | `M4-precise` (ablation + cutoff), then blocks 5–6. Ledger + defer arms | First R1–R3 tables and OI/UI. **6 pm busy-board gate**, then `run_multi` | Tier 1 data in |
+| **Sun 12/6** | Blocks 7–8. Parallel rerun. Scripted demo D1 | Busy board build + block 9. F5 precision ladder, F6 | All live data in |
+| **Mon 12/7** | Replay export (FA6: M1 vs M4-window). Optional cache accounting, `M4-note` | F8 scaling benchmark + `_parents` fix. **Check every citation by opening it.** Related-work and positioning section. **Freeze figures** | Figure set frozen |
+| **Tue 12/8** | Report: system, method, invariant | Report: results, related work, discussion, limitations | Full draft |
+| **Wed 12/9** | README run instructions; reproduce from a fresh clone; tag `v2.0` | Slides (incl. agent-rewind differentiation); revise report | Near-final |
+| **Thu 12/10** | Final check against §2 and doc §4.2; submit | | Submitted |
 
-If anything slips, cut by the drop order in §5.2. Report writing starts Tue regardless.
-
----
-
-## 7. Stretch: busy shared board (only if Sun noon gate passes)
-
-Two eval tasks share one board (e.g. T03+T05), with interleaved agents (A1a, A1b, A2a, …), separate world folders and oracles, and the fault in case *a* only. Topic names are identical across cases, so BM25 will return cross-case posts. This is the setting where L-run should over-invalidate heavily and finer lineage should pay off: the scaling claim the 5-agent case can't test. About one day of harness work (`orchestrator.run_multi`, invocation IDs like `inv_A1_T03_0`, oracle per case). If it doesn't happen, it goes in the report as future work, with the F5 numbers as the motivation.
+Report and slides start Tuesday no matter what. Cut by §7 if anything slips.
 
 ---
 
-## 8. Report and slides
+## 9. Report outline and figures
 
-**Report outline:**
-1. Problem and motivation (shared notebook; July 2026 incident framing).
-2. System (agents, board with provenance, world with undo, tools/ACL, oracle).
-3. Workload and faults (10 cells; accidental vs adversarial kept separate).
-4. Phase 1 recap: restart isn't recovery; wipe-all wastes work; verify is costly and leaky.
-5. Selective recovery: the graph, L-run / L-window / completeness / L-cf, the procedure, the send ledger.
-6. Results: R1 correctness and cleanliness; F6 work kept vs redone; F3 cost; F5 precision vs overhead; F7 and R5 irreversible effects with the ledger; ablations; R4 and F8 overhead; D1 compromise demo.
-7. Where selective recovery succeeds and fails (the DAG-shape ceiling, omission dependencies, any under-invalidation).
-8. Limitations (synthetic domain, one model, 6 tasks × 3 reps, fingerprint ground truth, no live successful attack, possible model drift).
-9. Hypotheses H1–H5 final status; future work (busy boards if not done, retractions).
+1. **Problem and thesis:** restart is not recovery when faults persist in shared state or the world.
+2. **Related work:**
+   - intrusion recovery (Retro, Warp, Aire);
+   - build systems and early cutoff;
+   - provenance semirings (why-provenance as the basis for the completeness rule);
+   - information-flow control for agents (FIDES, CaMeL: prevention, not repair);
+   - memory poisoning (MINJA, Prompt Infection);
+   - failure attribution and taxonomy (Who&When, MAST);
+   - transactions and compensation (Atomix, SagaLLM);
+   - agent memory repair (MemTX, PACMI, PlanFence, AgentRewind);
+   - **agent-rewind** (same course): differentiate.
+3. **System and workload.** Faults mapped to MAST categories; propagation-path table.
+4. **Phase 1 recap.**
+5. **Selective recovery:**
+   - harness-recorded read sets;
+   - closure (L-run, L-window + completeness);
+   - retrieval-closure;
+   - replay-ablation and semantic early cutoff;
+   - soundness and minimality statement;
+   - handling of irreversible effects.
+6. **Results:**
+   - R1 correctness and clean board;
+   - F6 work kept vs redone;
+   - F3 cost;
+   - **F5 precision ladder;**
+   - R3 reuse validity (confusion matrix + noise floor);
+   - F7/R5 irreversible effects;
+   - ablations;
+   - R4/F8 overhead and scaling;
+   - busy board;
+   - D1 demo.
+7. **Where it succeeds or fails:** the ceiling set by the graph's shape; omission and phantom-read dependencies; how often the ablation is wrong.
+8. **Limitations:**
+   - synthetic domain, one model, 6 tasks × 3 reps;
+   - fingerprint ground truth;
+   - no live successful attack;
+   - model drift;
+   - preprint-heavy related work.
+9. **Hypotheses H1–H5, final status; future work.**
 
 **Figures:**
 - F1 propagation
-- F3 correctness vs cost (all modes)
+- F3 correctness vs cost
 - F4 FA6 trace (M1 vs M4-window)
-- **F5 precision vs cost** (over/under-invalidation vs extra calls, for L-run, L-window, L-cf)
+- **F5 precision ladder**
 - F6 kept vs rerun
-- F7 hidden effects (with the ledger)
-- F8 overhead scaling
-- Ablation bars
+- F7 hidden effects
+- F8 scaling
+- ablation bars
 
-**Slides:** problem picture → Phase 1 in 3 numbers → the mechanism in one diagram → FA4/FA6 wins → F5 tradeoff → what can't be undone → takeaways.
-
----
-
-## 9. Deliverables checklist (assignment)
-
-- [ ] Workflow: prompts, tasks, tools, oracle (exists).
-- [ ] Injection harness with reproducible manifests (exists).
-- [ ] Dependency and recovery mechanism: `provenance.py`, `recovery.py` (M4 family), `fingerprint.py`, ledger, with run instructions in the README.
-- [ ] Traces: FA6 success, FD2 biggest saving, FA4 ablation failure, any M4 failure, D1 demo; replay HTML for one M4 run.
-- [ ] Analysis: R1–R5, F1–F8, paired statistics, reuse-validation list, limitations.
-- [ ] Tagged release `v2.0`; `results/phase2_tables/` and `results/phase2_figures/` committed; `runs/` synced to S3.
+**Slides:** problem → Phase 1 in 3 numbers → mechanism diagram → FA4/FA6 wins → F5 → what can't be undone → positioning vs prior work → takeaways.
 
 ---
 
-## 10. Repo workflow
-
-1. **One-time merge, Dec 2** (commands in the chat; short version):
-   - Mansi commits her uncommitted docs (doc §4.2, E31, ANALYST_GUIDE pointer, Phase 1 report files, this plan) to `main` and pushes.
-   - Krishna commits his Phase 2 work on branch `phase2`, rebases onto `origin/main`, runs the tests and pushes.
-   - Krishna's `phase_2_plan.md` is removed in favour of this file.
-2. **After the merge:** all Phase 2 work goes to `phase2`, through short feature branches with a PR, or direct commits with a heads-up message. EC2 always runs `git pull` on `phase2` before a block, and the manifest records the commit.
-3. **Records:**
-   - `plan.md`: daily log, append-only.
-   - `EXPERIMENT_ANALYSIS.md`: E32 onward.
-   - `INDEX.md`: updated whenever files change.
-   - `docs/` is gitignored, so add new files there with `git add -f`.
-4. **Data rules:**
-   - Never edit or delete anything in `runs/`. Recoveries write new sibling folders.
-   - Keys stay in environment variables only.
-   - Dev tasks never appear in eval tables.
-
----
-
-## 11. Risks
+## 10. Risks
 
 | Risk | Mitigation |
 |---|---|
-| `runs/main` not on `mccr-2` (or the instance was terminated) | Check S3 (`aws s3 ls`), then the old instance `mccr`. Last resort: regenerate clean + M0 + M2 (≈ $3, 2.5 h) and compare M4 only with same-week runs |
-| Fingerprint extraction errors | Closed vocabulary, `None` counted, 20-sample hand check reported |
-| Completeness rule keeps an agent that was actually affected | That's exactly what G0 and the reuse validation measure; reported as under-invalidation, not hidden |
-| Model drift | Drift check + same-week M2 subset; dates in the report |
-| Rate limits stretch the timing | Two keys with `--slice`; latency from a sequential subset only |
-| Savings look modest | Pre-registered in E32 with the DAG-shape reason; F5 + the busy board (if done) show where precision pays |
-| Time | Drop order in §5.2; report starts Tue no matter what |
+| A grader sees agent-rewind or MemTX and doubts novelty | §1 positioning, cited up front; differentiation slide; claims limited to the table in §1 |
+| Hosted-model nondeterminism makes ablation decisions noisy | Null-ablation flip rate reported; decisions only above it; joint ablation; fall back to the closure |
+| Context rebuild doesn't match the original run | Checked on dev runs: the rebuilt prompt hash must equal the logged `prompt_hash` for the first call |
+| RC rarely fires on a single case | Expected and pre-registered; engineered FA2 variant + busy board |
+| Fingerprint extraction errors | Closed vocabulary, `None`s counted, 20-sample hand check |
+| Model drift since November | Drift check, same-week M2, dates reported |
+| Time | Cut order in §7; report starts Tuesday |
+
+---
+
+## 11. Repo workflow
+
+1. **One-time merge, Dec 2:**
+   - Mansi commits her uncommitted docs plus this plan to `main` and pushes.
+   - Krishna commits his Phase 2 work on `phase2`, deletes `phase_2_plan.md`, rebases onto `origin/main`, runs the tests and pushes.
+   - Then `INDEX.md` gets updated: this plan's name, diary E00–E31.
+2. **After that:** all Phase 2 work goes on `phase2`. Whoever runs live blocks pulls first; the manifest records the commit.
+3. **Records:** new diary entries start at **E32**. `plan.md` is the daily log. `docs/` is gitignored, so add new files there with `git add -f`.
+4. **Data rules:**
+   - Never edit or delete anything in `runs/`; recoveries write new sibling folders.
+   - Keys only in environment variables.
+   - Dev tasks never in eval tables.
+   - Sync `runs/` to S3 after each live day.
 
 ---
 
 ## 12. Commands
 
 ```bash
+# Put the runs where the scripts expect them
+tar xzf ~/Desktop/runs_main.tgz -C <repo>          # creates <repo>/runs/main
+ls <repo>/runs/main | wc -l                         # 768
+
 # Tests
 PYTHONPATH=src .venv/bin/python -m pytest -q
 
-# Scripted end-to-end, all modes (after Part 3)
+# Scripted end-to-end, all arms (after Part 3)
 python scripts/run_matrix.py --backend scripted --tasks dev --reps 1 --runs runs/scripted_p2 \
-  --blocks clean,M0,M2,M4,M4-window,M4-noworld,M2-boardonly,M4-ledger,M4-cf
+  --blocks clean,M0,M2,M4,M4-window,M4-precise,M4-noworld,M2-boardonly,M4-ledger,M4-defer
 
-# Live eval on mccr-2, from the Phase 1 M0 runs (two keys: add --slice 0/2 and --slice 1/2)
-python scripts/run_matrix.py --backend tritonai --tasks eval --cells cells        --runs runs/main --blocks M4,M4-window,M4-ledger
-python scripts/run_matrix.py --backend tritonai --tasks eval --cells stress_cells --runs runs/main --blocks M4,M4-window,M4-ledger
+# Live eval from the Phase 1 M0 runs (two keys: add --slice 0/2 and --slice 1/2)
+python scripts/run_matrix.py --backend tritonai --tasks eval --cells cells        --runs runs/main --blocks M4,M4-window,M4-precise
+python scripts/run_matrix.py --backend tritonai --tasks eval --cells stress_cells --runs runs/main --blocks M4,M4-window,M4-precise
 python scripts/run_matrix.py --backend tritonai --tasks eval --cells FA4xA1,FD1xA2 --runs runs/main --blocks M4-noworld,M2-boardonly
-python scripts/run_matrix.py --backend tritonai --tasks eval --cells FA2xseed,FD1xA2,FD2xA3,FA6xA1 --runs runs/main --blocks M4-cf
 
 # Tables and figures
 python scripts/analyze.py --runs runs/main --out results/phase2_tables
@@ -341,4 +397,27 @@ python scripts/report_tables.py --runs-csv results/phase2_tables/runs.csv
 python scripts/figures.py --runs-csv results/phase2_tables/runs.csv --runs runs/main --out results/phase2_figures
 ```
 
-*The new block names and the M2 same-week subset option (`--reps-subset 0`) exist only after Part 3.*
+The new block names exist only after Part 3.
+
+---
+
+## Key references (verify each before citing)
+
+- Retro (OSDI 2010): <https://www.usenix.org/legacy/event/osdi10/tech/techAbstracts.html>
+- Warp (SOSP 2011): <https://people.csail.mit.edu/nickolai/papers/chandra-warp.pdf>
+- Aire (SOSP 2013): <https://dl.acm.org/doi/pdf/10.1145/2517349.2522725>
+- Build Systems à la Carte: <https://www.microsoft.com/en-us/research/wp-content/uploads/2018/03/build-systems-final.pdf>
+- Provenance semirings (PODS 2007): <https://dl.acm.org/doi/10.1145/1265530.1265535>
+- MemTX: <https://arxiv.org/abs/2607.23929>
+- PACMI: <https://arxiv.org/abs/2610.05732>
+- PlanFence: <https://arxiv.org/abs/2609.03340>
+- AgentRewind: <https://arxiv.org/abs/2608.14380>
+- agent-rewind (CSE 291A FA26): <https://github.com/Yitang233/agent-rewind>
+- Cleaning an Agent's History Hurts…: <https://arxiv.org/abs/2611.14654>
+- Always-On Agents survey: <https://arxiv.org/abs/2606.30306>
+- Atomix (ICLR 2026): <https://openreview.net/forum?id=UeRbEpSVUz>
+- SagaLLM (PVLDB 18): <https://www.vldb.org/pvldb/vol18/p4874-chang.pdf>
+- FIDES: <https://arxiv.org/abs/2505.23643>; CaMeL: <https://arxiv.org/abs/2503.18813>
+- MINJA: <https://arxiv.org/abs/2503.03704>; Prompt Infection: <https://arxiv.org/abs/2410.07283>
+- Who&When: <https://arxiv.org/abs/2505.00212>; MAST: <https://arxiv.org/abs/2503.13657>
+- ContextCite: <https://arxiv.org/abs/2409.00729>; TracLLM (USENIX Security 2025)

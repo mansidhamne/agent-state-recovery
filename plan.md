@@ -1,0 +1,220 @@
+# plan.md: Phase 2 planning and progress log
+
+Project: **When Restart Is Not Recovery: Persistent Faults in Shared-Memory Agent Teams** (CSE 291A, Option 5:
+failure propagation and recovery in multi-agent systems). Team: Mansi Dhamne and Krishna Sharma.
+Final report due **Thu 2026-12-10**. This log is grouped by date (decided 2026-12-01). Entries are appended, never
+rewritten; corrections are added as dated notes underneath.
+
+## Background (ground truth before this log started)
+
+**The question.** Five LLM agents share a searchable board. One wrong post spreads through everything built on it.
+Can the system use logged read/write lineage to undo and redo only the damaged part, staying correct and safe, at
+lower cost than restarting?
+
+**The setup** (details in [IMPLEMENTATION_CONTEXT_DOC.md](IMPLEMENTATION_CONTEXT_DOC.md)):
+- Synthetic aircraft maintenance cases. A fixed crew runs in order: A1 Fault Analyst, A2 Records Clerk, A3 Planner,
+  A4 Work-Order Writer, A5 Dispatch & Parts.
+- Read permissions force all information through the board (BM25 search, top 4).
+- Every read and write is logged in `events.jsonl`. File writes can be undone. Vendor messages (`notify_vendor`)
+  cannot.
+- A programmatic oracle grades each run against the task's hidden answer.
+- Model `api-glm-5.3-flash` via TritonAI, temperature 0, step cap 12, 3 repetitions.
+
+**Phase 1 (Oct 30 – Nov 3, report submitted Nov 4).** 768 live runs on eval tasks T03–T08:
+- 552 primary runs: 7 fault cells (FA1, FA2, FA3-A1/A2/A3, FD1, FD2).
+- 216 stress runs: FA4, FA5, FA6.
+- Modes M0 (none), M1 (rerun all, keep board), M2 (wipe all and restore), M3 (always-verify).
+
+Findings:
+- Faults spread: FA1 reached later agents in 18/18 runs.
+- M1 got the right answer on every primary cell, but:
+  - it left suspect posts live in 72/126 runs;
+  - it failed the persistent fault FA4 in 18/18;
+  - it lost to a fake "revised diagnosis" (FA6) in 5/18.
+- M2 passed 179/180, but about 27% of its rerun calls redid agents the fault never touched.
+- M3 cost 44% more calls and caught no FA1 or FA4 fault.
+- Wrong vendor orders, once sent, stay sent.
+
+Sources:
+- Full log: [EXPERIMENT_ANALYSIS.md](EXPERIMENT_ANALYSIS.md), entries E00–E30.
+- Final numbers: [results/phase1_tables/](results/phase1_tables/).
+
+**State on 2026-12-01.**
+- Selective recovery (M4) is not built: `recovery.py` raises `NotImplementedError`, and `provenance.py` does not
+  exist.
+- The raw Phase 1 run folders (`runs/main`, gitignored) are not on this machine.
+- The original Phase 2 schedule has slipped: 2A was Nov 5–18, 2B Nov 19–Dec 1.
+
+---
+
+## 2026-12-01
+
+### Planned (set 2026-12-01)
+Krishna asked to plan Phase 2 step by step. They approved this plan the same day and chose:
+- Log grouped by date up to Dec 10.
+- Get Mansi's copy of the raw runs rather than regenerating them.
+- Do all of Phase 2 in this session.
+- Of the optional extras, **only the ablations**.
+
+The tasks:
+0. Setup: this `plan.md`, an `INDEX.md` of all files, and getting the raw runs from Mansi.
+1. `src/mccr/provenance.py`: taint closure, L-run and L-window, tested on scripted runs (Dec 1–2).
+2. M4 and the ablations (M4-window, M4-noworld, M2-boardonly) in `recovery.py`, tested on scripted runs (Dec 2–3).
+3. Runner, metrics and table plumbing, a dev-task live pilot, and expected outcomes written down before any eval
+   run (Dec 3–4).
+4. Live evaluation on EC2: 4 modes × 180 faulted runs = 720 recoveries (Dec 4–5).
+5. Analysis: tables, L-run vs L-window, ablations, figure F6, and the H3/H5 update (Dec 5–7).
+6. Final report and presentation (Dec 7–10).
+
+**Dropped on purpose (2026-12-01):**
+- Counterfactual ground truth and L-cf. Over- and under-invalidation (RQ4, figure F5) can't be measured, and
+  "valid" stays Phase 1's any-read proxy.
+- The send ledger. M4 will still send duplicate orders whenever A5 reruns; this is reported under H5.
+- The multi-aircraft board. Savings are limited to what a 5-agent chain allows.
+- Validated retractions (RQ6).
+
+### Part 0 — Setup (planned 2026-12-01)
+
+**Question / goal.** Put the record-keeping in place and get the Phase 1 raw runs. M4 must start from the same
+faulted M0 runs that M1/M2 used, or the comparison is not like for like.
+
+**How it was planned.**
+- Write `plan.md` (this file) and `INDEX.md`.
+- **Krishna** asks Mansi for `runs/main`, from her machine, EC2 `mccr-2`, or the S3 bucket used by
+  `scripts/sync_s3.sh`. It needs the 30 clean and 180 faulted M0 runs, plus their M1/M2 copies.
+- Parts 1–3 don't wait for the runs; they use scripted runs.
+
+#### Execution log (Part 0)
+- 2026-12-01: wrote `plan.md` and `INDEX.md`. Raw runs: waiting on Mansi.
+
+### Part 1 — Taint closure in `src/mccr/provenance.py` (planned 2026-12-01)
+
+**Question / goal.** Given a finished run's event log and the faulty item `F`, find everything `F` reached:
+- posts
+- agent invocations
+- file writes
+- vendor sends
+
+This is the input to M4. It must be exact on runs where the answer is known by hand.
+
+**How it was planned** (doc §11.1, §9.4):
+- Interface: `taint_closure(events, F, granularity="run"|"window") -> Taint`.
+- **Lineage comes from the raw event order, not the logged `parents_window` field.** That field resets at every
+  write, so an agent's second output would look untainted. (This is the correction to the 2026-12-01 walkthrough:
+  `parents_window` matches doc §9.3, but §11 defines the window rule differently.)
+- **Read edges** are `board_search` results and allowed `file_read`s. A file ref in `F` matches any version of that
+  path.
+- **Fixpoint:** an invocation that reads a tainted artifact becomes tainted.
+  - **L-run:** all its outputs are tainted.
+  - **L-window:** only its outputs at or after the first tainted read.
+- **Writer rule:** a post in `F` written under a crew invocation (FA1, FA5, FA6) taints that invocation from that
+  write on. Seeded or spoofed posts (FA2, FD2) taint no crew agent. This mirrors Phase 1's
+  `metrics._tainted_agents`.
+- **FA3** (`F = inv:inv_X_0`): taint X and every later crew invocation. This is conservative and equals Phase 1's
+  metric; partial outputs of X are tainted.
+- **Rerun set:** invocations with at least one tainted output, in crew order.
+- **Tainted sends** are listed as irreversible.
+- **Checks:**
+  - `tests/test_provenance.py` on scripted runs of every cell, against hand-computed sets.
+  - L-window must keep A1's correct first post on FA6.
+  - Later, on the real runs: L-run's tainted agents must equal `metrics._tainted_agents` on all 180 M0 runs.
+
+#### Execution log (Part 1)
+- 2026-12-01: inspected the event logs of scripted faulted runs (T02, all 10 cells) to pin down event fields:
+  - FA3 shows up as `inv:inv_X_0`, and the timed-out invocation still logs its first read.
+  - The FA2 seed is written by invocation `seed_previous_shift` and the FD2 spoof by `injected_FD2`; neither is a
+    crew invocation.
+  - FA6 has A1 write its correct post, then the injected revision, both under `inv_A1_0`.
+- 2026-12-01: wrote [src/mccr/provenance.py](src/mccr/provenance.py):
+  - `build_dag(events) -> ProvDAG`
+  - `taint_closure(events, F, granularity) -> Taint`, giving tainted invocations, rerun list and roles, kept
+    invocations, posts to tombstone, file writes to undo, tainted sends, and irreversible list.
+  - Lineage comes from raw event order. A file version written by a tainted output taints its later readers.
+- **Deviation from the plan (2026-12-01):** the plan said "rerun = invocations with at least one tainted output".
+  In the scripted FA3xA1 run, A3 is tainted (A1's diagnosis is missing) but posts nothing, so that rule would keep
+  A3 and recovery would fail. Changed to: **every tainted crew invocation is rerun, under both granularities.**
+  L-window therefore changes only which earlier outputs stay live, never which agents rerun. Expect L-run and
+  L-window to differ only in posts kept (on scripted runs, only FA6 differs).
+- 2026-12-01: wrote [tests/test_provenance.py](tests/test_provenance.py) (51 tests):
+  - Hand-computed rerun/kept roles for all 10 cells under both granularities.
+  - The run granularity taints every output of a tainted invocation.
+  - Exact FA1 post and write sets.
+  - FD1 sends listed as irreversible.
+  - FD2's tampering write to `mel.json` is in the undo set.
+  - FA6 window keeps A1's correct first post.
+  - FA3: A3 reruns although it posted nothing.
+  - Hand-made logs: window vs run; a tainted file version taints its reader; denied reads and recovery events
+    ignored; a missing invocation that never logged is still rerun.
+  - **Cross-check:** L-run rerun roles equal Phase 1's `metrics._tainted_agents` for every cell.
+- Command (local scratch venv, Python 3.11, since `uv`/3.12 are missing):
+  `PYTHONPATH=src <venv>/bin/python -m pytest -q` → **243 passed** (192 existing + 51 new).
+
+#### Results / progress (Part 1)
+- Taint closure is done and matches the hand-computed sets on scripted runs for every cell (Phase 2A exit
+  criterion, first half).
+- Rerun sets (scripted, T02):
+
+  | Cells | Agents rerun |
+  |---|---|
+  | FA1, FA4, FA5, FA6 | A1, A3–A5 |
+  | FA2 | A3–A5 |
+  | FA3-A1 | all five |
+  | FA3-A2, FD1 | A2–A5 |
+  | FA3-A3 | A3–A5 |
+  | FD2 | A4–A5 |
+
+- Still open:
+  - The same check on the 180 real Phase 1 M0 runs, once Mansi's `runs/main` arrives.
+  - Next: Part 2 (M4 and the ablations in `recovery.py`). Its detailed plan is to be agreed first.
+
+## 2026-12-02
+
+- 2026-12-02: Krishna asked for a fuller, self-contained plan document. Wrote [phase_4_plan.md](phase_4_plan.md)
+  (named as requested). It covers:
+  - the project summary;
+  - Phase 1 work and results;
+  - Phase 2 so far;
+  - the Phase 2 aim with concrete targets;
+  - scope decisions and their costs;
+  - Parts 2–6 in detail;
+  - the experiment design, with counts, budget and expected outcomes per cell;
+  - a day-by-day schedule to Dec 10;
+  - the report outline, dependencies, risks, rules and commands.
+
+  It adds no new decisions beyond those already logged here, except proposals still to confirm:
+  - a model drift check (6 clean runs) before Part 4;
+  - a dev pilot of about 24 recoveries;
+  - a git branch `phase2-m4`.
+- 2026-12-02 (correction): at Krishna's request the plan document was renamed from `phase_4_plan.md` to
+  [phase_2_plan.md](phase_2_plan.md), since it covers Phase 2. The link in the entry above now points to the old name.
+
+## 2026-12-03
+
+- 2026-12-03: Krishna added Mansi's [PHASE2_PLAN.md](PHASE2_PLAN.md), joint version 3 (written 2026-12-02 night),
+  and asked to review it. It says it replaces [phase_2_plan.md](phase_2_plan.md). Version 2 of it is already on
+  `origin/main` (Mansi's commit f9654fb, which also adds doc §4.2, diary E31, `PHASE1_REPORT.md` and the Phase 1
+  report files). Version 3 is only in this local copy. **Not adopted yet**; nothing in this log changes until
+  Krishna decides. Main differences from the 2026-12-01 decisions:
+  - Scope grows from "ablations only" to: ground truth G0 from claim fingerprints (over/under-invalidation), which
+    was dropped on 2026-12-01; retrieval-closure; replay-ablation and early cutoff (`M4-precise`); Hypothesis
+    property tests; and a second tier (ledger/defer arms, busy board, parallel rerun, scripted demo, scaling
+    benchmark, `M4-note`, cache accounting). About 1,450 runs and about $9, against 720 runs and about $5.
+  - `M4-window` gets a completeness rule (`ROLE_TOPICS`, which does not exist in the code yet) so A1 is kept on FA6.
+    Today's `provenance.py` reruns A1 under both granularities, and a test asserts that.
+  - The ablations run on FA4 and FD1 only (72 runs), not on all 180 faulted runs.
+  - Owner split: Krishna does the recovery engine and runner; Mansi does ground truth, ablation, tests, busy board
+    and analysis. Her schedule had Part 2 finished on Dec 2; it has not started.
+  - Repo workflow: Phase 2 work on a `phase2` branch, rebased onto `origin/main`, with `phase_2_plan.md` deleted.
+- 2026-12-03 (decision): Krishna **adopted Mansi's [PHASE2_PLAN.md](PHASE2_PLAN.md) version 3** as the Phase 2 plan.
+  It replaces the 2026-12-01 scope ("ablations only") and the Dec 2 schedule. Under it Krishna owns the recovery engine
+  and runner (Part 2 M4 and ablations, completeness rule, retrieval-closure, Part 3 runner, `M4-precise` wiring,
+  ledger/defer arms, live blocks). [phase_2_plan.md](phase_2_plan.md) is kept, with a "superseded" banner added at
+  the top, rather than deleted as PHASE2_PLAN.md §11 says (Krishna's choice).
+- 2026-12-03: repo sync, done locally:
+  - moved local version 3 of `PHASE2_PLAN.md` aside;
+  - `git pull --ff-only origin main` fast-forwarded `main` from 72d8338 to Mansi's f9654fb (docs only);
+  - put version 3 back over her version 2;
+  - created branch **`phase2_krishna`** (PHASE2_PLAN.md §11 says `phase2`; the name is Krishna's choice).
+  - Tests after the sync: `PYTHONPATH=src <venv>/bin/python -m pytest -q` → **243 passed**.
+  - Committed on `phase2_krishna`: Part 0–1 work (`provenance.py`, its tests, `plan.md`, `INDEX.md`), the old plan
+    with its banner, and version 3. **Not pushed** (Krishna asked to hold the push).
