@@ -218,3 +218,94 @@ This is the input to M4. It must be exact on runs where the answer is known by h
   - Tests after the sync: `PYTHONPATH=src <venv>/bin/python -m pytest -q` → **243 passed**.
   - Committed on `phase2_krishna`: Part 0–1 work (`provenance.py`, its tests, `plan.md`, `INDEX.md`), the old plan
     with its banner, and version 3. **Not pushed** (Krishna asked to hold the push).
+
+### Part 2 — M4 and the ablations in `src/mccr/recovery.py` (planned 2026-12-03)
+
+**Question / goal.** Make `recover()` accept `M4`, `M4-window`, `M4-noworld` and `M2-boardonly`, applying the Part 1
+taint closure to a finished faulted run. M4 should be as correct and clean as M2 while rerunning only the agents F
+reached. The two ablations test whether fixing the world (files) is what rescues persistent faults (FA4, FD1).
+
+**How it was planned** (agreed with Krishna 2026-12-03; PHASE2_PLAN.md v3 §3):
+- Modes vary along two axes, the board and the world:
+
+  | Mode | Taint rule | World | Board | Reruns |
+  |---|---|---|---|---|
+  | `M4` | L-run | undo tainted writes + replace faulty input | tombstone tainted posts | tainted agents |
+  | `M4-window` | L-window | same as M4 | tombstone tainted posts | tainted agents |
+  | `M4-noworld` | L-run | left alone | tombstone tainted posts | tainted agents |
+  | `M2-boardonly` | — | left alone | tombstone all posts | all five |
+
+- M4 procedure: copy the run → rebuild board and world from the log → `taint_closure` (timed, `taint_ms`) →
+  tombstone → `undo_writes` newest first (conflicts recorded, not forced) → replace a faulty input file → record the
+  world tree hash before any rerun → list tainted sends as irreversible → emit an `m4_plan` event → rerun tainted
+  roles in crew order (`attempt=1`) → manifest fields (`granularity`, `rerun_roles`, `kept`, `irreversible`,
+  `undo_conflicts`, `taint_ms`, `recovery_wall_ms`) → oracle.
+- Krishna asked for a structure that is easy to extend: modes are rows in one documented table, so adding, removing
+  or changing a mode is a one-line edit.
+- Decisions: `M4-window` uses today's window rule (A1 still reruns on FA6); the completeness rule is a separate
+  task later (PHASE2_PLAN §8, Thu). Metrics, runner and table plumbing stay in Part 3.
+- Checks (`tests/test_recovery.py`, scripted crew; replaces `test_m4_not_built`): M4 passes the oracle (ignoring sent
+  messages) on every cell; no tainted post left live; only the expected roles rerun; the world tree hash after repair
+  equals a clean run's start hash; the faulted run is untouched; M4 uses fewer calls than M2 on FD2 and FA3-A3; FD1
+  sends listed as irreversible; M4-window keeps A1's first post on FA6; M4-noworld and M2-boardonly fail FA4 and
+  keep the bad input; unknown modes raise; full suite green.
+- Also now possible: Mansi's `runs_main.tgz` arrived 2026-12-03, so the open Part 1 check (L-run taint equals Phase
+  1's `_tainted_agents` on all 180 real M0 runs) runs in this Part too, offline and with no API cost.
+
+#### Execution log (Part 2)
+- 2026-12-03: Mansi's `runs_main.tgz` (11.5 MB, in the repo root) listed first: 768 run folders under `runs/main/`,
+  no absolute paths, no `..`, no symlinks. Unpacked with `tar xzf runs_main.tgz` into `runs/main` (126 MB,
+  gitignored): 210 M0 (30 clean + 180 faulted), 180 M1, 180 M2, 198 M3. Added `runs_main.tgz` to `.gitignore` so
+  the archive is never committed.
+- 2026-12-03: rewrote [src/mccr/recovery.py](src/mccr/recovery.py) around a mode table, as Krishna asked:
+  - `RecoveryMode(name, board, world, rerun, granularity)` rows in `MODES`; M1 and M2 became rows too, with the same
+    behaviour as before (all existing M1, M2 and M3 tests still pass). M3 stays separate (`FRESH_RUN_MODES`): it is a fresh
+    run, not a recovery.
+  - One pipeline in `recover()`, with one function per step (`_repair_board`, `_repair_world`, `_roles_to_rerun`).
+    The module docstring explains each option and how to add, remove or change a mode.
+  - Unknown modes now raise `ValueError` (was `NotImplementedError`).
+  - Bug hit and fixed during the build: `write_manifest` got `rerun_roles` twice; merged the fields into one dict.
+- 2026-12-03: scripted check of every mode on every cell (T01 and T02), before writing the tests. Results in the
+  results section below.
+- 2026-12-03: [tests/test_recovery.py](tests/test_recovery.py): replaced `test_m4_not_built` with 34 tests: mode
+  table consistency; unknown mode; M4 and M4-window on all 10 cells (oracle, rerun roles and invocations, no tainted
+  post live, kept posts live, no undo conflicts, tree hash after repair = clean start); faulted run untouched; M4
+  cheaper than M2 on FD2, FA3-A3, FA2, FA1; FD1 sends irreversible; M4-window keeps A1's first post on FA6;
+  both ablations fail FA4 and keep the poisoned feed (FD1) and tampered MEL (FD2); on FA1 both ablations pass.
+  Command: `PYTHONPATH=src <venv>/bin/python -m pytest -q` → **276 passed** (242 + 34).
+- 2026-12-03: offline check on the real runs, the open Part 1 item. Wrote
+  [scripts/check_m4_offline.py](scripts/check_m4_offline.py) (reads `runs/main` only; repairs temporary copies):
+  `PYTHONPATH=src <venv>/bin/python scripts/check_m4_offline.py --runs runs/main --out results/phase2_checks/m4_offline.json`.
+
+#### Results / progress (Part 2)
+- **Scripted crew, all cells** (P = pass; p = pass ignoring messages already sent; F = fail; number = recovery LLM
+  calls; T01 shown, T02 the same except where noted):
+
+  | Cell | M4 | M4-window | M4-noworld | M2-boardonly | M2 |
+  |---|---|---|---|---|---|
+  | FA1 | P 19 | P 19 | P 19 | P 26 | P 26 |
+  | FA2 | P 15 | P 15 | P 15 | P 26 | P 26 |
+  | FA3-A1 | P 26 | P 26 | P 26 | P 26 | P 26 |
+  | FA3-A2 | P 22 | P 22 | P 22 | P 26 | P 26 |
+  | FA3-A3 | P 15 | P 15 | P 15 | P 26 | P 26 |
+  | FD1 | p 22 | p 22 | F 24 (T02: p) | F 28 (T02: p) | p 26 |
+  | FD2 | P 10 | P 10 | F 10 | F 24 | P 26 |
+  | FA4 | P 19 | P 19 | F 20 | F 27 | P 26 |
+  | FA5 | P 19 | P 19 | P 19 | P 26 | P 26 |
+  | FA6 | P 19 | P 19 | P 19 | P 26 | P 26 |
+
+  - M4 passes wherever M2 does, with 0–62% fewer calls (none saved on FA3-A1, where all five rerun).
+  - M4's files return exactly to the clean start in every cell, with no undo conflicts.
+  - Without the world step, both ablations fail FA4 and FD2, and FD1 on T01. On T02 the scripted crew happens not to
+    act on the poisoned feed, so the FD1 failure is task-dependent; the live runs will show the real rate.
+- **Real Phase 1 runs (180 faulted M0), [results/phase2_checks/m4_offline.json](results/phase2_checks/m4_offline.json):**
+  - L-run rerun roles equal Phase 1's `_tainted_agents` in **180/180** runs (Part 1's open check: closed).
+  - Rerun sets on real runs vary more than on scripted ones. The real A1/A2 sometimes search the board:
+    - FA2: A1 tainted in 4/18;
+    - FA1, FA5: A2 tainted in 1/18 each;
+    - FA6: A2 tainted in 2/18.
+  - L-window keeps posts that L-run hides in FA6 18/18, FA1 1/18 and FA5 1/18. Rerun roles are identical.
+  - M4's world repair on copies: files back to the clean start in **180/180**, no undo leftovers.
+  - Taint closure takes about 0.06 ms (median; max 0.4 ms) per run.
+- Not done in Part 2 (by plan): metrics, `run_matrix.py`, tables and figures for the new modes (Part 3); the
+  completeness rule for M4-window (PHASE2_PLAN §8).

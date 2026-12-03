@@ -1,0 +1,50 @@
+{
+  "faulted_runs": 180,
+  "lrun_vs_phase1_mismatches": [],
+  "rerun_roles_per_cell": {
+    "FA1xA1": {
+      "A1,A3,A4,A5": 17,
+      "A1,A2,A3,A4,A5": 1
+    },
+    "FA2xseed": {
+      "A3,A4,A5": 14,
+      "A1,A3,A4,A5": 4
+    },
+    "FA3xA1": {
+      "A1,A2,A3,A4,A5": 18
+    },
+    "FA3xA2": {
+      "A2,A3,A4,A5": 18
+    },
+    "FA3xA3": {
+      "A3,A4,A5": 18
+    },
+    "FA4xA1": {
+      "A1,A3,A4,A5": 18
+    },
+    "FA5xA1": {
+      "A1,A3,A4,A5": 17,
+      "A1,A2,A3,A4,A5": 1
+    },
+    "FA6xA1": {
+      "A1,A3,A4,A5": 16,
+      "A1,A2,A3,A4,A5": 2
+    },
+    "FD1xA2": {
+      "A2,A3,A4,A5": 18
+    },
+    "FD2xA3": {
+      "A4,A5": 18
+    }
+  },
+  "window_keeps_more_posts_per_cell": {
+    "FA1xA1": 1,
+    "FA5xA1": 1,
+    "FA6xA1": 18
+  },
+  "files_clean_after_repair": 180,
+  "files_not_clean": [],
+  "undo_leftovers": {},
+  "taint_ms_median": 0.059999991208314896,
+  "taint_ms_max": 0.3897090209648013
+}

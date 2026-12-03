@@ -54,7 +54,7 @@ Note: `.gitignore` ignores `docs/`, so new files there must be added with `git a
 | [src/mccr/faults.py](src/mccr/faults.py) | Fault cells and the `Injector` (FA1–FA6, FD1–FD2) | Phase 1 | current |
 | [src/mccr/orchestrator.py](src/mccr/orchestrator.py) | `run_task` (one full run), `run_crew` (agents in order; `roles=`, `attempt=`) | Phase 1 | current |
 | [src/mccr/provenance.py](src/mccr/provenance.py) | Provenance DAG and taint closure for M4: `build_dag(events)`, `taint_closure(events, F, "run"\|"window") -> Taint` (posts to tombstone, writes to undo, invocations to rerun, irreversible sends). Reads a faulted run's main-phase events | Part 1 taint closure (2026-12-01) | current |
-| [src/mccr/recovery.py](src/mccr/recovery.py) | Recovery modes M1–M3. M4 to be added in Part 2 | Phase 1 | current; changes in Part 2 |
+| [src/mccr/recovery.py](src/mccr/recovery.py) | All recovery modes: `recover(mode, faulted_run, F, …)`. Modes are rows in the documented `MODES` table (board / world / rerun steps + taint granularity): M1, M2, M4, M4-window, M4-noworld, M2-boardonly; M3 is a fresh run. Writes `<run>__recovered_<mode>/`, with an `m4_plan` event and manifest fields for taint modes. The docstring explains how to add, remove or change a mode | Phase 1; rebuilt in Part 2 M4 and ablations (2026-12-03) | current |
 | [src/mccr/metrics.py](src/mccr/metrics.py) | Per-run metrics from logs + oracle (`compute`). Reads `runs/*/events*.jsonl`, `oracle.json` | Phase 1 | current |
 | [src/mccr/scripted_crew.py](src/mccr/scripted_crew.py) | Scripted (fake) crew for tests and harness debugging; never reported | Phase 1 | current |
 
@@ -63,6 +63,7 @@ Note: `.gitignore` ignores `docs/`, so new files there must be added with `git a
 | Path | Description | Created by | Status |
 |---|---|---|---|
 | [scripts/run_matrix.py](scripts/run_matrix.py) | Runs experiment blocks (clean, M0, M1, M2, M3): `run_matrix.py --backend tritonai --tasks eval --blocks M0,M2,M1,M3 --runs runs/main`. Writes `runs/<name>/` | Phase 1 | current; new modes in Part 3 |
+| [scripts/check_m4_offline.py](scripts/check_m4_offline.py) | Offline M4 checks on real runs, no API: L-run vs Phase 1 metric, rerun roles per cell, L-window differences, world repair back to the clean hash (on temp copies), taint time. `PYTHONPATH=src python scripts/check_m4_offline.py --runs runs/main --out results/phase2_checks/m4_offline.json`. Reads `runs/main` only | Part 2 M4 and ablations (2026-12-03) | current |
 | [scripts/analyze.py](scripts/analyze.py) | `runs/` → CSV tables (`runs.csv`, `recovery_by_mode.csv`, …) | Phase 1 | current |
 | [scripts/report_tables.py](scripts/report_tables.py) | `runs.csv` → markdown/LaTeX report tables per mode | Phase 1 | current |
 | [scripts/figures.py](scripts/figures.py) | Figures F1–F4, F7 into `results/phase1_figures/` | Phase 1 | current |
@@ -85,7 +86,8 @@ Note: `.gitignore` ignores `docs/`, so new files there must be added with `git a
 
 | Path | Description | Created by | Status |
 |---|---|---|---|
-| [tests/](tests/) | 192 pytest tests: board, world undo, tools ACL, agents, faults, oracle, recovery, rules, runner, replay. Run with `pytest` | Phase 1 | current |
+| [tests/](tests/) | Phase 1's 192 pytest tests (now 276 in all with Parts 1–2): board, world undo, tools ACL, agents, faults, oracle, recovery, rules, runner, replay. Run with `pytest` | Phase 1 | current |
+| [tests/test_recovery.py](tests/test_recovery.py) | Recovery tests. Part 2 replaced `test_m4_not_built` with 34 tests of M4, M4-window, M4-noworld, M2-boardonly and the mode table. Imports `EXPECTED_RERUN` from `test_provenance.py` | Phase 1; extended in Part 2 M4 and ablations (2026-12-03) | current |
 | [tests/test_provenance.py](tests/test_provenance.py) | 51 tests of the taint closure: hand-computed sets on scripted runs for all cells, both granularities; hand-made logs; cross-check against Phase 1's any-read metric | Part 1 taint closure (2026-12-01) | current |
 
 ## Results and figures — `results/`
@@ -93,6 +95,7 @@ Note: `.gitignore` ignores `docs/`, so new files there must be added with `git a
 | Path | Description | Created by | Status |
 |---|---|---|---|
 | [results/phase1_tables/](results/phase1_tables/) | **Final Phase 1 numbers**: CSVs from `analyze.py`, `recovery_table`/`stress_table` (md, tex) from `report_tables.py`, `trace_checks.json` | Phase 1 (E24–E30) | current |
+| [results/phase2_checks/m4_offline.json](results/phase2_checks/m4_offline.json) | Output of `check_m4_offline.py` on the 180 real faulted runs: 0 mismatches with Phase 1, 180/180 files clean after repair | Part 2 M4 and ablations (2026-12-03) | generated output |
 | [results/phase1_figures/](results/phase1_figures/) | F1–F4, F7 (PDF and PNG) from `figures.py` | Phase 1 (E30) | current |
 | `results/matrix_tables/`, `results/matrix_tables2/`, `results/stress_tables/` | Earlier builds of the primary and stress tables | Phase 1 | superseded by `phase1_tables/` |
 | `results/poc_tables/`, `results/poc2_tables/`, `results/m3smoke_tables/`, `results/m3fix_tables/`, `results/shakeout_tables/` | Dev-task pilot, M3 fix and shake-out tables; never reported as eval results | Phase 1 | history |
@@ -107,6 +110,7 @@ Note: `.gitignore` ignores `docs/`, so new files there must be added with `git a
 ## Not in git
 
 - `runs/`: one folder per run (`manifest.json`, `events.jsonl`, `events_recovery.jsonl`, `oracle.json`, `world/`,
-  `world_store/`). The 768 Phase 1 runs (`runs/main`) are not on this machine; Part 0 gets them from Mansi. Never
-  edit or delete anything here.
+  `world_store/`). `runs/main` holds the 768 Phase 1 runs, unpacked from Mansi's archive on 2026-12-03 (210 M0, 180
+  M1, 180 M2, 198 M3). Never edit or delete anything here; recoveries write new sibling folders.
+- `runs_main.tgz`: Mansi's archive of `runs/main` (11.5 MB), received 2026-12-03. Gitignored.
 - `../mansi-project/`: Mansi's near-identical older copy of this repo.
