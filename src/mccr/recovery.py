@@ -49,7 +49,8 @@ What a taint-based recovery records
 - An `m4_plan` event in `events_recovery.jsonl`, written before any rerun: the full taint (posts,
   writes, sends, rerun and kept invocations, irreversible list), the undo conflicts, `taint_ms` and
   `tree_hash_after_repair` (the world's file hash once repaired; outbox excluded).
-- Manifest fields: `granularity`, `rerun_roles`, `kept`, `irreversible`, `undo_conflicts`,
+- Manifest fields: `granularity`, `rerun_roles`, `kept`, `kept_complete` (tainted agents the
+  completeness rule kept, "window" only), `irreversible`, `undo_conflicts`,
   `taint_ms`, `tree_hash_after_repair`, plus the fields every recovery writes (`mode`, `status`,
   `recovered_from`, `recovery_wall_ms`, `rerun_roles`).
 """
@@ -210,6 +211,7 @@ def recover(mode: str, faulted_run: Path, F: set[str], *, llm: LLMClient, tasks_
 
     if taint is not None:
         plan.update(granularity=spec.granularity, rerun_roles=list(roles), kept=taint.kept,
+                    kept_complete=taint.kept_complete,
                     irreversible=taint.irreversible, undo_conflicts=leftovers,
                     tree_hash_after_repair=world.tree_hash())
         taint_fields = {k: v for k, v in taint.to_dict().items() if k not in plan}

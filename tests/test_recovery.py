@@ -12,7 +12,7 @@ from mccr.oracle import run_events
 from mccr.orchestrator import run_task
 from mccr.recovery import MODES, RecoveryMode, recover
 from mccr.scripted_crew import SCRIPT
-from test_provenance import EXPECTED_RERUN  # hand-computed rerun roles per cell (plan.md Part 1)
+from test_provenance import EXPECTED  # hand-computed rerun roles per granularity and cell (plan.md Parts 1, 2b)
 
 TASKS = Path(__file__).resolve().parents[1] / "tasks"
 
@@ -166,11 +166,12 @@ def test_m4_recovers_every_cell(tmp_path, cell, mode):
     source, F = faulted(tmp_path, cell.name, task="T01")
     result = recover(mode, source, F, llm=llm(), tasks_root=TASKS)
     m = manifest(result)
+    expected = EXPECTED[MODES[mode].granularity][cell.name]
     # Correct once messages already sent are set aside, the bar M2 is held to.
     assert oracle(result)["pass_ignoring_irreversible"], oracle(result)
-    # Only the agents F reached rerun; the others keep their attempt-0 work.
-    assert m["rerun_roles"] == EXPECTED_RERUN[cell.name]
-    assert rerun_invocations(result) == [f"inv_{a}_1" for a in EXPECTED_RERUN[cell.name]]
+    # Only the agents F reached rerun (minus complete ones under window); the others keep their work.
+    assert m["rerun_roles"] == expected
+    assert rerun_invocations(result) == [f"inv_{a}_1" for a in expected]
     plan = next(e for e in run_events(result) if e["type"] == "m4_plan")
     assert plan["granularity"] == m["granularity"] == MODES[mode].granularity
     # No tainted post stays live; the kept agents' posts do.
@@ -216,6 +217,9 @@ def test_m4_window_keeps_the_correct_first_post_on_fa6(tmp_path):
     assert first in live_posts(window) and first not in live_posts(run)
     assert set(F) & live_posts(window) == set()
     assert oracle(window)["pass"]
+    # The completeness rule keeps A1: the rerun A3 builds on A1's original, correct post.
+    assert "inv_A1_1" not in rerun_invocations(window) and "inv_A1_1" in rerun_invocations(run)
+    assert recovery_calls(window) < recovery_calls(run)
 
 
 @pytest.mark.parametrize("mode", ["M4-noworld", "M2-boardonly"])
@@ -244,7 +248,7 @@ def test_m4_noworld_and_m2_boardonly_differ_only_in_board_and_reruns(tmp_path):
     source, F = faulted(tmp_path, "FA1xA1")
     noworld = recover("M4-noworld", source, F, llm=llm(), tasks_root=TASKS)
     boardonly = recover("M2-boardonly", source, F, llm=llm(), tasks_root=TASKS)
-    assert manifest(noworld)["rerun_roles"] == EXPECTED_RERUN["FA1xA1"]
+    assert manifest(noworld)["rerun_roles"] == EXPECTED["run"]["FA1xA1"]
     assert manifest(boardonly)["rerun_roles"] == ["A1", "A2", "A3", "A4", "A5"]
     assert live_posts(boardonly) <= {e["post_id"] for e in run_events(boardonly)
                                      if e["type"] == "board_add" and e["phase"] == "recovery"}

@@ -42,6 +42,10 @@ EXPECTED_RERUN = {
     "FA5xA1": ["A1", "A3", "A4", "A5"],
     "FA6xA1": ["A1", "A3", "A4", "A5"],
 }
+# Under "window" the completeness rule (plan.md Part 2b) keeps A1 on FA6: its correct diagnosis was
+# posted before the injected revision. On FA1 and FA5 A1's first diagnosis post is F, so it reruns.
+EXPECTED_RERUN_WINDOW = {**EXPECTED_RERUN, "FA6xA1": ["A3", "A4", "A5"]}
+EXPECTED = {"run": EXPECTED_RERUN, "window": EXPECTED_RERUN_WINDOW}
 
 
 @pytest.mark.parametrize("granularity", ["run", "window"])
@@ -49,10 +53,11 @@ EXPECTED_RERUN = {
 def test_rerun_and_kept_sets_match_hand_computed(tmp_path, cell, granularity):
     events, F = faulted(tmp_path, cell.name)
     taint = taint_closure(events, F, granularity)
-    assert taint.rerun_roles == EXPECTED_RERUN[cell.name]
-    assert [i.split("_")[1] for i in taint.kept] == [a for a in CREW if a not in EXPECTED_RERUN[cell.name]]
+    expected = EXPECTED[granularity][cell.name]
+    assert taint.rerun_roles == expected
+    assert [i.split("_")[1] for i in taint.kept] == [a for a in CREW if a not in expected]
     assert set(F) - {r for r in F if not r.startswith("p_")} <= set(taint.posts)
-    for inv in taint.kept:
+    for inv in set(taint.kept) - set(taint.kept_complete):  # untainted kept agents
         assert not set(posts_by(events, inv)) & set(taint.posts)
         assert not set(outputs_by(events, inv, "file_write")) & set(taint.writes)
 
@@ -105,7 +110,16 @@ def test_fa6_window_keeps_the_correct_first_post(tmp_path):
     assert first in taint_closure(events, F, "run").posts
     window = taint_closure(events, F, "window")
     assert first not in window.posts and F[0] in window.posts
-    assert window.rerun_roles == EXPECTED_RERUN["FA6xA1"]  # A1 still reruns: its work is suspect
+    # Completeness rule: A1 had posted its diagnosis cleanly before the revision, so it is kept.
+    assert window.kept_complete == ["inv_A1_0"] and "inv_A1_0" not in window.rerun
+    assert taint_closure(events, F, "run").kept_complete == []
+
+
+@pytest.mark.parametrize("name", ["FA1xA1", "FA5xA1"])
+def test_completeness_rule_reruns_a1_when_its_first_diagnosis_is_F(tmp_path, name):
+    events, F = faulted(tmp_path, name)
+    window = taint_closure(events, F, "window")
+    assert window.kept_complete == [] and "A1" in window.rerun_roles
 
 
 def test_fa3_timed_out_agent_reruns_even_without_outputs(tmp_path):
@@ -172,6 +186,30 @@ def test_build_dag_orders_invocations_and_skips_non_io_events():
     assert list(dag.invocations) == ["inv_A1_0", "seed_x"]
     assert [n.invocation for n in dag.crew()] == ["inv_A1_0"]
     assert len(dag.invocations["inv_A1_0"].events) == 1
+
+
+def test_completeness_keeps_an_agent_whose_work_was_done_before_the_tainted_read():
+    events = [add(1, "inv_A1_0", "p_1"), search(2, "inv_A1_0", ["p_bad"]), add(3, "inv_A1_0", "p_2")]
+    events[0]["topic"] = events[2]["topic"] = "diagnosis.cause"
+    window = taint_closure(events, ["p_bad"], "window")
+    assert window.kept_complete == ["inv_A1_0"] and window.rerun == [] and window.posts == ["p_2", "p_bad"]
+    assert taint_closure(events, ["p_bad"], "run").rerun == ["inv_A1_0"]
+
+
+def test_completeness_needs_every_required_topic():
+    events = [add(1, "inv_A2_0", "p_1"), search(2, "inv_A2_0", ["p_bad"]), add(3, "inv_A2_0", "p_2")]
+    events[0]["topic"] = "parts.availability"  # history.recurrence and vendor.notes still missing
+    assert taint_closure(events, ["p_bad"], "window").rerun == ["inv_A2_0"]
+
+
+def test_completeness_never_keeps_an_agent_with_a_tainted_file_write_or_send():
+    for kind, fields in [("file_write", dict(path="outputs/work_order.json", pre_hash=None,
+                                              post_hash="h1", undo_blob=None)),
+                         ("external_send", dict(msg_id="m1"))]:
+        events = [add(1, "inv_A4_0", "p_1"), search(2, "inv_A4_0", ["p_bad"]), ev(3, "inv_A4_0", kind, **fields)]
+        events[0]["topic"] = "status.work_order"
+        window = taint_closure(events, ["p_bad"], "window")
+        assert window.rerun == ["inv_A4_0"] and window.kept_complete == [], kind
 
 
 def test_unknown_granularity_is_rejected():

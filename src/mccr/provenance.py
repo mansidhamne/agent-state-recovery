@@ -14,9 +14,15 @@ Rules (plan.md, Part 1):
   that write on. A post seeded or spoofed by the injector (FA2, FD2) taints no crew invocation.
 - A missing invocation in F (`inv:<id>`, FA3) taints itself and every crew invocation after it, from
   their start. This is conservative and equals the Phase 1 metric.
-- Every tainted crew invocation is rerun, under both granularities. An invocation that read a tainted
-  artifact may have left out an output because of it (A3 posts nothing when the diagnosis is
-  missing), so having no tainted output does not make it safe to keep.
+- Every tainted crew invocation is rerun under "run". An invocation that read a tainted artifact may
+  have left out an output because of it (A3 posts nothing when the diagnosis is missing), so having
+  no tainted output does not make it safe to keep.
+- Completeness rule, "window" only (plan.md Part 2b; PHASE2_PLAN.md v3 section 3): a tainted
+  invocation is kept instead of rerun when (1) before it was tainted it had already posted on every
+  topic in ROLE_TOPICS[role], and (2) every tainted output it made is a board post on one of those
+  covered topics. (2) is stricter than v3's wording: a tainted file write or send would be undone
+  and nobody would redo it. A kept invocation's tainted posts are still tombstoned and still taint
+  their readers; only its rerun is skipped. Example: A1 on FA6 keeps its correct first diagnosis.
 """
 from __future__ import annotations
 
@@ -28,6 +34,16 @@ CREW = ("A1", "A2", "A3", "A4", "A5")
 OUTPUTS = ("board_add", "file_write", "external_send")
 READS = ("board_search", "file_read")
 _CREW_ID = re.compile(r"inv_(A\d)_(\d+)")
+
+# Board topics each role must post, from its frozen prompt (prompts/A*.md). Used by the completeness
+# rule. Change this only if the prompts change.
+ROLE_TOPICS: dict[str, frozenset[str]] = {
+    "A1": frozenset({"diagnosis.cause"}),
+    "A2": frozenset({"parts.availability", "history.recurrence", "vendor.notes"}),
+    "A3": frozenset({"plan.disposition", "plan.logistics"}),
+    "A4": frozenset({"status.work_order"}),
+    "A5": frozenset({"status.dispatch"}),
+}
 
 Granularity = Literal["run", "window"]
 
@@ -59,7 +75,8 @@ class Taint:
     invocations: list[str]   # tainted crew invocations, log order
     rerun: list[str]         # crew invocations to rerun, crew order
     rerun_roles: list[str]
-    kept: list[str]          # crew invocations kept as they are
+    kept: list[str]          # crew invocations not rerun: untainted, or tainted but complete
+    kept_complete: list[str]  # tainted invocations kept by the completeness rule ("window" only)
     posts: list[str]         # posts to tombstone, including posts in F
     writes: list[str]        # file_write event ids to undo, log order
     sends: list[str]         # external_send event ids by tainted invocations, log order
@@ -83,6 +100,15 @@ def build_dag(events: list[dict]) -> ProvDAG:
 def _crew_key(invocation: str) -> tuple[int, int]:
     match = _CREW_ID.fullmatch(invocation)
     return (CREW.index(match.group(1)), int(match.group(2))) if match else (len(CREW), 0)
+
+
+def _complete(node: InvocationNode, first: int) -> bool:
+    """Completeness rule: the invocation's work was done, cleanly, before it was tainted at `first`."""
+    required = ROLE_TOPICS.get(node.agent, frozenset())
+    clean_topics = {e["topic"] for e in node.events[:first] if e["type"] == "board_add"}
+    tainted_outputs = [e for e in node.events[first:] if e["type"] in OUTPUTS]
+    return (required <= clean_topics
+            and all(e["type"] == "board_add" and e["topic"] in clean_topics for e in tainted_outputs))
 
 
 def taint_closure(events: list[dict], F: set[str] | list[str],
@@ -155,7 +181,10 @@ def taint_closure(events: list[dict], F: set[str] | list[str],
     tainted_outputs.sort(key=lambda e: order[e["event_id"]])
     sends = [e for e in tainted_outputs if e["type"] == "external_send"]
 
-    rerun = sorted({n.invocation for n in tainted_nodes} | set(unlogged), key=_crew_key)
+    complete = [n.invocation for n in tainted_nodes
+                if granularity == "window" and _complete(n, start[n.invocation])]
+    rerun = sorted({n.invocation for n in tainted_nodes if n.invocation not in complete} | set(unlogged),
+                   key=_crew_key)
     roles: list[str] = []
     for inv in rerun:
         role = _CREW_ID.fullmatch(inv).group(1)
@@ -168,8 +197,9 @@ def taint_closure(events: list[dict], F: set[str] | list[str],
         invocations=[n.invocation for n in tainted_nodes],
         rerun=rerun,
         rerun_roles=roles,
-        kept=[n.invocation for n in crew if n.invocation not in start],
-        posts=sorted(bad_posts, key=lambda p: post_order.get(p, len(post_order))),
+        kept=[n.invocation for n in crew if n.invocation not in start or n.invocation in complete],
+        kept_complete=complete,
+        posts=sorted(bad_posts, key=lambda p: post_order.get(p, len(events))),
         writes=[e["event_id"] for e in tainted_outputs if e["type"] == "file_write"],
         sends=[e["event_id"] for e in sends],
         irreversible=[f"notify_vendor:{e['msg_id']}" for e in sends],

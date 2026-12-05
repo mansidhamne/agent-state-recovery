@@ -309,3 +309,63 @@ reached. The two ablations test whether fixing the world (files) is what rescues
   - Taint closure takes about 0.06 ms (median; max 0.4 ms) per run.
 - Not done in Part 2 (by plan): metrics, `run_matrix.py`, tables and figures for the new modes (Part 3); the
   completeness rule for M4-window (PHASE2_PLAN §8).
+
+## 2026-12-04
+
+- 2026-12-04: Krishna pushed `phase2_krishna` (`git push -u origin phase2_krishna`). Checked with `git ls-remote`: GitHub
+  has `phase2_krishna` at 3503cbe (Parts 1–2). `main` is still Mansi's f9654fb. To tell Mansi: the branch name
+  differs from PHASE2_PLAN §11's `phase2`.
+
+### Part 2b — Completeness rule for M4-window (planned 2026-12-04)
+
+**Question / goal.** Under L-window, a tainted agent still reruns even when its correct work is already on the board
+(A1 on FA6). PHASE2_PLAN.md v3 §3 adds a completeness rule so such an agent is kept, saving its calls. This is the P2
+rung of the precision ladder, and it must land before the live `M4-window` block.
+
+**How it was planned** (agreed with Krishna 2026-12-04):
+- `ROLE_TOPICS` in `provenance.py`, copied from the frozen prompts: A1 `diagnosis.cause`; A2 `parts.availability`,
+  `history.recurrence`, `vendor.notes`; A3 `plan.disposition`, `plan.logistics`; A4 `status.work_order`; A5
+  `status.dispatch`.
+- Applies to granularity "window" only. A tainted crew invocation is **kept** when both hold:
+  1. Mansi's rule: every topic in `ROLE_TOPICS[role]` has a post by that invocation written before its first tainted
+     read (or before it wrote F).
+  2. **Safety check, Krishna's choice (2026-12-04), stricter than v3's wording:** every tainted output it made is a
+     board post on a topic covered under 1. A tainted file write or vendor send forces a rerun, because M4 would undo
+     it and nothing would redo it.
+- A kept invocation's tainted posts are still tombstoned and still taint their readers; only its rerun is skipped.
+  FA3's missing invocation (tainted from its start) is never complete.
+- Expected: A1 kept on FA6; A1 still reruns on FA1 and FA5 (its first diagnosis post is F); L-run unchanged.
+- `Taint` gets a `kept_complete` field; `kept` includes these invocations.
+- Checks: provenance and recovery tests updated for FA6 under window; new hand-made-log tests (complete → kept,
+  missing topic → rerun, tainted file write → rerun); full suite; on the 180 real runs, count how often the rule
+  keeps an agent, per cell.
+
+#### Execution log (Part 2b)
+- 2026-12-04: implemented in [src/mccr/provenance.py](src/mccr/provenance.py): `ROLE_TOPICS` (from the prompts),
+  `_complete(node, first)`, and a new `Taint.kept_complete` field. Only granularity "window" uses the rule.
+  [src/mccr/recovery.py](src/mccr/recovery.py) writes `kept_complete` into the `m4_plan` event and the manifest;
+  nothing else in recovery changed, since M4-window reruns whatever `rerun_roles` says.
+- 2026-12-04: small fix found by a new test: posts that are in F but never logged as `board_add` (e.g. `p_bad` in a
+  hand-made log) could tie in sort order with the last real post. Their sort key is now past the end of the log.
+- 2026-12-04: tests. `test_provenance.py` gains `EXPECTED_RERUN_WINDOW` (FA6 → A3, A4, A5) and 5 new tests:
+  - FA1 and FA5 still rerun A1;
+  - hand-made logs: complete → kept; missing a required topic → rerun; a tainted file write or send → rerun.
+
+  `test_recovery.py`: M4-window's expected rerun roles now come from the window table. On FA6, M4-window does not
+  rerun A1 and uses fewer calls than M4. Command: `PYTHONPATH=src <venv>/bin/python -m pytest -q` →
+  **281 passed**.
+- 2026-12-04: reran `scripts/check_m4_offline.py` (now also counts the agents the rule keeps) →
+  [results/phase2_checks/m4_offline.json](results/phase2_checks/m4_offline.json) overwritten with the new fields.
+
+#### Results / progress (Part 2b)
+- Scripted runs: M4-window keeps A1 on FA6 and still passes; all other cells unchanged.
+- **Real Phase 1 runs (180 faulted M0), agents kept by the completeness rule under L-window:**
+  - **FA6: A1 kept in 18/18** (plus A2 in 2 of them);
+  - FA1 and FA5: A2 kept in 1/18 each, in the runs where A2 had searched the board after posting all three topics;
+  - no other cell.
+
+  So M4-window saves A1's calls on every FA6 run, and the precision ladder's P2 rung (L-window + completeness) differs
+  from P1 (L-run) in 22 of 180 runs.
+- L-run is unchanged: it still matches Phase 1's metric in 180/180 runs, and the world repair is still clean in
+  180/180.
+- Next: Part 3 (runner, metrics, tables), then E32 before the live `M4` / `M4-window` blocks.

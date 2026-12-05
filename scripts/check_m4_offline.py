@@ -2,7 +2,8 @@
 
 For every faulted M0 run in --runs:
 1. L-run taint's rerun roles must equal Phase 1's any-read metric (`metrics._tainted_agents`).
-2. Counts the rerun roles per cell, and where L-window keeps posts that L-run does not.
+2. Counts the rerun roles per cell, where L-window keeps posts that L-run does not, and which agents
+   the completeness rule keeps under L-window (plan.md Part 2b).
 3. Applies M4's world repair (undo tainted writes newest first, replace faulty inputs) to a temporary
    copy of the run, and checks the files return to the clean run's start hash for that task.
 4. Times the taint closure.
@@ -64,6 +65,7 @@ def main() -> None:
     mismatches, not_clean, taint_ms = [], [], []
     roles = defaultdict(Counter)
     window_keeps_more, leftovers = Counter(), Counter()
+    complete_kept = defaultdict(Counter)
     for d, m in faulted:
         events = read_events(d / "events.jsonl")
         t0 = time.perf_counter()
@@ -77,6 +79,7 @@ def main() -> None:
         roles[m["fault_cell"]][",".join(run.rerun_roles)] += 1
         if window.posts != run.posts:
             window_keeps_more[m["fault_cell"]] += 1
+        complete_kept[m["fault_cell"]][",".join(i.split("_")[1] for i in window.kept_complete) or "none"] += 1
         tree_hash, left = repaired_hash(d, events, run.writes, args.tasks / m["task_id"], m["F"])
         leftovers.update(x.split(":")[0] for x in left)
         if tree_hash not in clean[m["task_id"]]:
@@ -88,6 +91,7 @@ def main() -> None:
         "lrun_vs_phase1_mismatches": mismatches,
         "rerun_roles_per_cell": {c: dict(v) for c, v in sorted(roles.items())},
         "window_keeps_more_posts_per_cell": dict(sorted(window_keeps_more.items())),
+        "window_completeness_kept_per_cell": {c: dict(v) for c, v in sorted(complete_kept.items())},
         "files_clean_after_repair": len(faulted) - len(not_clean),
         "files_not_clean": not_clean,
         "undo_leftovers": dict(leftovers),
