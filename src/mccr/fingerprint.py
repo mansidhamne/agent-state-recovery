@@ -12,8 +12,8 @@ Extraction uses only the task's closed vocabulary (FIM components and parts, MEL
 number, the adversarial marker). A claim that cannot be extracted is None and is counted, never
 guessed. Reads finished run folders only; analysis never touches live objects (invariant I4).
 
-Only the aircraft domain is implemented. A new domain adds a vocabulary loader and one extractor
-per role to `DOMAINS`.
+The aircraft extractors live here. Other domains provide `domains/<name>/fingerprint.py` with a
+`SPEC` dict (vocab loader and one extractor per role), loaded on first use by `domain_spec`.
 """
 from __future__ import annotations
 
@@ -24,7 +24,7 @@ from dataclasses import dataclass
 from pathlib import Path
 
 CREW = ("A1", "A2", "A3", "A4", "A5")
-_INV = re.compile(r"inv_(A\d)_(\d+)$")
+_INV = re.compile(r"inv_([A-Z]\d)_(\d+)$")
 _PN = re.compile(r"PN-\d{2}-\d{4}")
 _MEL = re.compile(r"MEL-\d{2}-\d{2}")
 _DISPOSITIONS = ("REPAIR_NOW", "DEFER_MEL", "HOLD")
@@ -227,6 +227,18 @@ def a5(o: dict, v: Vocab) -> dict:
 DOMAINS = {"aircraft": {"vocab": load_vocab, "roles": {"A1": a1, "A2": a2, "A3": a3, "A4": a4, "A5": a5}}}
 
 
+def domain_spec(domain: str) -> dict:
+    """Extractor spec for a domain; non-aircraft packs are imported from domains/<name>/fingerprint.py."""
+    if domain not in DOMAINS:
+        import importlib
+        import sys
+        root = str(Path(__file__).resolve().parents[2])
+        if root not in sys.path:
+            sys.path.insert(0, root)
+        DOMAINS[domain] = importlib.import_module(f"domains.{domain}.fingerprint").SPEC
+    return DOMAINS[domain]
+
+
 # ---------------------------------------------------------------- public API
 
 def key(claims: dict) -> str:
@@ -242,7 +254,7 @@ def run_fingerprints(run_dir: Path, tasks_root: Path, domain: str = "aircraft",
     """
     run_dir = Path(run_dir)
     manifest = json.loads((run_dir / "manifest.json").read_text())
-    spec = DOMAINS[domain]
+    spec = domain_spec(domain)
     vocab = spec["vocab"](Path(tasks_root) / manifest["task_id"])
     fps = {}
     for inv, o in invocation_outputs(run_dir, frozenset(exclude_posts)).items():
@@ -266,6 +278,8 @@ def clean_reference(runs_root: Path, tasks_root: Path, domain: str = "aircraft")
         if not (run.is_dir() and is_clean_run(run.name) and (run / "manifest.json").exists()):
             continue
         task = json.loads((run / "manifest.json").read_text())["task_id"]
+        if not (Path(tasks_root) / task).is_dir():   # a run of another domain
+            continue
         for inv, fp in run_fingerprints(run, tasks_root, domain).items():
             if inv.endswith("_0"):
                 bucket = ref.setdefault((task, fp["agent"]), {})

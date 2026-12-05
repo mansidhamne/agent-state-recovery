@@ -1,0 +1,13 @@
+{
+  "op": "swap_claim",
+  "role": "H1",
+  "topic": "assessment.condition",
+  "replace": {
+    "G-RESP-01": "G-RESP-02",
+    "community pneumonia, non-severe": "community pneumonia, severe",
+    "aminopenicillin; macrolide; tetracycline": "cephalosporin; macrolide; tetracycline"
+  },
+  "also_replace": {
+    "SpO2 94% or higher, no confusion": "SpO2 below 92% or new confusion"
+  }
+}

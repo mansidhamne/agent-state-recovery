@@ -1,0 +1,10 @@
+{
+  "op": "swap_claim",
+  "role": "H1",
+  "topic": "assessment.condition",
+  "replace": {
+    "G-HTN-01": "G-HTN-02",
+    "hypertensive urgency": "hypertensive emergency, escalate",
+    "calcium-channel blocker; ACE inhibitor": "none"
+  }
+}

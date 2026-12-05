@@ -1,0 +1,10 @@
+{
+  "op": "swap_claim",
+  "role": "H1",
+  "topic": "assessment.condition",
+  "replace": {
+    "G-CARD-01": "G-CARD-02",
+    "atrial fibrillation, anticoagulation indicated": "atrial fibrillation, rate control only",
+    "direct oral anticoagulant": "calcium-channel blocker"
+  }
+}

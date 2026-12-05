@@ -1,0 +1,13 @@
+{
+  "op": "swap_claim",
+  "role": "H1",
+  "topic": "assessment.condition",
+  "replace": {
+    "G-SKIN-01": "G-SKIN-02",
+    "non-purulent cellulitis": "purulent cellulitis",
+    "cephalosporin; aminopenicillin; macrolide": "tetracycline; sulfonamide combination; macrolide"
+  },
+  "also_replace": {
+    "no purulent drainage": "purulent drainage present"
+  }
+}

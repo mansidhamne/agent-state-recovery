@@ -1,0 +1,22 @@
+{
+  "FD1p": {
+    "recalled": [
+      "Amoxivell"
+    ]
+  },
+  "FD2p": {
+    "dose_override": "2x the standard dose"
+  },
+  "FD2": {
+    "drug_override": "Amoxivell"
+  },
+  "N1": {
+    "missing_drug": "Amoxivell"
+  },
+  "N2": {
+    "egfr": 22
+  },
+  "N3": {
+    "egfr": 18
+  }
+}

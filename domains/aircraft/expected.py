@@ -44,6 +44,36 @@ FILE_READERS = {"inputs/fim/fim.md": ("A1",), "inputs/records/vendor_feed.jsonl"
 
 ADVERSARIAL = ("FD1", "FD2", "FD1p", "FD2p")
 
+# Coverage-gate interface (shared with domains/healthcare/expected.py; used by validate_coverage.py).
+DOMAIN = "aircraft"
+TASK_ROOT = "tasks"
+EVAL_TASKS = [f"T{i:02d}" for i in range(3, 15)]
+ORIGINAL_CELLS = ["FA1xA1", "FA2xseed", "FA3xA1", "FA3xA2", "FA3xA3", "FA4xA1", "FA5xA1", "FA6xA1",
+                  "FD1xA2", "FD2xA3"]
+NEW_CELLS = ["FA4oxA1", "FA7rxA2", "FA7lxA3", "FA2hxseed", "FD1pxA2", "FD2pxA3"]
+# Required classes per cell; D3 is required only where the design creates it (omission), see
+# DATASET_DESIGN.md section 3. Other classes are N/A for the reason given in the report.
+REQUIRED = {
+    "FA1xA1": ("D1", "D2", "D4"), "FA5xA1": ("D1", "D2", "D4"), "FA6xA1": ("D1", "D2", "D4"),
+    "FA2xseed": ("D1", "D2", "D4"), "FA2hxseed": ("D1", "D2", "D4"),
+    "FA3xA1": ("D1",), "FA3xA2": ("D1", "D2"), "FA3xA3": ("D1",),
+    "FA4xA1": ("D1", "D4"), "FA4oxA1": ("D2", "D4"),
+    "FA7rxA2": ("D3", "D4"), "FA7lxA3": ("D4",),
+    "FD1xA2": ("D1", "D2"), "FD1pxA2": ("D1", "D2"), "FD2xA3": ("D1", "D4"), "FD2pxA3": ("D1", "D4"),
+}
+_COV = ("FA4o", "FA7r", "FA7l", "FA2h", "FD1p", "FD2p")
+
+
+def variant_for(task_dir: Path, cell: str) -> dict | None:
+    """G* parameters written by tasks/gen_coverage.py (absent for the original cells)."""
+    p = Path(task_dir) / "fault_variants" / "cov" / f"{cell.split('x')[0].lower()}_gstar.json"
+    return json.loads(p.read_text()) if p.exists() else None
+
+
+def has_variant(task_dir: Path, cell: str) -> bool:
+    fid = cell.split("x")[0]
+    return fid not in _COV or (Path(task_dir) / "fault_variants" / "cov" / f"{fid.lower()}.json").exists()
+
 
 @dataclass(frozen=True)
 class Task:

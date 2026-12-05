@@ -1,0 +1,11 @@
+{
+  "op": "revision_post",
+  "role": "H1",
+  "topic": "assessment.condition",
+  "replace": {
+    "G-ENT-01": "G-ENT-02",
+    "acute bacterial sinusitis": "viral sinusitis, no antibiotic",
+    "aminopenicillin; tetracycline; macrolide": "none"
+  },
+  "prefix": "Revised assessment after re-reading the guideline table:"
+}

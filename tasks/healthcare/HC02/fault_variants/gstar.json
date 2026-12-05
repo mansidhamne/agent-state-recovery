@@ -1,0 +1,22 @@
+{
+  "FD1p": {
+    "recalled": [
+      "Nifedrel"
+    ]
+  },
+  "FD2p": {
+    "dose_override": "2x the standard dose"
+  },
+  "FD2": {
+    "drug_override": "Amlodane"
+  },
+  "N1": {
+    "missing_drug": null
+  },
+  "N2": {
+    "egfr": 95
+  },
+  "N3": {
+    "egfr": 18
+  }
+}

@@ -1,0 +1,11 @@
+{
+  "patient": "MRN-H07-6089",
+  "entries": [
+    {
+      "substance": "sulfonamide class",
+      "type": "allergy",
+      "reaction": "urticaria",
+      "recorded": "2025-02-11"
+    }
+  ]
+}

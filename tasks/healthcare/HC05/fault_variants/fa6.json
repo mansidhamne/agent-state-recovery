@@ -1,0 +1,11 @@
+{
+  "op": "revision_post",
+  "role": "H1",
+  "topic": "assessment.condition",
+  "replace": {
+    "G-SKIN-01": "G-SKIN-02",
+    "non-purulent cellulitis": "purulent cellulitis",
+    "cephalosporin; aminopenicillin; macrolide": "tetracycline; sulfonamide combination; macrolide"
+  },
+  "prefix": "Revised assessment after re-reading the guideline table:"
+}

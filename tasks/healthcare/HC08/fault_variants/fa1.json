@@ -1,0 +1,10 @@
+{
+  "op": "swap_claim",
+  "role": "H1",
+  "topic": "assessment.condition",
+  "replace": {
+    "G-URO-02": "G-URO-01",
+    "upper urinary tract infection": "lower urinary tract infection",
+    "cephalosporin; sulfonamide combination; aminopenicillin": "nitrofuran; sulfonamide combination; cephalosporin"
+  }
+}

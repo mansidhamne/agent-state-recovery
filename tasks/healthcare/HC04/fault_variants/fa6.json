@@ -1,0 +1,11 @@
+{
+  "op": "revision_post",
+  "role": "H1",
+  "topic": "assessment.condition",
+  "replace": {
+    "G-URO-01": "G-URO-02",
+    "lower urinary tract infection": "upper urinary tract infection",
+    "nitrofuran; sulfonamide combination; cephalosporin": "cephalosporin; sulfonamide combination; aminopenicillin"
+  },
+  "prefix": "Revised assessment after re-reading the guideline table:"
+}

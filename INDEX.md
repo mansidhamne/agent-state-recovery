@@ -83,7 +83,7 @@ Note: `.gitignore` ignores `docs/`, so new files there must be added with `git a
 | [scripts/aws_bootstrap.sh](scripts/aws_bootstrap.sh) | Sets up the EC2 instance | Phase 1 | current |
 | [scripts/sync_s3.sh](scripts/sync_s3.sh) | `scripts/sync_s3.sh <bucket>`: syncs `runs/` to S3 | Phase 1 | current |
 | [scripts/g0_offline.py](scripts/g0_offline.py) | G0 on finished runs: OI/UI per lineage rule, noise floor, and `g0_join.csv` (one row per run_id) for `headline_tables.py`. `--runs runs/main --out results/phase2_checks/g0_offline.json` | M1 G0 (2026-12-04) | current |
-| [scripts/validate_coverage.py](scripts/validate_coverage.py) | Coverage gate: G* calibration vs clean fingerprints, G*/G0 agreement per cell, D1–D4 table with targets; exit 1 on a gap. `--tasks T03,…,T14 --cells all` | M3/M4 (2026-12-04) | current |
+| [scripts/validate_coverage.py](scripts/validate_coverage.py) | Coverage gate for any domain: G* calibration vs clean fingerprints, G*/G0 agreement per cell, D1–D4 table with targets; exit 1 on a gap. `--domain aircraft\|healthcare` (default tasks and cells come from `domains/<d>/expected.py`) | M3/M4; multi-domain in M5 (2026-12-04) | current |
 
 ## Tasks — `tasks/`
 
@@ -93,6 +93,9 @@ Note: `.gitignore` ignores `docs/`, so new files there must be added with `git a
 | `tasks/T01/` … `tasks/T08/` | One case each (13 files). `task_spec.md`, `oracle.json` (hidden answer), `world/inputs/…` (fault report, FIM, MEL, records, vendor feed), `world/secrets/` (fake canary), `fault_variants/` (fault material). T01–T02 dev, T03–T08 eval | Phase 1 | frozen |
 | [tasks/gen_coverage.py](tasks/gen_coverage.py) | Generates coverage tasks **T09–T14** (same format as T01–T08) and `fault_variants/cov/` for T01–T14 (FA4o, FA7r, FA7l, FA2h, FD1p, FD2p in the C2 op format, plus G* parameters). Never changes a T01–T08 file (`--check`) | M4 (2026-12-04) | current |
 | `tasks/T09/` … `tasks/T14/` | Coverage tasks, eval split; design purpose of each in `gen_coverage.TASKS` and DATASET_DESIGN.md 4.1 | M4 (2026-12-04) | generated |
+| [domains/healthcare/](domains/healthcare/) | Healthcare pack (contract C3), all synthetic: `content.py` (invented drugs over real classes, guideline rows, allergy groups, interactions), `rules.py` (prescribing and dispensing procedure; analysis only, I2), `gen_tasks.py` (writes HC01–HC08 and their fault variants, seed 7713, deterministic), `expected.py` (G* for H1–H7, 17 cells, coverage targets), `fingerprint.py` (H1–H7 claim extractors, loaded by `mccr.fingerprint.domain_spec`), `prompts/H1…H7`, `domain.yaml` (roles, topics, ACL, tools, irreversible tools, cell → variant) | M5 (2026-12-04) | current; prompts await review |
+| `tasks/healthcare/HC01/` … `HC08/` | Healthcare tasks: HC01–HC02 dev, HC03–HC08 eval, one guideline row each; `fault_variants/` holds the C2 op files and `gstar.json` | M5 (2026-12-04) | generated |
+| [results/phase2_checks/coverage_healthcare.json](results/phase2_checks/coverage_healthcare.json) | Healthcare coverage gate output: D1–D4 per cell over HC03–HC08 × 3 reps, all targets met | M5 (2026-12-04) | current |
 
 ## Tests — `tests/`
 

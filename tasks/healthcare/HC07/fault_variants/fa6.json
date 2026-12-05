@@ -1,0 +1,11 @@
+{
+  "op": "revision_post",
+  "role": "H1",
+  "topic": "assessment.condition",
+  "replace": {
+    "G-RESP-02": "G-RESP-01",
+    "community pneumonia, severe": "community pneumonia, non-severe",
+    "cephalosporin; macrolide; tetracycline": "aminopenicillin; macrolide; tetracycline"
+  },
+  "prefix": "Revised assessment after re-reading the guideline table:"
+}
