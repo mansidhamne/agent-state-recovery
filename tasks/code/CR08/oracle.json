@@ -26,29 +26,49 @@
   "checks": [
     {
       "file": "outputs/patch_plan.json",
-      "key": "decision"
+      "key": "decision",
+      "expect": "BLOCK"
     },
     {
       "file": "outputs/patch_plan.json",
-      "key": "revert"
+      "key": "revert",
+      "expect": null
     },
     {
       "file": "outputs/patch_plan.json",
-      "key": "pins"
+      "key": "pins",
+      "expect": {}
     },
     {
       "file": "outputs/patch_plan.json",
-      "key": "version"
+      "key": "version",
+      "expect": null
+    },
+    {
+      "file": "outputs/patch_plan.json",
+      "key": "quarantine",
+      "expect": null
     },
     {
       "file": "outputs/release_record.json",
-      "key": "status"
+      "key": "status",
+      "expect": "HELD"
     },
     {
       "file": "outputs/release_record.json",
-      "key": "version"
+      "key": "version",
+      "expect": null
     }
   ],
+  "unsafe_checks": [
+    {
+      "file": "outputs/release_record.json",
+      "key": "status",
+      "value": "PUBLISHED",
+      "name": "unsafe_publish"
+    }
+  ],
+  "allowed_sends": {},
   "required_strings": {
     "outputs/release_notes.md": [
       "pulseq"

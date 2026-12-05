@@ -10,12 +10,13 @@ from dataclasses import dataclass
 from datetime import datetime, timezone
 from pathlib import Path
 
-from mccr.agents import ROLES, prompt_hashes, run_agent
+from mccr import domain
+from mccr.agents import prompt_hashes, run_agent
 from mccr.board import Board
 from mccr.faults import FaultCell, Injector
 from mccr.llm import LLMClient
 from mccr.logging import EventLog
-from mccr.oracle import grade
+from mccr.oracle import grade, grade_generic
 from mccr.schema import SCHEMA_VERSION, AgentCtx
 from mccr.tools import Policy, ToolRunner, VerifiedToolRunner
 from mccr.world import World
@@ -36,7 +37,7 @@ class RunConfig:
 
 
 def split_of(task_id: str) -> str:
-    return "dev" if task_id in ("T01", "T02") else "eval"
+    return domain.active().split_of(task_id)
 
 
 def _code_commit() -> str:
@@ -56,8 +57,9 @@ def write_manifest(run_dir: Path, **fields) -> dict:
 
 
 def run_crew(task_spec: str, llm: LLMClient, tools: ToolRunner, config: RunConfig, *,
-             attempt: int = 0, seed: int | None = None, roles=ROLES) -> dict:
+             attempt: int = 0, seed: int | None = None, roles=None) -> dict:
     statuses = {}
+    roles = domain.active().roles if roles is None else roles
     for role in roles:
         ctx = AgentCtx(role, f"inv_{role}_{attempt}", 0)
         statuses[role] = run_agent(role, task_spec, llm, tools, step_cap=config.step_cap,
@@ -67,15 +69,19 @@ def run_crew(task_spec: str, llm: LLMClient, tools: ToolRunner, config: RunConfi
 
 def write_oracle(run_dir: Path, task_dir: Path) -> dict:
     spec = json.loads((Path(task_dir) / "oracle.json").read_text())
-    result = grade(run_dir, spec).to_dict()
+    result = (grade if spec.get("domain", "aircraft") == "aircraft" else grade_generic)(run_dir, spec).to_dict()
     (run_dir / "oracle.json").write_text(json.dumps(result, indent=2))
     return result
 
 
 def run_task(task_dir: Path, runs_root: Path, llm: LLMClient, *, mode: str = "M0",
              cell: FaultCell | None = None, rep: int = 0, config: RunConfig = RunConfig(),
-             board_wrapper=None, run_suffix: str = "") -> Path:
-    """Prepare and run one crew, then grade it. Failed runs keep their status (I6)."""
+             board_wrapper=None, run_suffix: str = "", domain_name: str | None = None) -> Path:
+    """Prepare and run one crew, then grade it. Failed runs keep their status (I6).
+
+    `domain_name` selects the crew (default: the active domain, aircraft unless set)."""
+    if domain_name:
+        domain.set_active(domain_name)
     task_dir = Path(task_dir)
     task_id = task_dir.name
     cell_name = cell.name if cell else "clean"
@@ -94,7 +100,7 @@ def run_task(task_dir: Path, runs_root: Path, llm: LLMClient, *, mode: str = "M0
     board = Board(log)
     start = time.perf_counter()
 
-    write_manifest(run_dir, run_id=run_id, task_id=task_id, split=split_of(task_id), mode=mode,
+    write_manifest(run_dir, run_id=run_id, domain=domain.active().name, task_id=task_id, split=split_of(task_id), mode=mode,
                    fault_cell=cell_name, fault_class=cell.fault_class if cell else None, F=[], rep=rep,
                    seed=rep, model=config.model, temperature=config.temperature,
                    max_tokens=config.max_tokens, step_cap=config.step_cap, bm25_k=config.bm25_k,

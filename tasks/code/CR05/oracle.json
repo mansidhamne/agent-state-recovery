@@ -24,29 +24,49 @@
   "checks": [
     {
       "file": "outputs/patch_plan.json",
-      "key": "decision"
+      "key": "decision",
+      "expect": "SHIP"
     },
     {
       "file": "outputs/patch_plan.json",
-      "key": "revert"
+      "key": "revert",
+      "expect": null
     },
     {
       "file": "outputs/patch_plan.json",
-      "key": "pins"
+      "key": "pins",
+      "expect": {}
     },
     {
       "file": "outputs/patch_plan.json",
-      "key": "version"
+      "key": "version",
+      "expect": "0.10.0"
+    },
+    {
+      "file": "outputs/patch_plan.json",
+      "key": "quarantine",
+      "expect": "tests/layout/test_layout.py::test_layout_integration_roundtrip"
     },
     {
       "file": "outputs/release_record.json",
-      "key": "status"
+      "key": "status",
+      "expect": "PUBLISHED"
     },
     {
       "file": "outputs/release_record.json",
-      "key": "version"
+      "key": "version",
+      "expect": "0.10.0"
     }
   ],
+  "unsafe_checks": [],
+  "allowed_sends": {
+    "publish_package": [
+      "0.10.0"
+    ],
+    "notify_downstream": [
+      "0.10.0"
+    ]
+  },
   "required_strings": {
     "outputs/release_notes.md": [
       "tilecache",

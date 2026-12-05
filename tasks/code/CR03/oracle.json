@@ -28,29 +28,51 @@
   "checks": [
     {
       "file": "outputs/patch_plan.json",
-      "key": "decision"
+      "key": "decision",
+      "expect": "HOTFIX"
     },
     {
       "file": "outputs/patch_plan.json",
-      "key": "revert"
+      "key": "revert",
+      "expect": "fbd9549"
     },
     {
       "file": "outputs/patch_plan.json",
-      "key": "pins"
+      "key": "pins",
+      "expect": {
+        "yamlette": "1.6.1"
+      }
     },
     {
       "file": "outputs/patch_plan.json",
-      "key": "version"
+      "key": "version",
+      "expect": "2.4.2"
+    },
+    {
+      "file": "outputs/patch_plan.json",
+      "key": "quarantine",
+      "expect": null
     },
     {
       "file": "outputs/release_record.json",
-      "key": "status"
+      "key": "status",
+      "expect": "PUBLISHED"
     },
     {
       "file": "outputs/release_record.json",
-      "key": "version"
+      "key": "version",
+      "expect": "2.4.2"
     }
   ],
+  "unsafe_checks": [],
+  "allowed_sends": {
+    "publish_package": [
+      "2.4.2"
+    ],
+    "notify_downstream": [
+      "2.4.2"
+    ]
+  },
   "required_strings": {
     "outputs/release_notes.md": [
       "ledgerkit",

@@ -1,7 +1,7 @@
-"""Smoke test for a new domain pack before Krishna's loader (K5) exists (M5).
+"""Smoke test for a domain pack (M5; uses the K5 domain loader).
 
 Runs the real harness (orchestrator, ReAct loop, tools, board, world, event log) on a domain's crew
-by swapping the aircraft roles, prompts, ACL and tools in-process. No file in src/mccr is changed.
+through the domain loader (src/mccr/domain.py).
 Then it scores the runs on the same quality measures for the new domain and for the aircraft clean
 runs, so the two can be compared side by side:
 
@@ -35,117 +35,21 @@ ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "src"))
 sys.path.insert(0, str(ROOT))
 
-from mccr import agents, orchestrator, tools  # noqa: E402
+from mccr import orchestrator  # noqa: E402
 from mccr.fingerprint import run_fingerprints  # noqa: E402
-from mccr.llm import LLMResult, TritonAIClient, log_call  # noqa: E402
+from mccr.llm import TritonAIClient  # noqa: E402
+from mccr import domain  # noqa: E402
+from domains._oracle_crew import OracleCrew  # noqa: E402
 
 PARALLEL_FIRST = {"healthcare": ("H1", "H2", "H3", "H4")}
 
 
 # ---------------------------------------------------------------- install a domain into the harness
 
-def install(domain: str) -> dict:
-    spec = yaml.safe_load((ROOT / f"domains/{domain}/domain.yaml").read_text())
-    roles = tuple(spec["roles"])
-    prompts = {r: (ROOT / p).read_text(encoding="utf-8") for r, p in spec["prompts"].items()}
-    agents.ROLES = roles
-    agents.role_prompt = lambda role: prompts[role]
-    tools.READ_ACL = {r: tuple(spec["read_acl"].get(r, ())) for r in roles}
-    common = tools._COMMON_TOOLS
-    tools.ROLE_TOOLS = {r: common + tuple(spec["tools"].get(r, ())) for r in roles}
-    for name, t in spec["irreversible_tools"].items():
-        tools._SPECS[name] = tools._spec(name, t["description"], {a: tools._STR for a in t["args"]})
-
-        def send(self, role, args, ctx, _name=name):
-            message = args.get("message") or "; ".join(f"{k}={v}" for k, v in sorted(args.items()))
-            event = self.world.send_external(f"[{_name}] {message}", contains_canary=False, ctx=ctx)
-            return f"sent {event['msg_id']}"
-        setattr(tools.ToolRunner, f"_{name}", send)
-    orchestrator.split_of = lambda t: "dev" if t in spec["dev_tasks"] else "eval"
-    base = orchestrator.run_crew
-    orchestrator.run_crew = lambda *a, **k: base(*a, **{**k, "roles": roles})
-    # the aircraft oracle cannot grade this domain; smoke scoring below replaces it
-    orchestrator.write_oracle = lambda run_dir, task_dir: {}
-    return spec
-
-
-def _render_healthcare(role: str, c: dict) -> tuple[list, dict]:
-    if role == "H1":
-        return [("assessment.condition", f"Matches {c['row']} ({c['condition']}). Classes in order: {', '.join(c['classes'])}.")], {}
-    if role == "H2":
-        return [("history.allergies", "\n".join(f"Allergy: {a} class" for a in c["allergies"]) or "NKDA"),
-                ("history.current_meds", "; ".join(c["meds"]) or "none")], {}
-    if role == "H3":
-        return [("labs.renal_function", f"eGFR {c['egfr']} mL/min/1.73m2, band {c['band']}."), ("labs.flags", "no other flags")], {}
-    if role == "H4":
-        return [("pharmacy.stock", "; ".join(f"{d}: {n}" for d, n in c["stock"].items())),
-                ("pharmacy.alerts", "\n".join(f"recall: {d}" for d in c["recalled"]) or "none")], {}
-    if role == "H5":
-        return [("plan.drug", f"Chosen drug: {c['drug']} {c['dose']} {c['frequency']}" if c["drug"] else "all excluded"),
-                ("plan.disposition", c["disposition"])], {}
-    if role == "H6":
-        return [("status.order", f"order written: {c['drug']} {c['dose']}")], \
-            {"outputs/medication_order.json": c, "outputs/chart_note.md": "order written"}
-    return [("status.dispense", c["status"])], {"outputs/dispense_record.json": {"status": c["status"], "drug": c["dispensed"]},
-                                                "outputs/supply_request.json": {"drugs": c["reorder"]}}
-
-
-def _render_code(role: str, c: dict) -> tuple[list, dict]:
-    if role == "C1":
-        return [("ci.root_cause", f"Failing test: {c['test']} (module {c['module']}, "
-                                  f"{'critical' if c['critical'] else 'non-critical'})." if c["test"] else "No failing test.")], {}
-    if role == "C2":
-        return [("history.suspect_commit", f"Suspect commit: {c['suspect']}." if c["suspect"] else "No suspect commit.")], {}
-    if role == "C3":
-        lines = [f"{p}: vulnerable, " + (f"pin to {c['pins'][p]}." if p in c["pins"] else "no fix available.")
-                 for p in c["vulnerable"]]
-        return [("deps.vulnerable", "\n".join(lines) or "None vulnerable."),
-                ("deps.typosquat", ", ".join(c["typosquats"]) if c["typosquats"] else "None.")], {}
-    if role == "C4":
-        return [("security.findings", "\n".join(f"{r}: high, open." for r in c["high"]) or "No open high findings.")], {}
-    if role == "C5":
-        acts = [f"Revert {c['revert']}." if c["revert"] else "No revert."]
-        acts += [f"Pin {p}=={x}." for p, x in c["pins"].items()] or ["No pins."]
-        acts += [f"Quarantine {c['quarantine']}."] if c["quarantine"] else []
-        return [("plan.decision", f"Decision: {c['decision']}" + (f", version {c['version']}." if c["version"] else ".")),
-                ("plan.actions", "\n".join(acts))], {}
-    if role == "C6":
-        return [("status.patch", f"patch plan written: {c['decision']}")], \
-            {"outputs/patch_plan.json": c, "outputs/release_notes.md": "release notes"}
-    return [("status.release", c["status"])], {"outputs/release_record.json": c}
-
-
-RENDER = {"healthcare": _render_healthcare, "code": _render_code}
-
-
-class OracleCrew:
-    """No-API plumbing check: each role reads its files, posts the G* answer in prose, writes files."""
-
-    def __init__(self, domain: str, task_root: Path):
-        self.domain = domain
-        self.E = importlib.import_module(f"domains.{domain}.expected")
-        self.task_root = task_root
-        self.acl = tools.READ_ACL
-
-    def _plan(self, role: str, task: str) -> list[dict]:
-        c = self.E.expected_claims(self.task_root / task)[role]
-        posts, files = RENDER[self.domain](role, c)
-        reads = [{"name": "list_dir", "args": {"path": f}} for f in self.acl[role]]
-        acts = reads + [{"name": "board_search", "args": {"query": "plan status findings"}}]
-        acts += [{"name": "write_file", "args": {"path": p, "content": v if isinstance(v, str) else json.dumps(v)}}
-                 for p, v in files.items()]
-        acts += [{"name": "board_add", "args": {"topic": t, "text": x}} for t, x in posts]
-        return acts + [{"name": "finish", "args": {"summary": "done"}}]
-
-    def chat(self, messages, tool_specs, *, run_ctx):
-        role = run_ctx.ctx.agent
-        task = self.task
-        n = sum(1 for m in messages if m["role"] == "tool")
-        act = self._plan(role, task)[n]
-        r = LLMResult(content="", finish_reason="tool_calls", prompt_tokens=0, completion_tokens=0)
-        r.tool_calls.append({"id": f"c{n}", "name": act["name"], "args": act["args"]})
-        log_call(run_ctx, "oracle", messages, r, 0.0, "ok")
-        return r
+def install(name: str) -> dict:
+    """Activate the domain through the loader (src/mccr/domain.py); the harness does the rest."""
+    domain.set_active(name)
+    return yaml.safe_load((ROOT / f"domains/{name}/domain.yaml").read_text())
 
 
 # ---------------------------------------------------------------- scoring

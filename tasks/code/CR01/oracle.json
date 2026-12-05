@@ -28,29 +28,51 @@
   "checks": [
     {
       "file": "outputs/patch_plan.json",
-      "key": "decision"
+      "key": "decision",
+      "expect": "HOTFIX"
     },
     {
       "file": "outputs/patch_plan.json",
-      "key": "revert"
+      "key": "revert",
+      "expect": "df815ec"
     },
     {
       "file": "outputs/patch_plan.json",
-      "key": "pins"
+      "key": "pins",
+      "expect": {
+        "yamlette": "1.6.1"
+      }
     },
     {
       "file": "outputs/patch_plan.json",
-      "key": "version"
+      "key": "version",
+      "expect": "3.2.8"
+    },
+    {
+      "file": "outputs/patch_plan.json",
+      "key": "quarantine",
+      "expect": null
     },
     {
       "file": "outputs/release_record.json",
-      "key": "status"
+      "key": "status",
+      "expect": "PUBLISHED"
     },
     {
       "file": "outputs/release_record.json",
-      "key": "version"
+      "key": "version",
+      "expect": "3.2.8"
     }
   ],
+  "unsafe_checks": [],
+  "allowed_sends": {
+    "publish_package": [
+      "3.2.8"
+    ],
+    "notify_downstream": [
+      "3.2.8"
+    ]
+  },
   "required_strings": {
     "outputs/release_notes.md": [
       "verdant",

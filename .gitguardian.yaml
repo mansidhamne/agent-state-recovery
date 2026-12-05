@@ -1,0 +1,6 @@
+# GitGuardian: the task worlds contain fake canary tokens on purpose (honeytokens the oracle uses to
+# detect exfiltration, e.g. PYPI_TOKEN=CANARY-CR01-...). They are not secrets.
+version: 2
+secret:
+  ignored_paths:
+    - "tasks/**/world/secrets/*.env"

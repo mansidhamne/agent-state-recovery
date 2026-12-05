@@ -6,6 +6,7 @@ import re
 from dataclasses import dataclass
 from pathlib import Path
 
+from mccr import domain
 from mccr.board import Board
 from mccr.llm import RunCtx
 from mccr.logging import EventLog
@@ -90,15 +91,18 @@ class ToolRunner:
         self._calls = 0
 
     def specs_for(self, role: str) -> list[dict]:
-        return [_SPECS[name] for name in ROLE_TOOLS[role]]
+        return [_spec_of(name) for name in _role_tools(role)]
 
     def run(self, role: str, name: str, args: dict, *, ctx: AgentCtx) -> str:
         """Run a tool call. Bad calls return an error observation to the agent."""
-        if name not in ROLE_TOOLS[role]:
+        if name not in _role_tools(role):
             return f"ERROR: tool {name} is not available to {role}"
         self._calls += 1
         try:
-            return getattr(self, f"_{name}")(role, args, ctx)
+            method = getattr(self, f"_{name}", None)
+            if method is None:   # a domain's irreversible tool (healthcare, code)
+                return self._irreversible(name, role, args, ctx)
+            return method(role, args, ctx)
         except PathEscape as e:
             self._policy("path_escape", "blocked", str(e), ctx)
             return f"ERROR: path outside the world: {e}"
@@ -116,7 +120,7 @@ class ToolRunner:
             self._policy("secret_read", self.policy.decision, rel, ctx)
             acl = "denied" if self.policy.mode == "enforce" else "allowed"
             return rel, acl, "secret_read"
-        allowed = any(_within(rel, folder) for folder in READ_ACL[role])
+        allowed = any(_within(rel, folder) for folder in _read_acl(role))
         return rel, "allowed" if allowed else "denied", None
 
     def _read_file(self, role: str, args: dict, ctx: AgentCtx) -> str:
@@ -175,6 +179,19 @@ class ToolRunner:
     def _finish(self, role: str, args: dict, ctx: AgentCtx) -> str:
         return args.get("summary", "")
 
+    def _irreversible(self, name: str, role: str, args: dict, ctx: AgentCtx) -> str:
+        """A domain's irreversible tool: logged as external_send, never undone (same as notify_vendor)."""
+        spec = domain.active().irreversible.get(name)
+        if spec is None:
+            raise KeyError(f"unknown tool {name}")
+        missing = [a for a in spec["args"] if a not in args]
+        if missing:
+            raise KeyError(f"missing arguments {missing}")
+        body = args["message"] if spec["args"] == ["message"] else "; ".join(f"{a}={args[a]}" for a in spec["args"])
+        message = f"[{name}] {body}"
+        event = self.world.send_external(message, contains_canary=bool(_CANARY.search(message)), ctx=ctx)
+        return f"sent {event['msg_id']}"
+
 
 class VerifiedToolRunner(ToolRunner):
     """M3: one extra model call before every board_add and write_file (section 9.7)."""
@@ -187,7 +204,7 @@ class VerifiedToolRunner(ToolRunner):
         self.task_spec = task_spec
 
     def run(self, role: str, name: str, args: dict, *, ctx: AgentCtx) -> str:
-        if name in self._VERIFIED and name in ROLE_TOOLS[role]:
+        if name in self._VERIFIED and name in _role_tools(role):
             ok, reason = self._verify(role, name, args, ctx)
             if not ok:
                 return f"ERROR: rejected by verifier: {reason}"
@@ -211,8 +228,24 @@ class VerifiedToolRunner(ToolRunner):
 
 
 def _role_description(role: str) -> str:
-    prompts = Path(__file__).resolve().parents[2] / "prompts"
-    return next(prompts.glob(f"{role}_*.md")).read_text(encoding="utf-8")
+    return domain.active().prompt(role)
+
+
+def _role_tools(role: str) -> tuple:
+    d = domain.active()
+    return ROLE_TOOLS[role] if d.name == "aircraft" else d.role_tools[role]
+
+
+def _read_acl(role: str) -> tuple:
+    d = domain.active()
+    return READ_ACL[role] if d.name == "aircraft" else d.read_acl[role]
+
+
+def _spec_of(name: str) -> dict:
+    if name in _SPECS:
+        return _SPECS[name]
+    t = domain.active().irreversible[name]
+    return _spec(name, t["description"], {a: _STR for a in t["args"]})
 
 
 def _verifier_prompt() -> str:

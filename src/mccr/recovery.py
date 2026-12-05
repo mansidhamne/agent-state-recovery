@@ -64,7 +64,7 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import Literal
 
-from mccr.agents import ROLES
+from mccr import domain
 from mccr.board import Board
 from mccr.faults import CELLS_BY_NAME
 from mccr.llm import LLMClient
@@ -172,7 +172,7 @@ def _repair_world(spec: RecoveryMode, world: World, events: list[dict], store: P
 
 
 def _roles_to_rerun(spec: RecoveryMode, taint: Taint | None) -> tuple[str, ...]:
-    return ROLES if spec.rerun == "all" else tuple(taint.rerun_roles)
+    return domain.active().roles if spec.rerun == "all" else tuple(taint.rerun_roles)
 
 
 def recover(mode: str, faulted_run: Path, F: set[str], *, llm: LLMClient, tasks_root: Path,
@@ -180,6 +180,7 @@ def recover(mode: str, faulted_run: Path, F: set[str], *, llm: LLMClient, tasks_
     """Recover a finished faulted run with `mode`; returns the new run directory."""
     faulted_run = Path(faulted_run)
     manifest = json.loads((faulted_run / "manifest.json").read_text())
+    domain.set_active(domain.of_manifest(manifest))   # a run is always recovered in its own domain
     task_dir = Path(tasks_root) / manifest["task_id"]
 
     if mode in FRESH_RUN_MODES:

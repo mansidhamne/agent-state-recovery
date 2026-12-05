@@ -33,7 +33,7 @@ from typing import Literal
 CREW = ("A1", "A2", "A3", "A4", "A5")
 OUTPUTS = ("board_add", "file_write", "external_send")
 READS = ("board_search", "file_read")
-_CREW_ID = re.compile(r"inv_(A\d)_(\d+)")
+_CREW_ID = re.compile(r"inv_([A-Z]\d)_(\d+)")
 
 # Board topics each role must post, from its frozen prompt (prompts/A*.md). Used by the completeness
 # rule. Change this only if the prompts change.
@@ -48,6 +48,19 @@ ROLE_TOPICS: dict[str, frozenset[str]] = {
 Granularity = Literal["run", "window"]
 
 
+def _crew() -> tuple:
+    """Crew of the active domain (aircraft: CREW)."""
+    from mccr import domain
+    d = domain.active()
+    return CREW if d.name == "aircraft" else d.roles
+
+
+def _role_topics() -> dict:
+    from mccr import domain
+    d = domain.active()
+    return ROLE_TOPICS if d.name == "aircraft" else d.role_topics
+
+
 @dataclass
 class InvocationNode:
     invocation: str
@@ -56,7 +69,7 @@ class InvocationNode:
 
     @property
     def crew(self) -> bool:
-        return _CREW_ID.fullmatch(self.invocation) is not None and self.agent in CREW
+        return _CREW_ID.fullmatch(self.invocation) is not None and self.agent in _crew()
 
 
 @dataclass
@@ -99,12 +112,13 @@ def build_dag(events: list[dict]) -> ProvDAG:
 
 def _crew_key(invocation: str) -> tuple[int, int]:
     match = _CREW_ID.fullmatch(invocation)
-    return (CREW.index(match.group(1)), int(match.group(2))) if match else (len(CREW), 0)
+    crew = _crew()
+    return (crew.index(match.group(1)), int(match.group(2))) if match and match.group(1) in crew else (len(crew), 0)
 
 
 def _complete(node: InvocationNode, first: int) -> bool:
     """Completeness rule: the invocation's work was done, cleanly, before it was tainted at `first`."""
-    required = ROLE_TOPICS.get(node.agent, frozenset())
+    required = _role_topics().get(node.agent, frozenset())
     clean_topics = {e["topic"] for e in node.events[:first] if e["type"] == "board_add"}
     tainted_outputs = [e for e in node.events[first:] if e["type"] in OUTPUTS]
     return (required <= clean_topics
