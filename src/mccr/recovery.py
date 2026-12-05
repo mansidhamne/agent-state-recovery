@@ -52,7 +52,8 @@ What a taint-based recovery records
 - Manifest fields: `granularity`, `rerun_roles`, `kept`, `kept_complete` (tainted agents the
   completeness rule kept, "window" only), `irreversible`, `undo_conflicts`,
   `taint_ms`, `tree_hash_after_repair`, plus the fields every recovery writes (`mode`, `status`,
-  `recovered_from`, `recovery_wall_ms`, `rerun_roles`).
+  `recovered_from`, `recovery_wall_ms`, `rerun_roles`, `repair_ms` (board and world steps),
+  `recovery_log_overhead_ns` (time spent writing the recovery log)).
 """
 from __future__ import annotations
 
@@ -205,8 +206,10 @@ def recover(mode: str, faulted_run: Path, F: set[str], *, llm: LLMClient, tasks_
         taint = taint_closure(events, F, spec.granularity)
         plan["taint_ms"] = (time.perf_counter() - t0) * 1000
 
+    t0 = time.perf_counter()
     _repair_board(spec, board, taint)
     leftovers = _repair_world(spec, world, events, store, task_dir, F, taint)
+    repair_ms = (time.perf_counter() - t0) * 1000
     roles = _roles_to_rerun(spec, taint)
 
     if taint is not None:
@@ -226,6 +229,7 @@ def recover(mode: str, faulted_run: Path, F: set[str], *, llm: LLMClient, tasks_
     log.emit("run_end", status=status, wall_ms=wall_ms, statuses=statuses)
     write_manifest(run_dir, run_id=run_dir.name, mode=mode, status=status,
                    recovered_from=faulted_run.name, recovery_wall_ms=wall_ms,
-                   **{"rerun_roles": list(roles), **plan})
+                   **{"rerun_roles": list(roles), "repair_ms": repair_ms,
+                      "recovery_log_overhead_ns": log.overhead_ns, **plan})
     write_oracle(run_dir, task_dir)
     return run_dir

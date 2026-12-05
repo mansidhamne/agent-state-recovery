@@ -44,3 +44,28 @@ def test_recovery_checks_the_recovery_log(tmp_path):
     (run / "events.jsonl").write_text(json.dumps({"type": "run_end"}) + "\n")
     with pytest.raises(RuntimeError):
         already_done(run)
+
+
+# Part 3: every recovery mode is a block; the drift block (plan.md Part 3).
+
+from mccr.recovery import MODES  # noqa: E402
+from run_matrix import jobs_for  # noqa: E402
+
+CFG = {"cells": ["FA1xA1", "FD2xA3"], "noise_floor_reps": 2, "adversarial_cells": ["FD2xA3"]}
+
+
+@pytest.mark.parametrize("mode", list(MODES))
+def test_every_recovery_mode_is_a_block(mode):
+    jobs = jobs_for(mode, ["T03", "T04"], CFG, reps=3)
+    assert len(jobs) == 2 * 2 * 3
+    assert {j["kind"] for j in jobs} == {"recover"} and {j["mode"] for j in jobs} == {mode}
+
+
+def test_drift_block_is_one_clean_run_per_task():
+    jobs = jobs_for("drift", ["T03", "T04", "T05"], CFG, reps=3)
+    assert jobs == [{"kind": "run", "task": t, "cell": None, "rep": 0} for t in ("T03", "T04", "T05")]
+
+
+def test_unknown_block_still_raises():
+    with pytest.raises(ValueError):
+        jobs_for("M9", ["T03"], CFG, reps=1)

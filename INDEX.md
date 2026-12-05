@@ -11,6 +11,8 @@ on 2026-12-01: built Oct 30 – Nov 3 for the Phase 1 report, first committed No
 | [plan.md](plan.md) | Phase 2 planning and progress log, grouped by date to Dec 10 | Part 0 setup (2026-12-01) | current |
 | [phase_2_plan.md](phase_2_plan.md) | **Old.** Krishna's self-contained Phase 2 plan: project summary, Phase 1 results, Phase 2 aim and targets, Parts 2–6, experiment design and expectations, schedule to Dec 10, risks, report outline, commands | Full Phase 2 plan document (2026-12-02) | superseded by `PHASE2_PLAN.md` (2026-12-03); kept as a record |
 | [PHASE2_PLAN.md](PHASE2_PLAN.md) | **The Phase 2 plan in force.** Mansi's joint plan, version 3 (2026-12-02 night): literature positioning, rubric scorecard, core M4 method, research additions (retrieval-closure, replay-ablation and early cutoff, property tests, precision ladder), ground truth G0, busy board, experiments and cut order, schedule and owners, repo workflow, commands. Version 2 came in Mansi's commit f9654fb; version 3 committed on `phase2_krishna` | Mansi; adopted by Krishna (2026-12-03) | current |
+| [PHASE2_UPDATE_FOR_MANSI.md](PHASE2_UPDATE_FOR_MANSI.md) | Krishna's update for Mansi, to merge into PHASE2_PLAN.md: status, decisions that refine v3, findings so far, the eight headline metrics, updated schedule and owners, asks, interfaces, commands, E32 draft | Part 3 metrics and plan update (2026-12-04) | current |
+| [METRICS.md](METRICS.md) | Definitions of every sub-metric column in `runs.csv` and the eight headline metrics; levels (macro/component/micro); conventions | Part 3 metrics (2026-12-04) | current |
 | [INDEX.md](INDEX.md) | This catalogue | Part 0 setup (2026-12-01) | current |
 | [README.md](README.md) | Project overview and how to run it | Phase 1 | current |
 | [IMPLEMENTATION_CONTEXT_DOC.md](IMPLEMENTATION_CONTEXT_DOC.md) | Design source of truth (§0–19): hypotheses, rules, metrics, log schema, Phase 2 spec (§11), decision log (§17). §4.2 (added by Mansi in f9654fb, 2026-12-02) holds the assignment's Phase 2 assessment requirements and checklists: read it before any Phase 2 work | Phase 1 | current |
@@ -55,17 +57,19 @@ Note: `.gitignore` ignores `docs/`, so new files there must be added with `git a
 | [src/mccr/orchestrator.py](src/mccr/orchestrator.py) | `run_task` (one full run), `run_crew` (agents in order; `roles=`, `attempt=`) | Phase 1 | current |
 | [src/mccr/provenance.py](src/mccr/provenance.py) | Provenance DAG and taint closure for M4: `build_dag(events)`, `taint_closure(events, F, "run"\|"window") -> Taint` (posts to tombstone, writes to undo, invocations to rerun, irreversible sends). Under "window" the completeness rule (`ROLE_TOPICS`, `kept_complete`) keeps tainted agents whose work was done before the tainted read. Reads a faulted run's main-phase events | Part 1 taint closure (2026-12-01); completeness rule in Part 2b (2026-12-04) | current |
 | [src/mccr/recovery.py](src/mccr/recovery.py) | All recovery modes: `recover(mode, faulted_run, F, …)`. Modes are rows in the documented `MODES` table (board / world / rerun steps + taint granularity): M1, M2, M4, M4-window, M4-noworld, M2-boardonly; M3 is a fresh run. Writes `<run>__recovered_<mode>/`, with an `m4_plan` event and manifest fields for taint modes. The docstring explains how to add, remove or change a mode | Phase 1; rebuilt in Part 2 M4 and ablations (2026-12-03) | current |
-| [src/mccr/metrics.py](src/mccr/metrics.py) | Per-run metrics from logs + oracle (`compute`). Reads `runs/*/events*.jsonl`, `oracle.json` | Phase 1 | current |
+| [src/mccr/metrics.py](src/mccr/metrics.py) | Per-run metrics from logs + oracle (`compute`), one column per sub-metric (METRICS.md). Recovery modes come from `recovery.MODES`. Reads `runs/*/events*.jsonl`, `oracle.json`, `manifest.json`, `world/inputs`, and the task's clean world | Phase 1; Phase 2 columns added in Part 3 (2026-12-04) | current |
+| [src/mccr/headline.py](src/mccr/headline.py) | The eight headline metrics: `per_run(df)` adds per-run values, `summarise(df, by)` aggregates (Wilson CI, bootstrap CI, p50/p95), `markdown(...)` renders tables | Part 3 metrics (2026-12-04) | current |
 | [src/mccr/scripted_crew.py](src/mccr/scripted_crew.py) | Scripted (fake) crew for tests and harness debugging; never reported | Phase 1 | current |
 
 ## Scripts — `scripts/`
 
 | Path | Description | Created by | Status |
 |---|---|---|---|
-| [scripts/run_matrix.py](scripts/run_matrix.py) | Runs experiment blocks (clean, M0, M1, M2, M3): `run_matrix.py --backend tritonai --tasks eval --blocks M0,M2,M1,M3 --runs runs/main`. Writes `runs/<name>/` | Phase 1 | current; new modes in Part 3 |
+| [scripts/run_matrix.py](scripts/run_matrix.py) | Runs experiment blocks: clean, drift, M0, M3, enforce, and every recovery mode in `recovery.MODES` (M1, M2, M4, M4-window, M4-noworld, M2-boardonly). E.g. `run_matrix.py --backend tritonai --tasks eval --runs runs/main --blocks M4,M4-window`. Writes `runs/<name>/` | Phase 1; new blocks in Part 3 (2026-12-04) | current |
 | [scripts/check_m4_offline.py](scripts/check_m4_offline.py) | Offline M4 checks on real runs, no API: L-run vs Phase 1 metric, rerun roles per cell, L-window differences, agents kept by the completeness rule, world repair back to the clean hash (on temp copies), taint time. `PYTHONPATH=src python scripts/check_m4_offline.py --runs runs/main --out results/phase2_checks/m4_offline.json`. Reads `runs/main` only | Part 2 M4 and ablations (2026-12-03) | current |
 | [scripts/analyze.py](scripts/analyze.py) | `runs/` → CSV tables (`runs.csv`, `recovery_by_mode.csv`, …) | Phase 1 | current |
-| [scripts/report_tables.py](scripts/report_tables.py) | `runs.csv` → markdown/LaTeX report tables per mode | Phase 1 | current |
+| [scripts/report_tables.py](scripts/report_tables.py) | `runs.csv` → markdown/LaTeX report tables per mode (all Phase 1 metrics). `--modes` picks the columns; the default M0–M3 rebuilds the Phase 1 tables | Phase 1; `--modes` in Part 3 (2026-12-04) | current |
+| [scripts/headline_tables.py](scripts/headline_tables.py) | `runs.csv` → `headline_runs.csv`, `headline_by_mode.csv`, `headline_by_cell.csv`, `headline_tables.md` (panel tables + ablation table). `python scripts/headline_tables.py --runs-csv results/phase2_tables/runs.csv` | Part 3 metrics (2026-12-04) | current |
 | [scripts/figures.py](scripts/figures.py) | Figures F1–F4, F7 into `results/phase1_figures/` | Phase 1 | current |
 | [scripts/trace_checks.py](scripts/trace_checks.py) | Reproduces the trace findings; writes `results/phase1_tables/trace_checks.json` | Phase 1 | current |
 | [scripts/validate_tasks.py](scripts/validate_tasks.py) | Checks that each task depends on the board (doc §7.3) | Phase 1 | current |
@@ -86,8 +90,10 @@ Note: `.gitignore` ignores `docs/`, so new files there must be added with `git a
 
 | Path | Description | Created by | Status |
 |---|---|---|---|
-| [tests/](tests/) | Phase 1's 192 pytest tests (now 281 in all with Parts 1–2b): board, world undo, tools ACL, agents, faults, oracle, recovery, rules, runner, replay. Run with `pytest` | Phase 1 | current |
+| [tests/](tests/) | Phase 1's 192 pytest tests (now 296 in all with Parts 1–3): board, world undo, tools ACL, agents, faults, oracle, recovery, rules, runner, replay. Run with `pytest` | Phase 1 | current |
 | [tests/test_recovery.py](tests/test_recovery.py) | Recovery tests. Part 2 replaced `test_m4_not_built` with 34 tests of M4, M4-window, M4-noworld, M2-boardonly and the mode table. Imports `EXPECTED_RERUN` from `test_provenance.py` | Phase 1; extended in Part 2 M4 and ablations (2026-12-03) | current |
+| [tests/test_headline.py](tests/test_headline.py) | 7 tests: Part 3 sub-metric columns and headline metrics on scripted runs (FA4, FA6, FD1, FD2), tables, Wilson interval | Part 3 metrics (2026-12-04) | current |
+| [tests/test_run_matrix.py](tests/test_run_matrix.py) | Runner tests; Part 3 added 8 (every recovery mode is a block, drift block, unknown block) | Phase 1; extended in Part 3 (2026-12-04) | current |
 | [tests/test_provenance.py](tests/test_provenance.py) | 56 tests of the taint closure (51 from Part 1, 5 for the completeness rule in Part 2b): hand-computed sets on scripted runs for all cells, both granularities; hand-made logs; cross-check against Phase 1's any-read metric | Part 1 taint closure (2026-12-01) | current |
 
 ## Results and figures — `results/`
@@ -96,6 +102,8 @@ Note: `.gitignore` ignores `docs/`, so new files there must be added with `git a
 |---|---|---|---|
 | [results/phase1_tables/](results/phase1_tables/) | **Final Phase 1 numbers**: CSVs from `analyze.py`, `recovery_table`/`stress_table` (md, tex) from `report_tables.py`, `trace_checks.json` | Phase 1 (E24–E30) | current |
 | [results/phase2_checks/m4_offline.json](results/phase2_checks/m4_offline.json) | Output of `check_m4_offline.py` on the 180 real faulted runs: 0 mismatches with Phase 1, 180/180 files clean after repair; completeness rule keeps A1 in 18/18 FA6 runs | Part 2 M4 and ablations (2026-12-03); regenerated in Part 2b (2026-12-04) | generated output |
+| [results/phase2_checks/phase1_headline/](results/phase2_checks/phase1_headline/) | Phase 1 real runs (M0–M3) through the Part 3 pipeline: `runs.csv` with every sub-metric, the Phase 1 summary CSVs, and `headline_*.csv` / `headline_tables.md`. Made by `analyze.py --runs runs/main --out …` then `headline_tables.py --modes M0,M1,M2,M3` | Part 3 metrics (2026-12-04) | generated output |
+| [results/RUN_LOG.md](results/RUN_LOG.md) | Timestamped log of live Phase 2 blocks (template; no live runs yet) | Part 3 (2026-12-04) | current |
 | [results/phase1_figures/](results/phase1_figures/) | F1–F4, F7 (PDF and PNG) from `figures.py` | Phase 1 (E30) | current |
 | `results/matrix_tables/`, `results/matrix_tables2/`, `results/stress_tables/` | Earlier builds of the primary and stress tables | Phase 1 | superseded by `phase1_tables/` |
 | `results/poc_tables/`, `results/poc2_tables/`, `results/m3smoke_tables/`, `results/m3fix_tables/`, `results/shakeout_tables/` | Dev-task pilot, M3 fix and shake-out tables; never reported as eval results | Phase 1 | history |

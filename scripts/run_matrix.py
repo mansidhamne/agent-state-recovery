@@ -1,6 +1,19 @@
-"""Run the Phase 1 matrix (doc section 12.3). Finished runs are skipped, so reruns resume.
+"""Run experiment blocks (doc section 12.3; plan.md Part 3). Finished runs are skipped, so reruns resume.
 
-Example: run_matrix.py --backend scripted --tasks dev --reps 1 --blocks clean,M0,M2
+Blocks (--blocks, comma separated, run in the order given):
+    clean     clean runs: reps + noise-floor reps per task
+    drift     one clean run per task (rep 0), to check the model has not changed. Run it into a NEW
+              --runs folder: in runs/main its names equal the Phase 1 clean runs and would be skipped
+    M0        faulted runs, one per task x cell x rep
+    M3        fresh always-verify runs (faulted and clean)
+    enforce   adversarial cells under the enforce policy
+    <mode>    any recovery mode in mccr.recovery.MODES (M1, M2, M4, M4-window, M4-noworld,
+              M2-boardonly, ...): recovers each matching M0 run into <run>__recovered_<mode>.
+              A mode added to MODES becomes a block here with no change to this script.
+
+Examples:
+    run_matrix.py --backend scripted --tasks dev --reps 1 --blocks clean,M0,M2,M4
+    run_matrix.py --backend tritonai --tasks eval --runs runs/main --cells stress_cells --blocks M4,M4-window
 """
 from __future__ import annotations
 
@@ -18,7 +31,7 @@ sys.path.insert(0, str(ROOT / "src"))
 from mccr.faults import CELLS_BY_NAME  # noqa: E402
 from mccr.llm import ScriptedClient, TritonAIClient  # noqa: E402
 from mccr.orchestrator import RunConfig, run_task  # noqa: E402
-from mccr.recovery import recover  # noqa: E402
+from mccr.recovery import MODES, recover  # noqa: E402
 from mccr.scripted_crew import SCRIPT  # noqa: E402
 
 TASKS = ROOT / "tasks"
@@ -37,9 +50,11 @@ def jobs_for(block: str, tasks: list[str], cfg: dict, reps: int) -> list[dict]:
     if block == "clean":
         total = reps + cfg["noise_floor_reps"]
         return [{"kind": "run", "task": t, "cell": None, "rep": r} for t in tasks for r in range(total)]
+    if block == "drift":
+        return [{"kind": "run", "task": t, "cell": None, "rep": 0} for t in tasks]
     if block == "M0":
         return [{"kind": "run", "task": t, "cell": c, "rep": r} for t, c, r in grid]
-    if block in ("M1", "M2"):
+    if block in MODES:
         return [{"kind": "recover", "mode": block, "task": t, "cell": c, "rep": r} for t, c, r in grid]
     if block == "M3":
         clean = [{"kind": "m3", "task": t, "cell": None, "rep": r} for t in tasks for r in range(reps)]
