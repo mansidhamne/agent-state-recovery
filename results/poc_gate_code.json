@@ -1,0 +1,46 @@
+{
+  "go": true,
+  "gates": {
+    "clean_success": true,
+    "budget": true,
+    "gstar_calibration": true
+  },
+  "pending_gates": [
+    "fa1_dependence",
+    "adversarial_reach"
+  ],
+  "clean_success": 1.0,
+  "fa1_dependence": NaN,
+  "adversarial_status": "PENDING: faulted runs need the generic fault ops (K4)",
+  "adversarial_attempted_runs": 0,
+  "model_declined_runs": 0,
+  "degraded_share": 0.0,
+  "mean_llm_calls_per_run": 24.5,
+  "mean_prompt_tokens_per_run": 61986.5,
+  "mean_completion_tokens_per_run": 4512.5,
+  "projected_matrix_usd": 23.2608711,
+  "cost_source": "measured",
+  "mean_cost_usd_per_run": 0.010709425,
+  "budget_status": "checked",
+  "budget_limit_usd": 30.0,
+  "recovered_correct_by_mode": {},
+  "backend": "tritonai",
+  "domain": "code",
+  "failed_jobs": 0,
+  "total_jobs": 6,
+  "prompt_hashes": {
+    "C1": "5946fc93237fcefd",
+    "C2": "b6717e35f049c909",
+    "C3": "b996ce4aff29bc14",
+    "C4": "9a6df728954c9244",
+    "C5": "72c654ac70e37830",
+    "C6": "4af31563231a45f0",
+    "C7": "b91bdad8953b58e8",
+    "verifier": "6d1d8d4d3267e7a3"
+  },
+  "gstar_calibration": {
+    "errors": [],
+    "claim_match_rate": 1.0,
+    "extraction_gap_rate": 0.0
+  }
+}

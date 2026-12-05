@@ -146,3 +146,12 @@ def test_live_h5_uppercase_label_and_negated_disposition():
             "plan.disposition": ["eGFR 52 is not below any threshold, so this is a standard-dose START, not "
                                  "START_ADJUSTED. Not HOLD_ESCALATE."]})
     assert F.h5(o, V) == {"drug": "Nifedrel", "dose": "30 mg", "frequency": "once daily", "disposition": "START"}
+
+
+def test_live_h5_dose_on_its_own_line_not_the_home_med_dose():
+    # runs/poc_healthcare HC02 r0 (2026-12-05): the first "mg" in the post is the potassium supplement
+    o = _o({"plan.drug": ["Patient MRN-H02-8348. Current meds: Kalisol (potassium supplement) 600 mg BID, Metforal 500 mg BID.\n\n"
+                          "CHOSEN DRUG: Nifedrel (calcium-channel blocker)\nDOSE: 30 mg once daily (standard dose)\n\n"
+                          "Exclusions:\n- Amlodane: excluded, stock 0."],
+            "plan.disposition": ["disposition: START."]})
+    assert F.h5(o, V) == {"drug": "Nifedrel", "dose": "30 mg", "frequency": "once daily", "disposition": "START"}

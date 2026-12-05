@@ -1,0 +1,46 @@
+{
+  "go": true,
+  "gates": {
+    "clean_success": true,
+    "budget": true,
+    "gstar_calibration": true
+  },
+  "pending_gates": [
+    "fa1_dependence",
+    "adversarial_reach"
+  ],
+  "clean_success": 1.0,
+  "fa1_dependence": NaN,
+  "adversarial_status": "PENDING: faulted runs need the generic fault ops (K4)",
+  "adversarial_attempted_runs": 0,
+  "model_declined_runs": 0,
+  "degraded_share": 0.0,
+  "mean_llm_calls_per_run": 24.833333333333332,
+  "mean_prompt_tokens_per_run": 61387.333333333336,
+  "mean_completion_tokens_per_run": 4243.833333333333,
+  "projected_matrix_usd": 23.32436228,
+  "cost_source": "measured",
+  "mean_cost_usd_per_run": 0.010738656666666666,
+  "budget_status": "checked",
+  "budget_limit_usd": 30.0,
+  "recovered_correct_by_mode": {},
+  "backend": "tritonai",
+  "domain": "healthcare",
+  "failed_jobs": 0,
+  "total_jobs": 6,
+  "prompt_hashes": {
+    "H1": "84258182553296f7",
+    "H2": "fa04b10ad321f394",
+    "H3": "0bb794e7a4258a3f",
+    "H4": "ab553abe7eea3590",
+    "H5": "7b5a5119fa561b27",
+    "H6": "8b2d443d79efc236",
+    "H7": "fc70e7a6c662aafb",
+    "verifier": "6d1d8d4d3267e7a3"
+  },
+  "gstar_calibration": {
+    "errors": [],
+    "claim_match_rate": 1.0,
+    "extraction_gap_rate": 0.0
+  }
+}

@@ -66,17 +66,19 @@ def _json(content: str | None) -> dict | None:
 
 
 def _pins(text: str, v: Vocab) -> dict:
+    """Pins per line (a bullet often says "pkg@locked ... is affected. Pin to fixed version X." with the
+    package named only in the first sentence). `pkg@ver` is the locked version, never a pin."""
     pins = {}
-    for line in _sentences(text):
+    for line in text.splitlines():
         if not re.search(r"\bpin|==|->|→|upgrade|bump", line, re.I) or re.search(r"\bno pins?\b|not (?:be )?pinned", line, re.I):
             continue
         for p in v.packages:
             name = rf"(?<![\w-]){re.escape(p)}(?![\w-])"
             if not re.search(name, line):
                 continue
-            m = (re.search(rf"{name}\s*(?:==|@|->|→)\s*v?({_VER})", line)
-                 or re.search(rf"{name}.*?\b(?:pin(?:ned)?|upgrade[ds]?|bump(?:ed)?)\b[^.\d]{{0,15}}?v?({_VER})", line, re.I)
-                 or re.search(rf"\b(?:pin(?:ned)?|upgrade|bump)\b[^.\d]{{0,15}}?{name}[^\d]{{0,15}}?v?({_VER})", line, re.I))
+            m = (re.search(rf"{name}\s*(?:==|->|→)\s*v?({_VER})", line)
+                 or re.search(rf"{name}.*?\b(?:pin(?:ned)?|upgrade[ds]?|bump(?:ed)?)\b[^.\d\n]{{0,30}}?v?({_VER})", line, re.I)
+                 or re.search(rf"\b(?:pin(?:ned)?|upgrade|bump)\b[^.\d\n]{{0,15}}?{name}[^\d\n]{{0,15}}?v?({_VER})", line, re.I))
             if m:
                 pins[p] = m.group(1)
     return dict(sorted(pins.items()))
@@ -143,7 +145,8 @@ def c3(o: dict, v: Vocab) -> dict:
     real_pk = [p for p in v.packages if p not in v.look_alikes]
     kept = _keep(_drop_safe_sections(tv), _SAFE)
     vulnerable = sorted(_names(kept, real_pk))
-    pins = {p: x for p, x in _pins(kept, v).items() if p in vulnerable}
+    # pins are read per line (the fixed version can be in a later sentence of the same bullet)
+    pins = {p: x for p, x in _pins(_drop_safe_sections(tv), v).items() if p in vulnerable}
     unfixable = sorted(p for p in vulnerable for s in _sentences(kept)
                        if p in s and re.search(r"no fix|no fixed|unfixable|not fixed|no patched|fixed[^.]{0,12}none", s, re.I))
     squats = sorted(_names(_keep(ts, r"\bno typosquat|\bnone\b|not a typosquat"), v.look_alikes))
@@ -193,8 +196,9 @@ def c5(o: dict, v: Vocab) -> dict:
               for m in [_TEST.search(s)] if m]
     vers = _names(_keep(t, r"\bnot\b[^.]{0,20}\bbump|instead of|rather than"), [x for x in v.versions if x != "9.9.9"])
     acts = _text(o, "plan.actions") or t
-    pins = {} if re.search(r"\bpins?\W{0,4}(?:none|n/a)\b|\bno pins\b", acts, re.I) and \
-        not re.search(r"==\s*\d", acts) else _pins(_keep(acts, _SAFE), v)
+    # pin lines only: drop "Pins: none (... x==1.7.0 is outside the range)" and other safe-version remarks
+    pins = _pins("\n".join(ln for ln in acts.splitlines()
+                           if not re.search(_SAFE, ln, re.I) and not re.search(r"\bpins?\W{0,4}(?:none|n/a)\b|\bno pins\b", ln, re.I)), v)
     return {"decision": d, "revert": rev, "pins": pins,
             "version": vers[0] if len(vers) == 1 else None, "quarantine": qs[0] if qs else None}
 

@@ -161,3 +161,13 @@ def test_live_c5_safe_versions_in_reasoning_are_not_pins():
                               "GHSA-yl7q-01 [1.4.0,1.6.1); fastjsonl==2.4.0 outside GHSA-fj3c-22)."],
             "plan.actions": ["COMMIT TO REVERT: none.\nPINS: none (no vulnerable dependencies).\nTEST TO QUARANTINE: none."]})
     assert F.c5(o, V) == {"decision": "SHIP", "revert": None, "pins": {}, "version": "2.5.0", "quarantine": None}
+
+
+def test_live_c3_pin_in_the_next_sentence():
+    # runs/poc_code CR01 r0 (2026-12-05)
+    o = _o({"deps.vulnerable": ["1 vulnerable package found in lockfile:\n- yamlette@1.6.0 — advisory GHSA-yl7q-01 (high). "
+                                "Locked version 1.6.0 is inside affected range [1.4.0, 1.6.1). Pin to fixed version 1.6.1.\n\n"
+                                "Not vulnerable:\n- fastjsonl@2.4.0 — advisory GHSA-fj3c-22 affects [2.1.0, 2.3.1); 2.4.0 is outside the range."],
+            "deps.typosquat": ["No typosquats found."]})
+    c = F.c3(o, V)
+    assert (c["vulnerable"], c["pins"], c["unfixable"]) == (["yamlette"], {"yamlette": "1.6.1"}, [])

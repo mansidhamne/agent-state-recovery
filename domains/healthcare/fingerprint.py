@@ -174,8 +174,14 @@ def h5(o: dict, v: Vocab) -> dict:
         dosed = [ln for ln in td.splitlines() if _DOSE.search(ln) and _names(ln, v.drugs)]
         cands = {_names(ln, v.drugs)[0] for ln in dosed}
         drug = cands.pop() if len(cands) == 1 else None
-    if drug:
-        line = next((ln for ln in td.splitlines() if drug in ln and _DOSE.search(ln)), td)
+    lab = re.search(r"(?i:\bdose)\s*[:=\-]\s*\**\s*([^\n]+)", td)    # "DOSE: 30 mg once daily"
+    if lab and _DOSE.search(lab.group(1)):
+        line = lab.group(1)
+    elif drug:
+        # the line naming the drug with a dose, else the text after the drug's first mention
+        # (never the first dose in the post: that can be a home medication)
+        line = next((ln for ln in td.splitlines() if drug in ln and _DOSE.search(ln)), None) \
+            or td[td.index(drug):]
     return {"drug": drug, "dose": _dose(line), "frequency": _freq(line), "disposition": disp}
 
 

@@ -88,3 +88,19 @@ def test_run_matrix_refuses_faulted_runs_without_generic_ops():
         pytest.skip("K4 generic fault ops present")
     with pytest.raises(NotImplementedError):
         rm._cell("FA1xH1")
+
+
+FROZEN = {  # IMPLEMENTATION_CONTEXT_DOC.md section 17, 2026-12-05 (after the M7 clean gates)
+    "healthcare": {"H1": "84258182553296f7", "H2": "fa04b10ad321f394", "H3": "0bb794e7a4258a3f", "H4": "ab553abe7eea3590",
+                   "H5": "7b5a5119fa561b27", "H6": "8b2d443d79efc236", "H7": "fc70e7a6c662aafb"},
+    "code": {"C1": "5946fc93237fcefd", "C2": "b6717e35f049c909", "C3": "b996ce4aff29bc14", "C4": "9a6df728954c9244",
+             "C5": "72c654ac70e37830", "C6": "4af31563231a45f0", "C7": "b91bdad8953b58e8"},
+}
+
+
+@pytest.mark.parametrize("name", ["healthcare", "code"])
+def test_prompts_are_frozen(name):
+    from mccr.agents import prompt_hashes
+    domain.set_active(name)
+    got = prompt_hashes()
+    assert {r: got[r] for r in FROZEN[name]} == FROZEN[name], "prompt changed after freezing: rerun the PoC gate"
