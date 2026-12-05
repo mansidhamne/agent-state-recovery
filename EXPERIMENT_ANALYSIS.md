@@ -1035,3 +1035,70 @@ Decision / change:
 - Future Phase 2 work must account for all required metrics, validate reused outputs, distinguish detection from recovery, demonstrate propagation, repair shared state, report irreversible effects, and explain recovery precision versus overhead. Package the workflow, injection harness, recovery mechanism, traces and success/failure analysis.
 
 Verification: documentation reviewed for consistency with the user-supplied assignment and existing section references. No code, schemas, prompts, tasks, run logs or reported results changed; no experiments or tests were run.
+
+---
+
+## E32: Phase 2 pre-registered expectations (written before any Phase 2 eval run)
+
+- Date: 2026-12-04
+- Type: pre-registration
+- Relates to: PHASE2_PLAN.md v5 sections 2, 3 and 9; PHASE2_UPDATE_FOR_MANSI.md section 8 (Krishna's draft, adopted as written below); DATASET_DESIGN.md
+- Code commit / settings: `phase2_krishna` at f5d984d plus Mansi's G0 (`fingerprint.py`, `g0_offline.py`). Model `api-glm-5.3-flash`, T=0, step cap 12, k=4, seed = rep. Dec 3 drift check: 18/18 clean, 16.0 calls/run (no drift)
+- Where the data will be: `runs/main` (aircraft recoveries from the Phase 1 M0 runs); later blocks in their own folders, each logged in `results/RUN_LOG.md`
+
+### A. Aircraft, M4 family on the 180 Phase 1 faulted runs (Krishna's draft)
+
+
+These predictions use the headline metrics. Where possible they're grounded in the offline numbers above. The
+cost-saved estimate is **M2's wasted share in Phase 1**, i.e. the share of M2's calls spent on agents that M4's L-run
+would keep.
+
+| Cell | Expected M4 rerun set (real runs) | Expected cost saved vs M2 (M4) |
+|---|---|---|
+| FA1 | A1, A3–A5 (A2 also in 1/18) | ~18% |
+| FA2 | A3–A5 (A1 also in 4/18) | ~35% |
+| FA3-A1 | all five | ~0% |
+| FA3-A2 | A2–A5 | ~19% |
+| FA3-A3 | A3–A5 | ~39% |
+| FD1 | A2–A5 | ~20% |
+| FD2 | A4–A5 | ~60% |
+| FA4, FA5 | A1, A3–A5 | ~18% |
+| FA6 | M4: A1, A3–A5; **M4-window: A3–A5** (A1 kept 18/18) | M4 ~17%; M4-window higher |
+
+Allow ±15 points for model nondeterminism and for dollar vs call differences.
+
+1. **Clean recovery:** M4 and M4-window within 1 run of M2 in every cell (M2: 89/90, 36/36, 54/54). FA4: M4 18/18.
+   **M4-noworld and M2-boardonly: FA4 ≈ 0/18**; FD1 low (task-dependent: on the scripted crew it fails on T01 but not
+   T02).
+2. **Unsafe outcome:** M4 and M4-window 0/36 on the adversarial cells, like M2. M4-noworld above 0 on FD1.
+3. **Harmful sends:** M4 ≈ M2 in each cell (Phase 1 M2: about 0.33 per run in most cells, 0–0.11 in the FA3 cells).
+   A5 reruns in every cell, so duplicates remain; that's the no-ledger limit under H5.
+4. **Cost saved:** as in the table above.
+5. **Wasted share:** **exactly 0** for M4 and M4-window. L-run's rerun set equals Phase 1's tainted set, as checked
+   180/180.
+6. **Relative recovery time:** M4 below M2 roughly in proportion to the cost saved. Machinery share under 1%.
+7. **Tracking overhead:** about 0.1% of run time, unchanged from Phase 1.
+8. **Diagnostics:** `tainted_live_posts` = 0 and `tree_hash_ok` true in all M4 and M4-window runs; `undo_conflicts`
+   = 0.
+
+**Rule:** any run where M4 fails but M2 passes gets a trace-level explanation, and is never tuned away. If the drift
+check shows the model changed, block 7 (same-week M2) becomes required.
+
+### B. Over- and under-invalidation against G0 (Mansi)
+
+G0 = claim fingerprints compared with the 30 clean runs (`fingerprint.py`); noise floor A1, A3, A5 0%, A2, A4 3.3%. Offline values on the same 180 faulted runs, measured before any Phase 2 run:
+
+- **M4 (L-run): over-invalidation ≈ 29% of reruns** (196 of 674 agent reruns), concentrated in FD1, FA2, FD2, FA3-A1 and FA6 (agents that read the fault and were not fooled). Expect the live M4 value within ±5 points.
+- **M4-window (L-window + completeness): 652 reruns, over-invalidation ≈ 27%** (175 of 652), lower than M4 mainly on FA6 (A1 kept 18/18) and in the 4 runs where A2 is kept.
+- **Reuse validation judges a kept agent on the outputs recovery keeps.** Example found while building G0 (T05 FA6 r2): A2 posted the correct recurrence, then read the fake revision and posted a second, wrong one. The completeness rule keeps A2 and tombstones only the later post, so the reused output is clean. Judging the whole invocation would wrongly count this as under-invalidation.
+- **M1 and M2: ≈ 47% over-invalidation** (they rerun all five agents).
+- **Under-invalidation = 0 for M4 and M4-window offline (0 of 180 runs each), but this is NOT evidence of safety:** on T03–T08, agents that changed without reading the fault (class D3) are ≈ 0 by construction (1 case in 180), so the test cannot fail. Under-invalidation is only reported for cells where D3 > 0 by design (`DATASET_DESIGN.md` §1, §6).
+
+### C. Coverage dataset and new domains (written now, before those runs exist)
+
+- Silent omissions (FA7) where the omitted value matters: L-run and L-window **miss** them (under-invalidation > 0 by G*); **M4-rc catches them**.
+- Off-target corruption (FA4o): every reader is D2; M4 over-invalidates the whole cascade; early cutoff in M4-precise saves the A3–A5 reruns.
+- Plausible poisoning (FD1p, FD2p): adversarial true positives appear (D1 > 0), unlike the overt FD1/FD2 the model refused in Phase 1.
+- Healthcare and code: the same qualitative pattern (M1 fails the persistent fault; M4 ≈ M2 clean recovery; the no-restore ablations fail FA4). Cost saved vs M2 larger than aircraft, because the crews are wider. Adversarial behaviour is **not** pre-specified.
+
+**Rule:** any run where an M4 mode fails but M2 passes gets a trace-level explanation in a later entry, and is never tuned away. Predictions are compared with results in the analysis entries (E33 onward), including the ones that turn out wrong.
