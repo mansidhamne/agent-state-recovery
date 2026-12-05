@@ -369,3 +369,14 @@ rung of the precision ladder, and it must land before the live `M4-window` block
 - L-run is unchanged: it still matches Phase 1's metric in 180/180 runs, and the world repair is still clean in
   180/180.
 - Next: Part 3 (runner, metrics, tables), then E32 before the live `M4` / `M4-window` blocks.
+- 2026-12-04: Krishna asked that Claude not appear as a co-author on GitHub. The three Phase 2 commits had a
+  `Co-Authored-By: Claude` line, so their messages were rewritten without it (`git filter-branch --msg-filter`, code
+  unchanged: identical trees). New IDs:
+  - d66c7b2 → e3caa2c (Phase 2 start);
+  - 3503cbe → 90898a8 (Part 2);
+  - d4d9a0d → 94af6c7 (Part 2b).
+
+  The earlier entries above still name the old IDs. `phase2_krishna` was force-pushed
+  (`git push --force-with-lease`). Future commits carry no attribution line.
+  - **To tell Mansi:** if she pulled `phase2_krishna` before this, she should run `git fetch` and then
+    `git reset --hard origin/phase2_krishna`, provided she has no commits of her own on it.
