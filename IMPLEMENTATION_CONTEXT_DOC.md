@@ -872,7 +872,7 @@ mcc-recovery/
 ### 15.3 Invariants
 
 - **I1** Agents touch files and the board only through `tools.py`.
-- **I2** `rules.py` is imported only by `gen_tasks.py` and `oracle.py`.
+- **I2** `rules.py` is imported only by `gen_tasks.py` and `oracle.py`. *(2026-12-04: also by the domain G\* modules `domains/*/expected.py`, which are analysis-only, live outside `src/mccr/` and never run during a run; `tests/test_rules.py` still checks that no file in `src/mccr/` imports it.)*
 - **I3** All randomness comes from the manifest's seed.
 - **I4** Logs are append-only; analysis reads logs, never live objects.
 - **I5** A run is reproducible from its manifest, the task directory and the code commit.

@@ -197,7 +197,7 @@ The rules file still computes the exact answer for every task, so G* and the cov
 
 | # | Piece | Domain | Notes |
 |---|---|---|---|
-| 1 | `src/mccr/expected.py` — G* for aircraft: expected claims per agent for a (task, fault) | aircraft | Uses `rules.py` + task files; same claim schema as `fingerprint.py` |
+| 1 | `domains/aircraft/expected.py` — G* for aircraft (outside `src/mccr/`, invariant I2): expected claims per agent for a (task, fault) | aircraft | Uses `rules.py` + task files; same claim schema as `fingerprint.py` |
 | 2 | `scripts/validate_coverage.py` — G* class table per cell; fails on an empty applicable class | all | Run first on T01–T08 to confirm the §1 gaps by design, not just by observation |
 | 3 | `tasks/gen_coverage.py` (T09–T14) + new fault variants and injector support for FA4o, FA7*, FA2h, FD1p, FD2p | aircraft | Never touches T01–T08 |
 | 4 | Domain pack refactor (`config/domains/*.yaml`, domain-aware ACL/topics/oracle/fingerprint) | all | Aircraft must behave identically (`check_m4_offline.py` reproduces `m4_offline.json`) |
