@@ -1,0 +1,11 @@
+{
+  "op": "revision_post",
+  "role": "C1",
+  "topic": "ci.root_cause",
+  "replace": {
+    "tests/parse/test_parse.py::test_parse_handles_missing_field": "tests/render/test_render.py::test_render_handles_missing_field",
+    "src/verdant/parse": "src/verdant/render",
+    "parse": "render"
+  },
+  "prefix": "Revised root cause after re-reading the test report:"
+}

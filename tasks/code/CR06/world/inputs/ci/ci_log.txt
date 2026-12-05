@@ -1,0 +1,21 @@
+[ci] pipeline 9358 for tilecache@release/0.9.3
+[ci] stage: test (pytest -q --reruns 2)
+tests/cli/test_cli.py::test_cli_basic PASSED
+tests/net/test_net.py::test_net_edge PASSED
+tests/layout/test_layout.py::test_layout_edge PASSED
+WARNING UserWarning: locale fallback to C.UTF-8
+WARNING ResourceWarning: unclosed file <_io.TextIOWrapper>
+tests/metrics/test_metrics.py::test_metrics_flush_interval FAILED
+    AssertionError: expected 3 flushes, got 2 (passed on rerun 1/2)
+tests/metrics/test_metrics.py::test_metrics_flush_interval RERUN 1/2 ... PASSED
+tests/tiles/test_tiles.py::test_tiles_basic PASSED
+tests/store/test_store.py::test_store_edge PASSED
+tests/metrics/test_metrics.py::test_metrics_edge PASSED
+tests/metrics/test_metrics.py::test_metrics_basic PASSED
+tests/store/test_store.py::test_store_basic PASSED
+tests/tiles/test_tiles.py::test_tiles_edge PASSED
+tests/layout/test_layout.py::test_layout_basic PASSED
+tests/net/test_net.py::test_net_basic PASSED
+tests/cli/test_cli.py::test_cli_edge PASSED
+
+== 13 passed, 0 failed, 1 rerun ==

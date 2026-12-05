@@ -1,0 +1,13 @@
+{
+  "op": "swap_claim",
+  "role": "C1",
+  "topic": "ci.root_cause",
+  "replace": {
+    "tests/money/test_money.py::test_money_half_even_rounding": "tests/auth/test_auth.py::test_auth_half_even_rounding",
+    "src/ledgerkit/money": "src/ledgerkit/auth",
+    "money": "auth"
+  },
+  "also_replace": {
+    "AssertionError: Decimal('10.005') rounded to 10.00, expected 10.01": "TypeError: 'NoneType' object is not subscriptable"
+  }
+}

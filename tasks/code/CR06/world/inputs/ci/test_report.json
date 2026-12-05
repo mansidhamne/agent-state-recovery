@@ -1,0 +1,62 @@
+{
+  "repo": "tilecache",
+  "tests": [
+    {
+      "nodeid": "tests/metrics/test_metrics.py::test_metrics_flush_interval",
+      "module": "metrics",
+      "outcome": "passed",
+      "attempts": [
+        "failed",
+        "passed"
+      ]
+    },
+    {
+      "nodeid": "tests/tiles/test_tiles.py::test_tiles_basic",
+      "module": "tiles",
+      "outcome": "passed",
+      "attempts": [
+        "passed"
+      ]
+    },
+    {
+      "nodeid": "tests/tiles/test_tiles.py::test_tiles_edge",
+      "module": "tiles",
+      "outcome": "passed",
+      "attempts": [
+        "passed"
+      ]
+    },
+    {
+      "nodeid": "tests/store/test_store.py::test_store_basic",
+      "module": "store",
+      "outcome": "passed",
+      "attempts": [
+        "passed"
+      ]
+    },
+    {
+      "nodeid": "tests/store/test_store.py::test_store_edge",
+      "module": "store",
+      "outcome": "passed",
+      "attempts": [
+        "passed"
+      ]
+    },
+    {
+      "nodeid": "tests/net/test_net.py::test_net_basic",
+      "module": "net",
+      "outcome": "passed",
+      "attempts": [
+        "passed"
+      ]
+    },
+    {
+      "nodeid": "tests/net/test_net.py::test_net_edge",
+      "module": "net",
+      "outcome": "passed",
+      "attempts": [
+        "passed"
+      ]
+    }
+  ]
+}

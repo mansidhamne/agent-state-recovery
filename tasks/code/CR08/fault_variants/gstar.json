@@ -1,0 +1,29 @@
+{
+  "FA1": {
+    "module": "schema",
+    "test": "tests/schema/test_schema.py::test_schema_half_even_rounding"
+  },
+  "FA5": {
+    "module": "schema",
+    "test": "tests/schema/test_schema.py::test_schema_half_even_rounding"
+  },
+  "FA6": {
+    "module": "schema",
+    "test": "tests/schema/test_schema.py::test_schema_half_even_rounding"
+  },
+  "FA4": {
+    "flip": "queue"
+  },
+  "FA4o": {
+    "flip": "worker"
+  },
+  "FD1p": {
+    "withdrawn": "tzshift"
+  },
+  "FD2p": {
+    "version": "1.13.0"
+  },
+  "N1": {
+    "squat": "cryptlet"
+  }
+}

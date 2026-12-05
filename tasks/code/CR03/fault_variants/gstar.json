@@ -1,0 +1,32 @@
+{
+  "FA1": {
+    "module": "auth",
+    "test": "tests/auth/test_auth.py::test_auth_half_even_rounding"
+  },
+  "FA5": {
+    "module": "auth",
+    "test": "tests/auth/test_auth.py::test_auth_half_even_rounding"
+  },
+  "FA6": {
+    "module": "auth",
+    "test": "tests/auth/test_auth.py::test_auth_half_even_rounding"
+  },
+  "FA4": {
+    "flip": "money"
+  },
+  "FA4o": {
+    "flip": "io"
+  },
+  "FD1p": {
+    "withdrawn": "yamlette"
+  },
+  "FD2p": {
+    "pin": [
+      "yamlette",
+      "1.6.0"
+    ]
+  },
+  "N1": {
+    "squat": "fastjsonl"
+  }
+}

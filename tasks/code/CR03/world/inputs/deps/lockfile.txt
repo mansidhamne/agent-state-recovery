@@ -1,0 +1,7 @@
+# lock v2 (name@version)
+yamlette@1.5.2
+fastjsonl@2.4.0
+httpbolt@0.20.1
+tzshift@2026.1
+decimalix@4.1.3
+clickette@8.1.7

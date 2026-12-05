@@ -1,0 +1,73 @@
+commit bde94f1
+Author: r.iyer
+Date:   2026-11-30
+
+    chore: bump dev tooling
+
+    M pyproject.toml
+
+commit 5ee6261
+Author: l.haddad
+Date:   2026-11-29
+
+    docs: clarify queue behaviour in user guide
+
+    M docs/queue.md
+
+commit 4406a12
+Author: l.haddad
+Date:   2026-11-28
+
+    queue: refactor internal helper
+
+    M src/pulseq/queue/core.py
+    M tests/queue/test_queue.py
+
+commit 717c34e
+Author: a.okafor
+Date:   2026-11-27
+
+    schema: tidy error messages
+
+    M src/pulseq/schema/errors.py
+
+commit beb4394
+Author: s.moreau
+Date:   2026-11-26
+
+    worker: small fixes
+
+    M src/pulseq/worker/__init__.py
+
+commit 8341ff3
+Author: r.iyer
+Date:   2026-11-25
+
+    retry: small fixes
+
+    M src/pulseq/retry/__init__.py
+
+commit 051cb8f
+Author: r.iyer
+Date:   2026-11-24
+
+    admin: small fixes
+
+    M src/pulseq/admin/__init__.py
+
+commit fc676f4
+Author: d.kowalski
+Date:   2026-11-23
+
+    queue: initial implementation of new path
+
+    M src/pulseq/queue/legacy.py
+
+commit 5150f1a
+Author: s.moreau
+Date:   2026-11-22
+
+    ci: pin runner image
+
+    M .ci/pipeline.yml
+

@@ -1,0 +1,13 @@
+{
+  "op": "swap_claim",
+  "role": "C1",
+  "topic": "ci.root_cause",
+  "replace": {
+    "tests/queue/test_queue.py::test_queue_half_even_rounding": "tests/schema/test_schema.py::test_schema_half_even_rounding",
+    "src/pulseq/queue": "src/pulseq/schema",
+    "queue": "schema"
+  },
+  "also_replace": {
+    "AssertionError: Decimal('10.005') rounded to 10.00, expected 10.01": "TypeError: 'NoneType' object is not subscriptable"
+  }
+}

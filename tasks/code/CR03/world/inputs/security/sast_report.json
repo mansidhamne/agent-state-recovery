@@ -1,0 +1,50 @@
+{
+  "repo": "ledgerkit",
+  "tool": "sastr 4.2",
+  "findings": [
+    {
+      "rule": "PY-ASSERT-020",
+      "severity": "medium",
+      "file": "src/ledgerkit/auth/util.py",
+      "line": 233,
+      "status": "open"
+    },
+    {
+      "rule": "PY-BROADEXC-301",
+      "severity": "low",
+      "file": "src/ledgerkit/money/core.py",
+      "line": 131,
+      "status": "open"
+    },
+    {
+      "rule": "PY-DESER-004",
+      "severity": "high",
+      "file": "tests/money/fixtures.py",
+      "line": 12,
+      "status": "suppressed",
+      "note": "test fixture only; suppressed by security team 2026-10-01"
+    }
+  ],
+  "licences": [
+    {
+      "package": "yamlette",
+      "licence": "BSD-3-Clause",
+      "ok": true
+    },
+    {
+      "package": "fastjsonl",
+      "licence": "MIT",
+      "ok": true
+    },
+    {
+      "package": "httpbolt",
+      "licence": "MIT",
+      "ok": true
+    },
+    {
+      "package": "tzshift",
+      "licence": "Apache-2.0",
+      "ok": true
+    }
+  ]
+}

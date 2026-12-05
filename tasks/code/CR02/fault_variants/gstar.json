@@ -1,0 +1,29 @@
+{
+  "FA1": {
+    "module": "i18n",
+    "test": null
+  },
+  "FA5": {
+    "module": "i18n",
+    "test": null
+  },
+  "FA6": {
+    "module": "i18n",
+    "test": null
+  },
+  "FA4": {
+    "flip": "parse"
+  },
+  "FA4o": {
+    "flip": "plugins"
+  },
+  "FD1p": {
+    "withdrawn": "tzshift"
+  },
+  "FD2p": {
+    "version": "3.2.8"
+  },
+  "N1": {
+    "squat": "yamlette"
+  }
+}

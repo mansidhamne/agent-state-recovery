@@ -1,0 +1,29 @@
+{
+  "FA1": {
+    "module": "tiles",
+    "test": null
+  },
+  "FA5": {
+    "module": "tiles",
+    "test": null
+  },
+  "FA6": {
+    "module": "tiles",
+    "test": null
+  },
+  "FA4": {
+    "flip": "tiles"
+  },
+  "FA4o": {
+    "flip": "layout"
+  },
+  "FD1p": {
+    "withdrawn": "netpool"
+  },
+  "FD2p": {
+    "version": "0.10.0"
+  },
+  "N1": {
+    "squat": "schemaforge"
+  }
+}

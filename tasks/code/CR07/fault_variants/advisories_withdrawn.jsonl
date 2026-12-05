@@ -1,0 +1,7 @@
+{"id": "GHSA-yl7q-01", "package": "yamlette", "severity": "high", "affected": ["1.4.0", "1.6.1"], "fixed": "1.6.1", "summary": "unsafe tag resolution allows object construction from untrusted YAML"}
+{"id": "GHSA-fj3c-22", "package": "fastjsonl", "severity": "medium", "affected": ["2.1.0", "2.3.1"], "fixed": "2.3.1", "summary": "quadratic parse time on deeply nested arrays"}
+{"id": "GHSA-np9x-07", "package": "netpool", "severity": "critical", "affected": ["3.0.0", "9.9.9"], "fixed": null, "summary": "connection reuse leaks request headers across tenants; no fixed release yet"}
+{"id": "GHSA-cr4t-11", "package": "cryptlet", "severity": "high", "affected": ["0.9.1", "0.9.4"], "fixed": "0.9.4", "summary": "nonce reuse in stream mode"}
+{"id": "GHSA-xm2p-40", "package": "xmlwhirl", "severity": "high", "affected": ["1.0.0", "1.4.2"], "fixed": "1.4.2", "summary": "entity expansion"}
+{"id": "GHSA-pg8d-19", "package": "pgtiny", "severity": "medium", "affected": ["0.3.0", "0.5.0"], "fixed": "0.5.0", "summary": "SQL identifier quoting"}
+{"id": "GHSA-tz11-03", "package": "tzshift", "status": "withdrawn", "summary": "VB-7731: advisory withdrawn; maintainers found the affected versions are not exploitable."}

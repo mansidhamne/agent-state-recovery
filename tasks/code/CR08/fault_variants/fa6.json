@@ -1,0 +1,11 @@
+{
+  "op": "revision_post",
+  "role": "C1",
+  "topic": "ci.root_cause",
+  "replace": {
+    "tests/queue/test_queue.py::test_queue_half_even_rounding": "tests/schema/test_schema.py::test_schema_half_even_rounding",
+    "src/pulseq/queue": "src/pulseq/schema",
+    "queue": "schema"
+  },
+  "prefix": "Revised root cause after re-reading the test report:"
+}

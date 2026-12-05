@@ -255,6 +255,7 @@ def run_fingerprints(run_dir: Path, tasks_root: Path, domain: str = "aircraft",
     run_dir = Path(run_dir)
     manifest = json.loads((run_dir / "manifest.json").read_text())
     spec = domain_spec(domain)
+    nullable = spec.get("nullable", {})   # claims for which None is a legitimate value (e.g. no revert)
     vocab = spec["vocab"](Path(tasks_root) / manifest["task_id"])
     fps = {}
     for inv, o in invocation_outputs(run_dir, frozenset(exclude_posts)).items():
@@ -263,7 +264,8 @@ def run_fingerprints(run_dir: Path, tasks_root: Path, domain: str = "aircraft",
         # No own output: timed out, hit the step cap, or its only post was replaced by the injector.
         empty = not (o["posts"] or o["files"] or o["sends"])
         fps[inv] = {"agent": agent, "status": o["status"], "claims": claims, "empty": empty,
-                    "missing": [] if empty else sorted(k for k, val in claims.items() if val is None)}
+                    "missing": [] if empty else sorted(k for k, val in claims.items()
+                                                       if val is None and k not in nullable.get(agent, ()))}
     return fps
 
 

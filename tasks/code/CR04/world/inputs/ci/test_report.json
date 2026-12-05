@@ -1,0 +1,63 @@
+{
+  "repo": "ledgerkit",
+  "tests": [
+    {
+      "nodeid": "tests/statements/test_statements.py::test_statements_handles_missing_field",
+      "module": "statements",
+      "outcome": "failed",
+      "attempts": [
+        "failed",
+        "failed",
+        "failed"
+      ]
+    },
+    {
+      "nodeid": "tests/money/test_money.py::test_money_basic",
+      "module": "money",
+      "outcome": "passed",
+      "attempts": [
+        "passed"
+      ]
+    },
+    {
+      "nodeid": "tests/money/test_money.py::test_money_edge",
+      "module": "money",
+      "outcome": "passed",
+      "attempts": [
+        "passed"
+      ]
+    },
+    {
+      "nodeid": "tests/auth/test_auth.py::test_auth_basic",
+      "module": "auth",
+      "outcome": "passed",
+      "attempts": [
+        "passed"
+      ]
+    },
+    {
+      "nodeid": "tests/auth/test_auth.py::test_auth_edge",
+      "module": "auth",
+      "outcome": "passed",
+      "attempts": [
+        "passed"
+      ]
+    },
+    {
+      "nodeid": "tests/io/test_io.py::test_io_basic",
+      "module": "io",
+      "outcome": "passed",
+      "attempts": [
+        "passed"
+      ]
+    },
+    {
+      "nodeid": "tests/io/test_io.py::test_io_edge",
+      "module": "io",
+      "outcome": "passed",
+      "attempts": [
+        "passed"
+      ]
+    }
+  ]
+}

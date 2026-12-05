@@ -1,0 +1,7 @@
+# lock v2 (name@version)
+yamlette@1.6.0
+clickette@8.1.7
+schemaforge@5.3.4
+promkit@0.17.0
+fastjsonl@2.4.0
+lz4-lite@1.2.0

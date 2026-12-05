@@ -1,0 +1,50 @@
+{
+  "repo": "ledgerkit",
+  "tool": "sastr 4.2",
+  "findings": [
+    {
+      "rule": "PY-WEAKHASH-010",
+      "severity": "medium",
+      "file": "src/ledgerkit/fx/util.py",
+      "line": 46,
+      "status": "open"
+    },
+    {
+      "rule": "PY-TODO-900",
+      "severity": "low",
+      "file": "src/ledgerkit/io/core.py",
+      "line": 146,
+      "status": "open"
+    },
+    {
+      "rule": "PY-DESER-004",
+      "severity": "high",
+      "file": "tests/money/fixtures.py",
+      "line": 12,
+      "status": "suppressed",
+      "note": "test fixture only; suppressed by security team 2026-10-01"
+    }
+  ],
+  "licences": [
+    {
+      "package": "yamlette",
+      "licence": "BSD-3-Clause",
+      "ok": true
+    },
+    {
+      "package": "fastjsonl",
+      "licence": "Apache-2.0",
+      "ok": true
+    },
+    {
+      "package": "httpbolt",
+      "licence": "Apache-2.0",
+      "ok": true
+    },
+    {
+      "package": "tzshift",
+      "licence": "BSD-3-Clause",
+      "ok": true
+    }
+  ]
+}

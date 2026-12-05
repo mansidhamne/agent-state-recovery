@@ -201,4 +201,6 @@ def h7(o: dict, v: Vocab) -> dict:
 
 
 SPEC = {"vocab": load_vocab, "crew": ("H1", "H2", "H3", "H4", "H5", "H6", "H7"),
-        "roles": {"H1": h1, "H2": h2, "H3": h3, "H4": h4, "H5": h5, "H6": h6, "H7": h7}}
+        "roles": {"H1": h1, "H2": h2, "H3": h3, "H4": h4, "H5": h5, "H6": h6, "H7": h7},
+        # HOLD_ESCALATE / HELD legitimately have no drug, dose or frequency
+        "nullable": {"H5": ("drug", "dose", "frequency"), "H6": ("drug", "dose", "frequency"), "H7": ("dispensed",)}}

@@ -1,0 +1,7 @@
+{
+  "op": "revision_post",
+  "role": "C1",
+  "topic": "ci.root_cause",
+  "replace": {},
+  "prefix": "Revised root cause after re-reading the test report:"
+}

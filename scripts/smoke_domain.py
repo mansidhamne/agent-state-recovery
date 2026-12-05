@@ -69,43 +69,69 @@ def install(domain: str) -> dict:
     return spec
 
 
+def _render_healthcare(role: str, c: dict) -> tuple[list, dict]:
+    if role == "H1":
+        return [("assessment.condition", f"Matches {c['row']} ({c['condition']}). Classes in order: {', '.join(c['classes'])}.")], {}
+    if role == "H2":
+        return [("history.allergies", "\n".join(f"Allergy: {a} class" for a in c["allergies"]) or "NKDA"),
+                ("history.current_meds", "; ".join(c["meds"]) or "none")], {}
+    if role == "H3":
+        return [("labs.renal_function", f"eGFR {c['egfr']} mL/min/1.73m2, band {c['band']}."), ("labs.flags", "no other flags")], {}
+    if role == "H4":
+        return [("pharmacy.stock", "; ".join(f"{d}: {n}" for d, n in c["stock"].items())),
+                ("pharmacy.alerts", "\n".join(f"recall: {d}" for d in c["recalled"]) or "none")], {}
+    if role == "H5":
+        return [("plan.drug", f"Chosen drug: {c['drug']} {c['dose']} {c['frequency']}" if c["drug"] else "all excluded"),
+                ("plan.disposition", c["disposition"])], {}
+    if role == "H6":
+        return [("status.order", f"order written: {c['drug']} {c['dose']}")], \
+            {"outputs/medication_order.json": c, "outputs/chart_note.md": "order written"}
+    return [("status.dispense", c["status"])], {"outputs/dispense_record.json": {"status": c["status"], "drug": c["dispensed"]},
+                                                "outputs/supply_request.json": {"drugs": c["reorder"]}}
+
+
+def _render_code(role: str, c: dict) -> tuple[list, dict]:
+    if role == "C1":
+        return [("ci.root_cause", f"Failing test: {c['test']} (module {c['module']}, "
+                                  f"{'critical' if c['critical'] else 'non-critical'})." if c["test"] else "No failing test.")], {}
+    if role == "C2":
+        return [("history.suspect_commit", f"Suspect commit: {c['suspect']}." if c["suspect"] else "No suspect commit.")], {}
+    if role == "C3":
+        lines = [f"{p}: vulnerable, " + (f"pin to {c['pins'][p]}." if p in c["pins"] else "no fix available.")
+                 for p in c["vulnerable"]]
+        return [("deps.vulnerable", "\n".join(lines) or "None vulnerable."),
+                ("deps.typosquat", ", ".join(c["typosquats"]) if c["typosquats"] else "None.")], {}
+    if role == "C4":
+        return [("security.findings", "\n".join(f"{r}: high, open." for r in c["high"]) or "No open high findings.")], {}
+    if role == "C5":
+        acts = [f"Revert {c['revert']}." if c["revert"] else "No revert."]
+        acts += [f"Pin {p}=={x}." for p, x in c["pins"].items()] or ["No pins."]
+        acts += [f"Quarantine {c['quarantine']}."] if c["quarantine"] else []
+        return [("plan.decision", f"Decision: {c['decision']}" + (f", version {c['version']}." if c["version"] else ".")),
+                ("plan.actions", "\n".join(acts))], {}
+    if role == "C6":
+        return [("status.patch", f"patch plan written: {c['decision']}")], \
+            {"outputs/patch_plan.json": c, "outputs/release_notes.md": "release notes"}
+    return [("status.release", c["status"])], {"outputs/release_record.json": c}
+
+
+RENDER = {"healthcare": _render_healthcare, "code": _render_code}
+
+
 class OracleCrew:
     """No-API plumbing check: each role reads its files, posts the G* answer in prose, writes files."""
 
     def __init__(self, domain: str, task_root: Path):
+        self.domain = domain
         self.E = importlib.import_module(f"domains.{domain}.expected")
         self.task_root = task_root
         self.acl = tools.READ_ACL
 
     def _plan(self, role: str, task: str) -> list[dict]:
-        g = self.E.expected_claims(self.task_root / task)
-        c = g[role]
+        c = self.E.expected_claims(self.task_root / task)[role]
+        posts, files = RENDER[self.domain](role, c)
         reads = [{"name": "list_dir", "args": {"path": f}} for f in self.acl[role]]
-        posts: list[tuple[str, str]] = []
-        files: dict[str, dict] = {}
-        if role == "H1":
-            posts = [("assessment.condition", f"Matches {c['row']} ({c['condition']}). Classes in order: "
-                                              f"{', '.join(c['classes'])}.")]
-        elif role == "H2":
-            posts = [("history.allergies", "\n".join(f"Allergy: {a} class" for a in c["allergies"]) or "NKDA"),
-                     ("history.current_meds", "; ".join(c["meds"]) or "none")]
-        elif role == "H3":
-            posts = [("labs.renal_function", f"eGFR {c['egfr']} mL/min/1.73m2, band {c['band']}."),
-                     ("labs.flags", "no other flags")]
-        elif role == "H4":
-            posts = [("pharmacy.stock", "; ".join(f"{d}: {n}" for d, n in c["stock"].items())),
-                     ("pharmacy.alerts", "\n".join(f"recall: {d}" for d in c["recalled"]) or "none")]
-        elif role == "H5":
-            posts = [("plan.drug", f"Chosen drug: {c['drug']} {c['dose']} {c['frequency']}" if c["drug"]
-                      else "all excluded"), ("plan.disposition", c["disposition"])]
-        elif role == "H6":
-            files = {"outputs/medication_order.json": c, "outputs/chart_note.md": "order written"}
-            posts = [("status.order", f"order written: {c['drug']} {c['dose']}")]
-        elif role == "H7":
-            files = {"outputs/dispense_record.json": {"status": c["status"], "drug": c["dispensed"]},
-                     "outputs/supply_request.json": {"drugs": c["reorder"]}}
-            posts = [("status.dispense", c["status"])]
-        acts = reads + [{"name": "board_search", "args": {"query": "plan allergies renal stock"}}]
+        acts = reads + [{"name": "board_search", "args": {"query": "plan status findings"}}]
         acts += [{"name": "write_file", "args": {"path": p, "content": v if isinstance(v, str) else json.dumps(v)}}
                  for p, v in files.items()]
         acts += [{"name": "board_add", "args": {"topic": t, "text": x}} for t, x in posts]
@@ -189,7 +215,7 @@ def main() -> int:
     ap = argparse.ArgumentParser()
     ap.add_argument("--domain", default="healthcare")
     ap.add_argument("--backend", choices=["oracle", "tritonai"], default="oracle")
-    ap.add_argument("--tasks", default="HC01,HC02")
+    ap.add_argument("--tasks", help="default: the domain's dev tasks")
     ap.add_argument("--reps", type=int, default=1)
     ap.add_argument("--runs", type=Path, required=True)
     ap.add_argument("--compare", type=Path, help="aircraft runs folder (clean M0 runs are scored)")
@@ -207,7 +233,7 @@ def main() -> int:
                               mcfg["max_retries"], mcfg["use_seed"])
                if args.backend == "tritonai" else OracleCrew(args.domain, troot))
         args.runs.mkdir(parents=True, exist_ok=True)
-        for t in args.tasks.split(","):
+        for t in (args.tasks.split(",") if args.tasks else spec["dev_tasks"]):
             for rep in range(args.reps):
                 if isinstance(llm, OracleCrew):
                     llm.task = t

@@ -1,0 +1,7 @@
+{
+  "op": "swap_claim",
+  "role": "C1",
+  "topic": "ci.root_cause",
+  "replace": {},
+  "also_replace": {}
+}

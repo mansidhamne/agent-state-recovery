@@ -1,0 +1,50 @@
+{
+  "repo": "verdant",
+  "tool": "sastr 4.2",
+  "findings": [
+    {
+      "rule": "PY-WEAKHASH-010",
+      "severity": "low",
+      "file": "src/verdant/i18n/util.py",
+      "line": 54,
+      "status": "open"
+    },
+    {
+      "rule": "PY-BROADEXC-301",
+      "severity": "low",
+      "file": "src/verdant/render/core.py",
+      "line": 161,
+      "status": "open"
+    },
+    {
+      "rule": "PY-DESER-004",
+      "severity": "high",
+      "file": "tests/parse/fixtures.py",
+      "line": 12,
+      "status": "suppressed",
+      "note": "test fixture only; suppressed by security team 2026-10-01"
+    }
+  ],
+  "licences": [
+    {
+      "package": "yamlette",
+      "licence": "Apache-2.0",
+      "ok": true
+    },
+    {
+      "package": "lz4lite",
+      "licence": "Apache-2.0",
+      "ok": true
+    },
+    {
+      "package": "clickette",
+      "licence": "MIT",
+      "ok": true
+    },
+    {
+      "package": "schemaforge",
+      "licence": "MIT",
+      "ok": true
+    }
+  ]
+}

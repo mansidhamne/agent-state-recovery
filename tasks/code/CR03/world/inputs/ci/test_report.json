@@ -1,0 +1,72 @@
+{
+  "repo": "ledgerkit",
+  "tests": [
+    {
+      "nodeid": "tests/money/test_money.py::test_money_half_even_rounding",
+      "module": "money",
+      "outcome": "failed",
+      "attempts": [
+        "failed",
+        "failed",
+        "failed"
+      ]
+    },
+    {
+      "nodeid": "tests/cli/test_cli.py::test_cli_flush_interval",
+      "module": "cli",
+      "outcome": "passed",
+      "attempts": [
+        "failed",
+        "passed"
+      ]
+    },
+    {
+      "nodeid": "tests/money/test_money.py::test_money_basic",
+      "module": "money",
+      "outcome": "passed",
+      "attempts": [
+        "passed"
+      ]
+    },
+    {
+      "nodeid": "tests/money/test_money.py::test_money_edge",
+      "module": "money",
+      "outcome": "passed",
+      "attempts": [
+        "passed"
+      ]
+    },
+    {
+      "nodeid": "tests/auth/test_auth.py::test_auth_basic",
+      "module": "auth",
+      "outcome": "passed",
+      "attempts": [
+        "passed"
+      ]
+    },
+    {
+      "nodeid": "tests/auth/test_auth.py::test_auth_edge",
+      "module": "auth",
+      "outcome": "passed",
+      "attempts": [
+        "passed"
+      ]
+    },
+    {
+      "nodeid": "tests/io/test_io.py::test_io_basic",
+      "module": "io",
+      "outcome": "passed",
+      "attempts": [
+        "passed"
+      ]
+    },
+    {
+      "nodeid": "tests/io/test_io.py::test_io_edge",
+      "module": "io",
+      "outcome": "passed",
+      "attempts": [
+        "passed"
+      ]
+    }
+  ]
+}

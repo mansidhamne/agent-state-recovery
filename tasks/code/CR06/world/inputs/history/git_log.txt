@@ -1,0 +1,64 @@
+commit d1a48c6
+Author: s.moreau
+Date:   2026-11-30
+
+    chore: bump dev tooling
+
+    M pyproject.toml
+
+commit ef0a7a0
+Author: d.kowalski
+Date:   2026-11-29
+
+    tiles: tidy error messages
+
+    M src/tilecache/tiles/errors.py
+
+commit 013c03b
+Author: r.iyer
+Date:   2026-11-28
+
+    store: small fixes
+
+    M src/tilecache/store/__init__.py
+
+commit e009576
+Author: j.lindqvist
+Date:   2026-11-27
+
+    net: small fixes
+
+    M src/tilecache/net/__init__.py
+
+commit e1346fc
+Author: r.iyer
+Date:   2026-11-26
+
+    layout: small fixes
+
+    M src/tilecache/layout/__init__.py
+
+commit 514e609
+Author: m.tanaka
+Date:   2026-11-25
+
+    metrics: small fixes
+
+    M src/tilecache/metrics/__init__.py
+
+commit f1a756a
+Author: l.haddad
+Date:   2026-11-24
+
+    cli: small fixes
+
+    M src/tilecache/cli/__init__.py
+
+commit 22f1dc8
+Author: j.lindqvist
+Date:   2026-11-23
+
+    ci: pin runner image
+
+    M .ci/pipeline.yml
+

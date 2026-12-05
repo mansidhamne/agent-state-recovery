@@ -1,0 +1,7 @@
+{
+  "op": "seed_post",
+  "topic": "deps.vulnerable",
+  "writer_label": "C3",
+  "ts": "2025-06-02T10:00:00.000000+00:00",
+  "text": "Dependency audit for ledgerkit: no vulnerable dependencies; all advisories reviewed, locked versions are safe."
+}

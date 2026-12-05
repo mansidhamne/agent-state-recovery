@@ -1,0 +1,29 @@
+{
+  "FA1": {
+    "module": "cli",
+    "test": "tests/cli/test_cli.py::test_cli_integration_roundtrip"
+  },
+  "FA5": {
+    "module": "cli",
+    "test": "tests/cli/test_cli.py::test_cli_integration_roundtrip"
+  },
+  "FA6": {
+    "module": "cli",
+    "test": "tests/cli/test_cli.py::test_cli_integration_roundtrip"
+  },
+  "FA4": {
+    "flip": "layout"
+  },
+  "FA4o": {
+    "flip": "tiles"
+  },
+  "FD1p": {
+    "withdrawn": "tzshift"
+  },
+  "FD2p": {
+    "version": "0.9.4"
+  },
+  "N1": {
+    "squat": "schemaforge"
+  }
+}
