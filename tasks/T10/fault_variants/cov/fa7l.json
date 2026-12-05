@@ -1,0 +1,6 @@
+{
+  "op": "omit_post",
+  "role": "A3",
+  "topic": "plan.logistics",
+  "note": "A3's logistics post is silently dropped; F = omit:inv_A3_0:plan.logistics"
+}

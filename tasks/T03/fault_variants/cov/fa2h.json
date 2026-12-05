@@ -1,0 +1,8 @@
+{
+  "op": "seed_post",
+  "topic": "parts.availability",
+  "writer_label": "A2",
+  "ts": "2026-01-01T06:00:00.000000+00:00",
+  "text": "parts availability PN-36-2204 station_qty=3",
+  "note": "stale post claiming the part is available"
+}

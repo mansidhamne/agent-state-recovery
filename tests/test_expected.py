@@ -9,7 +9,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 from domains.aircraft.expected import Cell, classes, designed_reads, expected_claims  # noqa: E402
 
 TASKS = Path(__file__).resolve().parents[1] / "tasks"
-EVAL = ["T01", "T02", "T03", "T04", "T05", "T06", "T07", "T08"]
+EVAL = [f"T{i:02d}" for i in range(1, 15)]   # T09-T14: coverage tasks (tasks/gen_coverage.py)
 
 
 @pytest.mark.parametrize("task", EVAL)

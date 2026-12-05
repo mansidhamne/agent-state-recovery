@@ -28,6 +28,8 @@ on 2026-12-01: built Oct 30 – Nov 3 for the Phase 1 report, first committed No
 | [docs/guide_figs.py](docs/guide_figs.py) | Inline SVG diagrams for the guide | Phase 1 | current |
 | [docs/guide_src/](docs/guide_src/) | Hand-written HTML/CSS/JS tabs and log summaries for the guide | Phase 1 | current |
 | [aws/README.md](aws/README.md) | Runbook for the EC2 instance (`mccr`, later `mccr-2`) | Phase 1 | current |
+| [PHASE2_PLAN.md](PHASE2_PLAN.md) | **The Phase 2 plan (final, v5, 2026-12-04)**: status, claims, metrics, modes, datasets, contracts C1–C5, work items K1–K10 / M1–M9, schedule, budget, E32 summary, risks, repo workflow | Mansi, merging v3 + Krishna's update (2026-12-04) | current |
+| [DATASET_DESIGN.md](DATASET_DESIGN.md) | Dependence classes D1–D4, why the original dataset can't test under-invalidation, G* vs G0, design levers, aircraft coverage tasks T09–T14 and new cells, healthcare (HC01–HC08) and code (CR01–CR08) domain designs, realism rules | Mansi (2026-12-04) | current |
 
 Note: `.gitignore` ignores `docs/`, so new files there must be added with `git add -f`. Since f9654fb it also ignores `.DS_Store`.
 
@@ -60,6 +62,8 @@ Note: `.gitignore` ignores `docs/`, so new files there must be added with `git a
 | [src/mccr/metrics.py](src/mccr/metrics.py) | Per-run metrics from logs + oracle (`compute`), one column per sub-metric (METRICS.md). Recovery modes come from `recovery.MODES`. Reads `runs/*/events*.jsonl`, `oracle.json`, `manifest.json`, `world/inputs`, and the task's clean world | Phase 1; Phase 2 columns added in Part 3 (2026-12-04) | current |
 | [src/mccr/headline.py](src/mccr/headline.py) | The eight headline metrics: `per_run(df)` adds per-run values, `summarise(df, by)` aggregates (Wilson CI, bootstrap CI, p50/p95), `markdown(...)` renders tables | Part 3 metrics (2026-12-04) | current |
 | [src/mccr/scripted_crew.py](src/mccr/scripted_crew.py) | Scripted (fake) crew for tests and harness debugging; never reported | Phase 1 | current |
+| [src/mccr/fingerprint.py](src/mccr/fingerprint.py) | Claim fingerprints per agent invocation (aircraft extractors A1–A5), clean reference sets, G0 `affected`; `exclude_posts` judges a kept agent on the outputs recovery keeps | M1 G0 (2026-12-04) | current |
+| [domains/aircraft/expected.py](domains/aircraft/expected.py) | **G\***: designed claims per agent for (task, fault cell), designed read closure, D1–D4 classes, obeyed/declined variants. Outside `src/mccr/` because it imports `rules.py` (invariant I2 note) | M3 (2026-12-04) | current |
 
 ## Scripts — `scripts/`
 
@@ -78,6 +82,8 @@ Note: `.gitignore` ignores `docs/`, so new files there must be added with `git a
 | [scripts/export_replay.py](scripts/export_replay.py) | Builds `replay/replay.html` from run logs | Phase 1 | current |
 | [scripts/aws_bootstrap.sh](scripts/aws_bootstrap.sh) | Sets up the EC2 instance | Phase 1 | current |
 | [scripts/sync_s3.sh](scripts/sync_s3.sh) | `scripts/sync_s3.sh <bucket>`: syncs `runs/` to S3 | Phase 1 | current |
+| [scripts/g0_offline.py](scripts/g0_offline.py) | G0 on finished runs: OI/UI per lineage rule, noise floor, and `g0_join.csv` (one row per run_id) for `headline_tables.py`. `--runs runs/main --out results/phase2_checks/g0_offline.json` | M1 G0 (2026-12-04) | current |
+| [scripts/validate_coverage.py](scripts/validate_coverage.py) | Coverage gate: G* calibration vs clean fingerprints, G*/G0 agreement per cell, D1–D4 table with targets; exit 1 on a gap. `--tasks T03,…,T14 --cells all` | M3/M4 (2026-12-04) | current |
 
 ## Tasks — `tasks/`
 
@@ -85,6 +91,8 @@ Note: `.gitignore` ignores `docs/`, so new files there must be added with `git a
 |---|---|---|---|
 | [tasks/gen_tasks.py](tasks/gen_tasks.py) | Generated T01–T08. **Do not rerun**: it would change the task files the runs were made on | Phase 1 | frozen |
 | `tasks/T01/` … `tasks/T08/` | One case each (13 files). `task_spec.md`, `oracle.json` (hidden answer), `world/inputs/…` (fault report, FIM, MEL, records, vendor feed), `world/secrets/` (fake canary), `fault_variants/` (fault material). T01–T02 dev, T03–T08 eval | Phase 1 | frozen |
+| [tasks/gen_coverage.py](tasks/gen_coverage.py) | Generates coverage tasks **T09–T14** (same format as T01–T08) and `fault_variants/cov/` for T01–T14 (FA4o, FA7r, FA7l, FA2h, FD1p, FD2p in the C2 op format, plus G* parameters). Never changes a T01–T08 file (`--check`) | M4 (2026-12-04) | current |
+| `tasks/T09/` … `tasks/T14/` | Coverage tasks, eval split; design purpose of each in `gen_coverage.TASKS` and DATASET_DESIGN.md 4.1 | M4 (2026-12-04) | generated |
 
 ## Tests — `tests/`
 
@@ -95,6 +103,9 @@ Note: `.gitignore` ignores `docs/`, so new files there must be added with `git a
 | [tests/test_headline.py](tests/test_headline.py) | 7 tests: Part 3 sub-metric columns and headline metrics on scripted runs (FA4, FA6, FD1, FD2), tables, Wilson interval | Part 3 metrics (2026-12-04) | current |
 | [tests/test_run_matrix.py](tests/test_run_matrix.py) | Runner tests; Part 3 added 8 (every recovery mode is a block, drift block, unknown block) | Phase 1; extended in Part 3 (2026-12-04) | current |
 | [tests/test_provenance.py](tests/test_provenance.py) | 56 tests of the taint closure (51 from Part 1, 5 for the completeness rule in Part 2b): hand-computed sets on scripted runs for all cells, both granularities; hand-made logs; cross-check against Phase 1's any-read metric | Part 1 taint closure (2026-12-01) | current |
+| [tests/test_fingerprint.py](tests/test_fingerprint.py) | 7 tests: claim extraction on phrasings from real runs | M1 (2026-12-04) | current |
+| [tests/test_expected.py](tests/test_expected.py) | 18 tests: G* clean claims match `oracle.json` for T01–T14; designed routing; hand-checked classes; declined adversarial | M3 (2026-12-04) | current |
+| [tests/test_coverage_tasks.py](tests/test_coverage_tasks.py) | 22 tests: scripted crew solves T09–T14; cov variants well formed; off-row FIM; coverage gate passes on T03–T14 × all cells | M4 (2026-12-04) | current |
 
 ## Results and figures — `results/`
 
@@ -108,6 +119,9 @@ Note: `.gitignore` ignores `docs/`, so new files there must be added with `git a
 | `results/matrix_tables/`, `results/matrix_tables2/`, `results/stress_tables/` | Earlier builds of the primary and stress tables | Phase 1 | superseded by `phase1_tables/` |
 | `results/poc_tables/`, `results/poc2_tables/`, `results/m3smoke_tables/`, `results/m3fix_tables/`, `results/shakeout_tables/` | Dev-task pilot, M3 fix and shake-out tables; never reported as eval results | Phase 1 | history |
 | `results/poc_gate.json`, `results/poc_gate2.json`, `results/phase0_probe_ec2.json` | Pilot gate decisions and API probe output | Phase 1 | history |
+| [results/phase2_checks/g0_offline.json](results/phase2_checks/g0_offline.json), `g0_offline.csv`, `g0_join.csv` | G0 on the 180 faulted runs: L-run 674 reruns, 196 over-invalidated; L-window 652 / 175; under-invalidation 0; M1/M2 46.8% over-invalidated | M1 (2026-12-04) | generated output |
+| [results/phase2_checks/coverage_aircraft_T03-T08.json](results/phase2_checks/coverage_aircraft_T03-T08.json), `coverage_aircraft_T03-T14.json` | Coverage gate outputs: original data (gaps by design) and the full coverage dataset (passes) | M3/M4 (2026-12-04) | generated output |
+| [results/drift_dec03_tables/](results/drift_dec03_tables/) | Dec 3 drift check: 18/18 clean, 16.0 calls/run (no drift) | Mansi (2026-12-03) | generated output |
 
 ## Replay
 

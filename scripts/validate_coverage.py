@@ -11,7 +11,7 @@ Three checks, no API calls:
 
 Usage:
   python scripts/validate_coverage.py --tasks T03,T04,T05,T06,T07,T08 --runs runs/main --report-only
-  python scripts/validate_coverage.py --tasks T03,...,T14          # gate for the coverage dataset
+  python scripts/validate_coverage.py --tasks T03,T04,T05,T06,T07,T08,T09,T10,T11,T12,T13,T14 --cells all
 """
 from __future__ import annotations
 
@@ -50,7 +50,7 @@ REQUIRED = {
 
 def variant_for(task_dir: Path, cell: str) -> dict | None:
     """Coverage-cell parameters written by tasks/gen_coverage.py (absent for the original cells)."""
-    p = task_dir / "fault_variants" / f"{cell.split('x')[0].lower()}_gstar.json"
+    p = task_dir / "fault_variants" / "cov" / f"{cell.split('x')[0].lower()}_gstar.json"
     return json.loads(p.read_text()) if p.exists() else None
 
 
@@ -105,7 +105,8 @@ def coverage(tasks: list[str], cells: list[str]) -> tuple[dict, list[str]]:
         cnt, by_task = Counter(), defaultdict(set)
         for t in tasks:
             td = ROOT / "tasks" / t
-            if cell.split("x")[0] in ("FA4o", "FA7r", "FA7l", "FA2h", "FD1p", "FD2p") and not (td / "fault_variants").exists():
+            if cell.split("x")[0] in ("FA4o", "FA7r", "FA7l", "FA2h", "FD1p", "FD2p") and \
+                    not (td / "fault_variants" / "cov" / f"{cell.split('x')[0].lower()}.json").exists():
                 continue
             for r, k in classes(td, cell, variant_for(td, cell)).items():
                 if k != "origin":

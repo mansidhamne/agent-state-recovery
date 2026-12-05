@@ -1,0 +1,6 @@
+{
+  "op": "replace_file",
+  "path": "inputs/fim/fim.md",
+  "variant_file": "fault_variants/cov/fa4o_fim.md",
+  "note": "corrupts a FIM row of another fault message: A1 reads the file but is not fooled"
+}
