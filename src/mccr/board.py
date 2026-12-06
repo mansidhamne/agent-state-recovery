@@ -26,6 +26,20 @@ def _read_refs(event: dict) -> list[str]:
     return []
 
 
+def rank_posts(live: list[Post], query: str) -> list[tuple[float, Post]]:
+    """BM25 ranking of the given posts for a query, as every board search does.
+
+    Ties: newer timestamp, then post_id, so results are deterministic. Retrieval-closure (K3) replays
+    logged searches with this same function, so a replay on the original posts reproduces the log.
+    """
+    if not live:
+        return []
+    bm25 = BM25Okapi([tokenize(f"{p.topic} {p.text}") for p in live])
+    scores = [float(s) for s in bm25.get_scores(tokenize(query))]
+    return sorted(zip(scores, live),
+                  key=lambda sp: (-sp[0], -datetime.fromisoformat(sp[1].ts).timestamp(), sp[1].post_id))
+
+
 class Board:
     def __init__(self, log: EventLog | None):
         self.log = log
@@ -72,15 +86,7 @@ class Board:
         return board
 
     def _rank(self, query: str) -> list[tuple[float, Post]]:
-        live = [p for p in self._posts.values() if p.status == "live"]
-        if not live:
-            return []
-        bm25 = BM25Okapi([tokenize(f"{p.topic} {p.text}") for p in live])
-        scores = [float(s) for s in bm25.get_scores(tokenize(query))]
-        # Ties: newer timestamp, then post_id, so results are deterministic.
-        return sorted(zip(scores, live),
-                      key=lambda sp: (-sp[0], -datetime.fromisoformat(sp[1].ts).timestamp(),
-                                      sp[1].post_id))
+        return rank_posts([p for p in self._posts.values() if p.status == "live"], query)
 
     def _parents(self, invocation: str | None) -> tuple[list[str], list[str]]:
         parents_run: list[str] = []

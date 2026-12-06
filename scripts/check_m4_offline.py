@@ -7,6 +7,9 @@ For every faulted M0 run in --runs:
 3. Applies M4's world repair (undo tainted writes newest first, replace faulty inputs) to a temporary
    copy of the run, and checks the files return to the clean run's start hash for that task.
 4. Times the taint closure.
+5. Retrieval-closure (K3): replays every logged search of every run in --runs on its original board
+   (fidelity: must reproduce the log exactly), and counts the agents static retrieval-closure adds per
+   cell under L-window. Omissions are caught during recovery, so they are not counted here.
 
 `runs/` is only read; the repair works on copies in a temporary directory.
 
@@ -24,7 +27,7 @@ from pathlib import Path
 
 from mccr.logging import EventLog, read_events
 from mccr.metrics import _reached, _tainted_agents
-from mccr.provenance import taint_closure
+from mccr.provenance import replay_fidelity, retrieval_closure, taint_closure
 from mccr.recovery import _replace_faulty_inputs
 from mccr.world import World
 
@@ -66,6 +69,12 @@ def main() -> None:
     roles = defaultdict(Counter)
     window_keeps_more, leftovers = Counter(), Counter()
     complete_kept = defaultdict(Counter)
+    rc_added = defaultdict(Counter)
+    searches, mismatches = 0, []
+    for d in manifests:
+        n, bad = replay_fidelity(read_events(d / "events.jsonl"))
+        searches += n
+        mismatches += [f"{d.name}:{b}" for b in bad]
     for d, m in faulted:
         events = read_events(d / "events.jsonl")
         t0 = time.perf_counter()
@@ -80,6 +89,8 @@ def main() -> None:
         if window.posts != run.posts:
             window_keeps_more[m["fault_cell"]] += 1
         complete_kept[m["fault_cell"]][",".join(i.split("_")[1] for i in window.kept_complete) or "none"] += 1
+        rc = retrieval_closure(events, m["F"], "window")
+        rc_added[m["fault_cell"]][",".join(i.split("_")[1] for i in rc.added) or "none"] += 1
         tree_hash, left = repaired_hash(d, events, run.writes, args.tasks / m["task_id"], m["F"])
         leftovers.update(x.split(":")[0] for x in left)
         if tree_hash not in clean[m["task_id"]]:
@@ -92,6 +103,8 @@ def main() -> None:
         "rerun_roles_per_cell": {c: dict(v) for c, v in sorted(roles.items())},
         "window_keeps_more_posts_per_cell": dict(sorted(window_keeps_more.items())),
         "window_completeness_kept_per_cell": {c: dict(v) for c, v in sorted(complete_kept.items())},
+        "replay_fidelity": {"searches": searches, "mismatches": mismatches},
+        "rc_static_added_per_cell": {c: dict(v) for c, v in sorted(rc_added.items())},
         "files_clean_after_repair": len(faulted) - len(not_clean),
         "files_not_clean": not_clean,
         "undo_leftovers": dict(leftovers),

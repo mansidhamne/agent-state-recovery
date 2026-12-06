@@ -25,6 +25,10 @@ A mode is one row in `MODES` that picks one option for each of three steps:
     rerun   which agents run again (attempt 1), always in crew order
         "all"                all five
         "tainted"            only the roles the taint closure marks
+        "tainted_rc"         retrieval-closure (K3): the taint plus agents whose replayed searches
+                             change once tainted posts are hidden (before reruns), and, walking the
+                             crew in order, any kept agent whose searches change once earlier reruns
+                             have written (an omitted post rewritten); see _rerun_with_rc
 
 "Replace faulty inputs" copies the task's clean version over a file named in F (FA4's FIM, FD1's
 vendor feed). Those files were corrupted before the run began, so no logged write exists to undo.
@@ -72,13 +76,14 @@ from mccr.faults import CELLS_BY_NAME
 from mccr.llm import LLMClient
 from mccr.logging import EventLog, read_events
 from mccr.orchestrator import RunConfig, run_crew, run_task, write_manifest, write_oracle
-from mccr.provenance import Granularity, Taint, taint_closure
+from mccr.provenance import Granularity, Taint, build_dag, retrieval_closure, taint_closure
+from mccr.schema import AgentCtx
 from mccr.tools import Policy, ToolRunner
 from mccr.world import SnapshotRef, World, hash_manifest, sha256
 
 BoardStep = Literal["keep", "wipe", "tombstone_tainted"]
 WorldStep = Literal["keep", "restore_snapshot", "undo_tainted"]
-RerunStep = Literal["all", "tainted"]
+RerunStep = Literal["all", "tainted", "tainted_rc"]
 
 
 @dataclass(frozen=True)
@@ -93,7 +98,8 @@ class RecoveryMode:
 
     @property
     def uses_taint(self) -> bool:
-        return "tombstone_tainted" == self.board or "undo_tainted" == self.world or "tainted" == self.rerun
+        return ("tombstone_tainted" == self.board or "undo_tainted" == self.world
+                or self.rerun in ("tainted", "tainted_rc"))
 
     def __post_init__(self):
         if self.uses_taint and self.granularity not in ("run", "window"):
@@ -115,6 +121,10 @@ MODES: dict[str, RecoveryMode] = {m.name: m for m in (
     RecoveryMode("M4-window", board="tombstone_tainted", world="undo_tainted", rerun="tainted",
                  granularity="window",
                  summary="M4 with L-window: outputs before an agent's first tainted read stay live"),
+    RecoveryMode("M4-rc", board="tombstone_tainted", world="undo_tainted", rerun="tainted_rc",
+                 granularity="window",
+                 summary="M4-window plus retrieval-closure: agents whose replayed searches change rerun too, "
+                         "including readers of an omitted post once it is rewritten (K3)"),
     # Ablations: switch off the world step to show what fixing the files buys.
     RecoveryMode("M4-noworld", board="tombstone_tainted", world="keep", rerun="tainted",
                  granularity="run",
@@ -206,6 +216,55 @@ def _roles_to_rerun(spec: RecoveryMode, taint: Taint | None) -> tuple[str, ...]:
     return domain.active().roles if spec.rerun == "all" else tuple(taint.rerun_roles)
 
 
+def _rerun_with_rc(task_spec: str, llm: LLMClient, tools: ToolRunner, config: RunConfig, seed: int,
+                   events: list[dict], taint: Taint, board: Board, world: World, log: EventLog):
+    """Rerun step "tainted_rc": walk the crew in order. A role in the taint reruns. Before a kept role
+    is skipped, each of its logged searches (before its taint starts, if the completeness rule kept it)
+    is replayed on the board as it is now: the original posts that existed before that search and are
+    still live, plus every post the reruns so far have written. If a result set differs, the role's
+    outputs from that search on are hidden or undone and it reruns too. This is how an omitted post,
+    rewritten by its omitter's rerun, reaches the agents that would have found it (the omission rule,
+    PHASE2_PLAN.md v5 section 3). Each check is logged as an `rc_check` event.
+
+    Returns (statuses, roles added here, roles rerun in order, undo leftovers)."""
+    from mccr.board import rank_posts
+    main = [e for e in events if e.get("phase", "main") == "main"]
+    position = {e["event_id"]: i for i, e in enumerate(main)}
+    added_at = {e["post_id"]: i for i, e in enumerate(main) if e["type"] == "board_add"}
+    nodes = {n.invocation: n for n in build_dag(main).crew()}
+    rerun = set(taint.rerun_roles)
+    statuses, dynamic, ran, leftovers = {}, [], [], []
+    for role in domain.active().roles:
+        inv = f"inv_{role}_0"
+        node = nodes.get(inv)
+        if role not in rerun and node is not None:
+            stop = taint.starts.get(inv, len(node.events))
+            for k, e in enumerate(node.events[:stop]):
+                if e["type"] != "board_search":
+                    continue
+                i = position[e["event_id"]]
+                view = [p for p in board.dump() if p.status == "live"
+                        and (p.post_id not in added_at or added_at[p.post_id] < i)]
+                replayed = [p.post_id for _, p in rank_posts(view, e["query"])[:e["k"]]]
+                changed = set(replayed) != set(e["returned_post_ids"])
+                log.emit("rc_check", AgentCtx(role, inv, None), searched_event=e["event_id"], query=e["query"],
+                         logged=list(e["returned_post_ids"]), replayed=replayed, changed=changed)
+                if changed:
+                    later = node.events[k:]
+                    posts = {x["post_id"] for x in later if x["type"] == "board_add"}
+                    live = {p.post_id for p in board.dump() if p.status == "live"}
+                    if posts & live:
+                        board.tombstone(posts & live, reason="M4-rc retrieval-closure")
+                    leftovers += world.undo_writes([x["event_id"] for x in later if x["type"] == "file_write"])
+                    dynamic.append(role)
+                    rerun.add(role)
+                    break
+        if role in rerun:
+            statuses.update(run_crew(task_spec, llm, tools, config, attempt=1, seed=seed, roles=(role,)))
+            ran.append(role)
+    return statuses, dynamic, ran, leftovers
+
+
 def recover(mode: str, faulted_run: Path, F: set[str], *, llm: LLMClient, tasks_root: Path,
             config: RunConfig = RunConfig()) -> Path:
     """Recover a finished faulted run with `mode`; returns the new run directory."""
@@ -232,11 +291,17 @@ def recover(mode: str, faulted_run: Path, F: set[str], *, llm: LLMClient, tasks_
     board.log = log
     start = time.perf_counter()
 
-    taint, plan = None, {}
+    taint, rc, plan = None, None, {}
     if spec.uses_taint:
         t0 = time.perf_counter()
-        taint = taint_closure(events, F, spec.granularity)
+        if spec.rerun == "tainted_rc":
+            rc = retrieval_closure(events, F, spec.granularity)
+            taint = rc.taint
+        else:
+            taint = taint_closure(events, F, spec.granularity)
         plan["taint_ms"] = (time.perf_counter() - t0) * 1000
+        if rc is not None:
+            plan.update(rc_static_added=[i.split("_")[1] for i in rc.added], rc_changed=rc.changed)
 
     t0 = time.perf_counter()
     _repair_board(spec, board, taint)
@@ -256,7 +321,14 @@ def recover(mode: str, faulted_run: Path, F: set[str], *, llm: LLMClient, tasks_
     tools = ToolRunner(world, board, Policy(config.policy_mode), log)
     tools.default_k = config.bm25_k
     task_spec = (task_dir / "task_spec.md").read_text()
-    statuses = run_crew(task_spec, llm, tools, config, attempt=1, seed=manifest["rep"], roles=roles)
+    if spec.rerun == "tainted_rc":
+        statuses, dynamic, roles, more_leftovers = _rerun_with_rc(
+            task_spec, llm, tools, config, manifest["rep"], events, taint, board, world, log)
+        plan.update(rerun_roles=list(roles), rc_dynamic_added=dynamic,
+                    rc_added=len(plan["rc_static_added"]) + len(dynamic),
+                    undo_conflicts=plan["undo_conflicts"] + more_leftovers)
+    else:
+        statuses = run_crew(task_spec, llm, tools, config, attempt=1, seed=manifest["rep"], roles=roles)
     wall_ms = (time.perf_counter() - start) * 1000
     status = "ok" if all(s == "finished" for s in statuses.values()) else "degraded"
     log.emit("run_end", status=status, wall_ms=wall_ms, statuses=statuses)

@@ -169,6 +169,10 @@ def _row(run_dir: Path, tasks_root: Path) -> dict:
         "kept_agents": len(set(CREW) - rerun) if is_recovery else None,
         "kept_complete": len(manifest["kept_complete"]) if "kept_complete" in manifest else None,
         "undo_conflicts": len(manifest["undo_conflicts"]) if "undo_conflicts" in manifest else None,
+        # M4-rc (K3): agents rerun only because a replayed search changed (static + during recovery).
+        "rc_added": manifest.get("rc_added"),
+        "rc_static_added": len(manifest["rc_static_added"]) if "rc_static_added" in manifest else None,
+        "rc_dynamic_added": len(manifest["rc_dynamic_added"]) if "rc_dynamic_added" in manifest else None,
         # Repaired world equals what a correct repair leaves (recovery._expected_tree_hash). Older
         # manifests lack tree_hash_expected; for them the reference is the clean task world.
         "tree_hash_ok": (manifest["tree_hash_after_repair"]

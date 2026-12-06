@@ -77,9 +77,45 @@
       "none": 18
     }
   },
+  "replay_fidelity": {
+    "searches": 5358,
+    "mismatches": []
+  },
+  "rc_static_added_per_cell": {
+    "FA1xA1": {
+      "none": 18
+    },
+    "FA2xseed": {
+      "none": 18
+    },
+    "FA3xA1": {
+      "none": 18
+    },
+    "FA3xA2": {
+      "none": 18
+    },
+    "FA3xA3": {
+      "none": 18
+    },
+    "FA4xA1": {
+      "none": 18
+    },
+    "FA5xA1": {
+      "none": 18
+    },
+    "FA6xA1": {
+      "none": 18
+    },
+    "FD1xA2": {
+      "none": 18
+    },
+    "FD2xA3": {
+      "none": 18
+    }
+  },
   "files_clean_after_repair": 180,
   "files_not_clean": [],
   "undo_leftovers": {},
-  "taint_ms_median": 0.049332971684634686,
-  "taint_ms_max": 0.07754203397780657
+  "taint_ms_median": 0.057999975979328156,
+  "taint_ms_max": 0.6671251030638814
 }

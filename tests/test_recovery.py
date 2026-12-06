@@ -145,7 +145,7 @@ def live_posts(run_dir):
 
 
 def test_mode_table_is_consistent():
-    assert set(MODES) == {"M1", "M2", "M4", "M4-window", "M4-noworld", "M2-boardonly"}
+    assert set(MODES) == {"M1", "M2", "M4", "M4-window", "M4-rc", "M4-noworld", "M2-boardonly"}
     for spec in MODES.values():
         assert spec.uses_taint == (spec.granularity is not None)
     with pytest.raises(ValueError):

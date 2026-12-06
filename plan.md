@@ -657,3 +657,87 @@ coverage cells, while the 10 original aircraft cells behave exactly as before.
 - 2026-12-05: before the live launch, checked M4 and M4-window on copies of three real Phase 1 M0 runs (T03 FA1,
   T05 FA6, T08 FD1) with the scripted crew: no errors, the expected rerun roles, `tree_hash_ok` true. E32 is
   committed (Mansi, 20417dd), which meets v5's hard sync point.
+
+### K3 — Retrieval-closure and the omission rule → mode `M4-rc` (planned 2026-12-05)
+
+**Question / goal.** L-run and L-window follow what each agent read. They miss dependence that comes from the board
+being *searched*:
+- **phantom reads:** hiding a post changes another agent's top-k, partly because BM25 statistics span all posts;
+- **omissions (FA7):** nobody read the dropped post, so lineage taints no reader.
+
+PHASE2_PLAN v5 §3/§6 K3 and v3 §4.1: rerun each logged search on the repaired board, and taint every kept agent whose
+results change. E32 predicts M4-rc catches the FA7 omissions that L-run and L-window miss.
+
+**How it was planned** (agreed with Krishna 2026-12-05):
+- `replay_search`: rebuild the board as of a logged search from the log, and rank with the same BM25 and
+  tie-breaking. Results are compared as **sets of post ids** (order ignored). **Replay-fidelity gate:** replaying on
+  the original board must reproduce every logged search exactly (scripted runs, and all 180 real runs). It makes no
+  model call, so agent randomness cannot affect it; a mismatch means a replay bug.
+- **Static retrieval-closure** (before reruns; computable offline): replay kept agents' searches with the tainted posts
+  hidden. A changed result adds the agent from that search on (window rule). Repeat to a fixpoint.
+- **Dynamic retrieval-closure, i.e. the omission rule** (during an M4-rc recovery). Krishna's design choice
+  (2026-12-05): the plan says "replay with omitted posts reinserted", but the omitted text exists only once the
+  omitter reruns. So the crew is walked in order, and before skipping a kept agent its searches are replayed against
+  the board as it is now (original posts before that search minus hidden ones, plus rerun posts so far). If the
+  results change, its later outputs are hidden or undone and it reruns. Each check is logged (`rc_check`, with logged
+  and replayed ids) so analysis can separate "new post appeared" from reordering. Over-invalidation from rerun
+  wording noise is measured by G0, not filtered here (that is M4-precise's job, K6).
+- `M4-rc`: one new row in `recovery.MODES` (L-window + completeness + retrieval-closure, world repair), with a new
+  rerun option `tainted_rc` (a role-by-role loop instead of one `run_crew` call).
+- **Records:** static additions in `m4_plan`; manifest `rc_added`, `rc_static_added`, `rc_dynamic_added`; metrics
+  column `rc_added`; METRICS.md.
+- **Checks:**
+  - replay fidelity 100%;
+  - a hand-made phantom read;
+  - aircraft FA7r (M4 reruns only A2; M4-rc also catches A3 and the change spreads);
+  - retrieval-closure only adds agents (M4-rc's rerun set contains M4-window's) and M4-rc passes wherever M4-window
+    does;
+  - offline static `rc_added` on the 180 runs;
+  - full suite;
+  - `m4_offline.json` reproduced.
+- **Workflow:** built in a separate worktree (`../asr-k3`, branch `k3`), because tonight's live run starts a fresh
+  Python process per block and would pick up half-finished code. Merged into `phase2_krishna` after the run ends.
+
+#### Execution log (K3)
+- 2026-12-05: created the worktree `git worktree add -b k3 ../asr-k3 phase2_krishna` (at cbbf64b). Tests use the main
+  checkout's `.venv` with `PYTHONPATH=src`, so imports resolve to the worktree's code.
+- 2026-12-05: [src/mccr/board.py](src/mccr/board.py): BM25 ranking moved into `rank_posts(posts, query)` (same code
+  and tie-breaking), so a replay ranks exactly as the board did.
+- 2026-12-05: [src/mccr/provenance.py](src/mccr/provenance.py):
+  - `board_before`, `replay_search`, `replay_fidelity`, `retrieval_closure` → `RCResult(taint, added, changed)`;
+  - `taint_closure(..., seeds=)` for agents tainted by a changed search;
+  - `Taint.starts` (where each tainted invocation's taint begins; retrieval-closure replays only the searches
+    before it for agents kept by the completeness rule).
+
+  A first version of the completeness-rule check was convoluted and was replaced by `Taint.starts` before any test.
+- 2026-12-05: [src/mccr/recovery.py](src/mccr/recovery.py): new rerun step `tainted_rc` and mode **`M4-rc`**. The
+  static closure runs before repair. `_rerun_with_rc` walks the crew, replays each kept role's searches on the
+  current board (original posts before that search plus rerun posts so far), logs an `rc_check` event per search,
+  and on a change hides or undoes that role's later outputs and reruns it. Manifest: `rc_static_added`,
+  `rc_dynamic_added`, `rc_added`, `rc_changed`; final `rerun_roles`.
+- 2026-12-05: [src/mccr/metrics.py](src/mccr/metrics.py) columns `rc_added`, `rc_static_added`, `rc_dynamic_added`;
+  [METRICS.md](METRICS.md) row. [scripts/check_m4_offline.py](scripts/check_m4_offline.py) adds replay fidelity and
+  static `rc_added` per cell; `results/phase2_checks/m4_offline.json` regenerated (its old fields are identical).
+- 2026-12-05: new [tests/test_retrieval_closure.py](tests/test_retrieval_closure.py), 36 tests:
+  - replay fidelity on every original and coverage cell;
+  - a hand-made phantom read, found by searching a small vocabulary: with query `duct`, hiding `leak valve` flips
+    the top result from `leak valve duct` to `fan valve`, a BM25 term-weight effect; retrieval-closure adds the
+    reader and hides its later post;
+  - seeds;
+  - M4-rc catches the FA7r omission that M4-window misses;
+  - retrieval-closure only adds reruns, and M4-rc passes wherever M4-window does, on 16 cells;
+  - the mode row.
+
+  `tests/test_recovery.py` mode-set test now includes M4-rc. Full suite → **519 passed, 1 skipped**.
+
+#### Results / progress (K3)
+- **Replay fidelity: 5,358 / 5,358** logged searches across all 768 Phase 1 runs replay to exactly the logged
+  results, so the replay can be trusted.
+- **Static retrieval-closure adds no agent on the 180 aircraft runs** (every cell 18/18 "none"). That fits E32
+  ("rarely on a single case"); on this dataset the dynamic omission check does the work.
+- **Omissions** (scripted crew, coverage tasks T09–T14 × FA7r/FA7l, 12 cases): in the 7 cases where the omission
+  changed the answer, M4-window fails (only the omitter reruns) and **M4-rc passes**, as does M2. In the 5 cases
+  where it didn't matter, M4-rc still reruns the downstream agents: over-invalidation, to be measured with G0.
+- Existing modes unchanged: `m4_offline.json`'s previous fields reproduced exactly.
+- **Not merged yet:** committed on branch `k3` in the worktree. It merges into `phase2_krishna` after tonight's live
+  run, whose blocks start fresh Python processes from the main checkout.

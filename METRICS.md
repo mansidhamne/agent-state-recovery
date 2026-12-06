@@ -78,6 +78,7 @@ M4-noworld) with clean recovery and `bad_files_left`.
 | `bad_files_left` | files under `world/inputs/` that differ from the task's clean version at the end (FA4 FIM, FD1 feed, FD2 MEL) |
 | `tree_hash_ok` | taint modes: after repair, before any rerun, the files equal `tree_hash_expected` (run-start files with faulty inputs clean, plus the writes of agents the taint kept). In aircraft this is the clean task world. Older manifests fall back to the clean task world |
 | `undo_conflicts` | tainted writes that couldn't be undone |
+| `rc_added` | M4-rc: agents rerun only because retrieval-closure found a changed search; `rc_static_added` (before reruns, tainted posts hidden) + `rc_dynamic_added` (during recovery, e.g. an omitted post rewritten) |
 
 ### Propagation (component, from the faulted run)
 
