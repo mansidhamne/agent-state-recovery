@@ -150,4 +150,6 @@ Note: `.gitignore` ignores `docs/`, so new files there must be added with `git a
   `world_store/`). `runs/main` holds the 768 Phase 1 runs, unpacked from Mansi's archive on 2026-12-03 (210 M0, 180
   M1, 180 M2, 198 M3), plus 432 Phase 2 recovery folders added 2026-12-06 (K1/K2 live). `runs/k1_live.log` is that run's console log. Never edit or delete anything here; recoveries write new sibling folders.
 - `runs_main.tgz`: Mansi's archive of `runs/main` (11.5 MB), received 2026-12-03. Gitignored.
+- `runs_phase2_k1.tgz`: Krishna's archive of the 432 Phase 2 recovery folders plus `runs/k1_live.log` (8.5 MB),
+  made 2026-12-06 for Mansi (K1/K2 live run). Unpack from the repo root: `tar -xzf runs_phase2_k1.tgz`. Gitignored.
 - `../mansi-project/`: Mansi's near-identical older copy of this repo.

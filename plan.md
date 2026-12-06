@@ -795,3 +795,14 @@ Full comparison: [EXPERIMENT_ANALYSIS.md](EXPERIMENT_ANALYSIS.md) E33. Tables:
   - M4-rc live on the coverage cells;
   - whether to try a "time-travel view" during reruns (K6/K7 candidate);
   - joining G0 in `headline_tables.py` (OI/UI columns).
+- 2026-12-06 14:20: **Follow-up to Mansi's `.gitignore` fix (41e5e96).** A bare `docs/` rule had kept
+  `tasks/code/*/world/inputs/docs/README.md` out of git, so code N2 seemed to *add* a file in this clone. In fact it
+  replaces an existing README. After the pull, `test_a_file_the_fault_added_is_deleted_by_recovery` failed, as
+  Mansi predicted. Fix: the test now builds its own variant, N2's injected text written to a new path in a new
+  folder (`inputs/extra/NOTES.md`), via a monkeypatched `Injector._load_op`. So it still covers mkdir-on-inject and
+  delete-on-recovery. Comments in `faults.py` and `recovery.py` no longer name N2 as a file-adding fault. Suite
+  **519 passed, 1 skipped**. (Correction to the K4 log of 2026-12-05: N2 does not add a file; no shipped fault
+  does.)
+- 2026-12-06 14:19: `runs_phase2_k1.tgz` (8.5 MB, gitignored) made for Mansi. It holds the 432 recovery folders
+  (`runs/main/*__recovered_{M4,M4-window,M4-noworld,M2-boardonly}`) and `runs/k1_live.log`, and unpacks from the
+  repo root into `runs/main`. It is for trace-level figures (replay viewer, step-by-step examples).

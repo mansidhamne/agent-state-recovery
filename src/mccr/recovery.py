@@ -156,7 +156,7 @@ def _faulty_paths(F: set[str]) -> list[str]:
 
 def _replace_faulty_inputs(world: World, task_dir: Path, F: set[str]) -> None:
     """Put back the task's clean version of each file in F, byte for byte. A file the fault added
-    (it has no clean version, e.g. code N2's injected README) is deleted."""
+    (it has no clean version: no shipped fault does this yet; see the test) is deleted."""
     for rel in _faulty_paths(F):
         clean = task_dir / "world" / rel
         if clean.exists():

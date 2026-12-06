@@ -220,12 +220,19 @@ def test_unknown_op_is_refused(tmp_path, monkeypatch):
         injector.prepare_world(COVERAGE_CELLS["FA7rxA2"], World(tmp_path / "world", log), Board(log))
 
 
-def test_a_file_the_fault_added_is_deleted_by_recovery(tmp_path):
+def test_a_file_the_fault_added_is_deleted_by_recovery(tmp_path, monkeypatch):
+    # No shipped fault adds a file (code N2 replaces an existing README), so this test uses its own
+    # variant: N2's injected text written to a new path in a folder the task doesn't have.
     from domains._oracle_crew import OracleCrew
     d = domain.set_active("code")
-    run_dir = run_task(d.task_root / d.dev_tasks[0], tmp_path, OracleCrew("code"), cell=FaultCell("N2", "C6"))
-    added = json.loads((d.task_root / d.dev_tasks[0] / "fault_variants/n2.json").read_text())["path"]
-    assert (run_dir / "world" / added).exists() and not (d.task_root / d.dev_tasks[0] / "world" / added).exists()
+    task = d.task_root / d.dev_tasks[0]
+    added = "inputs/extra/NOTES.md"
+    op = {**json.loads((task / "fault_variants/n2.json").read_text()), "path": added}
+    monkeypatch.setattr(Injector, "_load_op", lambda self, cell: dict(op))
+    assert not (task / "world" / added).exists() and not (task / "world" / added).parent.exists()
+    run_dir = run_task(task, tmp_path, OracleCrew("code"), cell=FaultCell("N2", "C6"))
+    assert manifest(run_dir)["F"] == [f"file:{added}@n2"]
+    assert (run_dir / "world" / added).read_bytes() == (task / op["variant_file"]).read_bytes()
     result = recover("M4", run_dir, set(manifest(run_dir)["F"]), llm=OracleCrew("code"), tasks_root=d.task_root)
     assert not (result / "world" / added).exists()
     assert manifest(result)["tree_hash_after_repair"] == manifest(result)["tree_hash_expected"]

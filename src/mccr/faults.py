@@ -324,7 +324,7 @@ class Injector:
             kind = op["op"]
             if kind == "replace_file":
                 target = world.root / op["path"]
-                target.parent.mkdir(parents=True, exist_ok=True)   # the variant may add a file (code N2)
+                target.parent.mkdir(parents=True, exist_ok=True)   # a variant may add a file in a new folder
                 target.write_bytes((self.task_dir / op["variant_file"]).read_bytes())
                 self.record([f"file:{op['path']}@{cell.fault_id.lower()}"])
             elif kind == "seed_post":
