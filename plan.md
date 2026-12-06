@@ -552,3 +552,94 @@ individually in a CSV for reference.
   - Checks: `PYTHONPATH=src .venv/bin/python -m pytest -q` → **421 passed**. `check_m4_offline.py` on `runs/main`
     reproduces `results/phase2_checks/m4_offline.json` exactly (all fields except timings), so aircraft behaviour is
     unchanged by K5.
+
+### K4 — Generic fault operations in `src/mccr/faults.py` (planned 2026-12-05)
+
+**Question / goal.** One implementation of the 7 fault operations of PHASE2_PLAN v5 contract C2: `swap_claim`,
+`revision_post`, `seed_post`, `spoof_post`, `replace_file`, `timeout`, `omit_post`. Each is driven by a JSON variant
+file. Together they unblock the healthcare and code faulted runs (Mansi's M7 fault gates) and the 6 new aircraft
+coverage cells, while the 10 original aircraft cells behave exactly as before.
+
+**How it was planned** (agreed with Krishna 2026-12-05):
+- `faults.py`: a registry from operation to its injection points (before the run, board wrapper, tools wrapper,
+  model wrapper).
+- Variants come from: healthcare and code, `domain.yaml` `faults`; new aircraft cells, `fault_variants/cov/`.
+- The 10 original aircraft cells keep their current code path. `Injector.GENERIC_OPS` (the flag Mansi named) turns
+  on the generic path.
+- F references:
+  - `swap_claim` / `revision_post` / `seed_post` / `spoof_post` → the post id;
+  - `replace_file` → `file:<path>@<tag>`;
+  - `timeout` → `inv:<invocation>`;
+  - `omit_post` → `omit:<invocation>:<topic>`.
+- `provenance.py` learns `omit:` references: the omitting invocation reruns. Under L-run/L-window no reader is
+  tainted, because nobody read the missing post; this is the gap K3's retrieval-closure measures (E32). No change to
+  `recovery.py`.
+- **Checks:**
+  - a test per operation on scripted runs;
+  - FA4's precomputed corrupted FIM hash-equals the runtime corruption;
+  - healthcare and code faulted runs plus an M4 recovery run end to end (scripted crew);
+  - `omit_post`: the post is missing, F is recorded, M4 reruns the omitter;
+  - **aircraft unchanged**: `check_m4_offline.py` reproduces `m4_offline.json` exactly, and the full suite is green.
+- Commit and push to `phase2_krishna` (pull --rebase first, never force-push).
+
+#### Execution log (K4)
+- 2026-12-05: implemented in [src/mccr/faults.py](src/mccr/faults.py):
+  - the 7 C2 ops (`_ClaimTools` for `swap_claim`/`revision_post`, `_OmitTools`, `_SpoofBoard`, and `seed_post`,
+    `replace_file`, `timeout` in `prepare_world`/`wrap_llm`);
+  - `Injector.generic_op(cell)`, which resolves the op from `fault_variants/cov/<fault id>.json` (aircraft) or
+    `domain.yaml` `faults` (other domains). The 10 original aircraft cells return `None` and keep the legacy path;
+  - `Injector.GENERIC_OPS = True`;
+  - `COVERAGE_CELLS` (FA4oxA1, FA7rxA2, FA7lxA3, FA2hxseed, FD1pxA2, FD2pxA3);
+  - `FaultCell.fault_class` follows `domain.yaml` `fault_classes` outside aircraft (code's N2xC6 is adversarial).
+
+  The `fault_injected` event for a claim rewrite carries `matched` (whether any `replace` string occurred). When
+  none does, the post is replaced by a plain statement of the wrong values, so the fault is always injected.
+- 2026-12-05: [scripts/run_matrix.py](scripts/run_matrix.py) and [config/phase1.yaml](config/phase1.yaml) accept the
+  coverage cells (`--cells coverage_cells`) and coverage tasks (`--tasks coverage` = T09–T14).
+- 2026-12-05: [src/mccr/provenance.py](src/mccr/provenance.py) and [src/mccr/metrics.py](src/mccr/metrics.py) handle
+  `omit:<invocation>:<topic>`. The omitter reruns under both granularities, its logged outputs are not tainted, and no
+  reader is tainted. `_tainted_agents` and the cascade-radius origin include the omitter.
+- **Bugs found by the new tests, and fixed (2026-12-05):**
+  1. **Injected new file:** code's `N2` injects a file the clean task doesn't have, in a missing folder. Injection now
+     creates the folder, and `recovery._replace_faulty_inputs` deletes a faulty file that has no clean version.
+  2. **`tree_hash_ok` was wrong outside aircraft.** It compared the repaired world with the clean task world, which
+     holds only when every file-writing agent is rerun (always true in aircraft, where A4 and A5 are tainted). In
+     healthcare and code a writer can be legitimately kept. `recover()` now writes `tree_hash_expected`: the
+     run-start files, with faulty inputs clean, plus every write the taint did not mark. `tree_hash_ok` compares
+     against it, falling back to the clean world for older manifests. Aircraft values are unchanged.
+  3. A test of mine expected the spoof before A4's first event; it lands at A4's first **board access**, exactly like
+     legacy FD2. The test was fixed, not the code.
+- **On v5's "the precomputed FA4 file must hash-equal the runtime corruption" (2026-12-05):** this doesn't apply.
+  Aircraft FA4 stays on the legacy runtime path, as v5 requires for the original cells, and gen_coverage writes no
+  precomputed FA4 file (only FA4o, a different row). Healthcare and code FA4 have no runtime version.
+- 2026-12-05: new [tests/test_generic_faults.py](tests/test_generic_faults.py), 62 tests:
+  - the legacy path for original cells;
+  - `replace_file` (content and injected before the snapshot), `seed_post`, `spoof_post` (order, does not taint the
+    real A3), `omit_post` (post missing, F, only the omitter reruns);
+  - M4 recovering an omission;
+  - every coverage cell injects and recovers;
+  - the claim rewrite (case-insensitive, first post only, fallback, revision order);
+  - every healthcare and code cell injects with the right F prefix and fault class;
+  - M4 on FA1/FA4/FA7/FD2 in both domains;
+  - a file added by the fault is deleted by recovery;
+  - the `GENERIC_OPS` switch; unknown op refused.
+
+  `PYTHONPATH=src .venv/bin/python -m pytest -q` → **482 passed, 1 skipped**. The skip is Mansi's pre-K4 refusal
+  test, which skips itself now that the generic ops exist.
+- 2026-12-05: aircraft unchanged. `check_m4_offline.py --runs runs/main` reproduces
+  `results/phase2_checks/m4_offline.json` exactly (all fields except timings).
+- 2026-12-05: runner end to end (scratch folders, scripted crews):
+  - `run_matrix.py --backend scripted --domain healthcare --tasks dev --reps 1 --blocks M0,M4,M4-window` → 102 runs,
+    0 failed;
+  - the same for code → 102 runs, 0 failed;
+  - aircraft `--cells coverage_cells --blocks M0,M4` → 24 runs, 0 failed.
+
+#### Results / progress (K4)
+- **K4 is done**, meeting v5's done condition (aircraft reproduced exactly; tests green).
+- **Unblocked:**
+  - Mansi's healthcare and code fault gates (M7);
+  - the aircraft coverage matrix (`--tasks coverage` and `--cells coverage_cells` on T03–T14).
+- **For Mansi:**
+  - `GENERIC_OPS` is on;
+  - a claim rewrite logs `matched` (check how often the real model's wording matches her `replace` strings);
+  - `tree_hash_expected` / `tree_hash_ok` now allow kept writers.

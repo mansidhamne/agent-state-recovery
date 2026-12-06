@@ -14,6 +14,10 @@ Rules (plan.md, Part 1):
   that write on. A post seeded or spoofed by the injector (FA2, FD2) taints no crew invocation.
 - A missing invocation in F (`inv:<id>`, FA3) taints itself and every crew invocation after it, from
   their start. This is conservative and equals the Phase 1 metric.
+- An omitted post in F (`omit:<invocation>:<topic>`, FA7) makes that invocation rerun so the missing post
+  gets written, under both granularities. Its logged outputs are not tainted (it read nothing bad), and
+  no reader is tainted, because nobody read the missing post: lineage cannot see who would have used it.
+  That gap is what retrieval-closure (M4-rc, K3) measures; PHASE2_PLAN.md v5 E32 predicts it.
 - Every tainted crew invocation is rerun under "run". An invocation that read a tainted artifact may
   have left out an output because of it (A3 posts nothing when the diagnosis is missing), so having
   no tainted output does not make it safe to keep.
@@ -141,6 +145,7 @@ def taint_closure(events: list[dict], F: set[str] | list[str],
     start: dict[str, int] = {}
 
     missing = [r.removeprefix("inv:") for r in F if r.startswith("inv:")]
+    omitters = {r.split(":")[1] for r in F if r.startswith("omit:")}
     unlogged: list[str] = []
     for inv in missing:
         position = next((k for k, n in enumerate(crew) if n.invocation == inv), None)
@@ -197,8 +202,8 @@ def taint_closure(events: list[dict], F: set[str] | list[str],
 
     complete = [n.invocation for n in tainted_nodes
                 if granularity == "window" and _complete(n, start[n.invocation])]
-    rerun = sorted({n.invocation for n in tainted_nodes if n.invocation not in complete} | set(unlogged),
-                   key=_crew_key)
+    rerun = sorted({n.invocation for n in tainted_nodes if n.invocation not in complete} | set(unlogged)
+                   | {n.invocation for n in crew if n.invocation in omitters}, key=_crew_key)
     roles: list[str] = []
     for inv in rerun:
         role = _CREW_ID.fullmatch(inv).group(1)
@@ -211,7 +216,8 @@ def taint_closure(events: list[dict], F: set[str] | list[str],
         invocations=[n.invocation for n in tainted_nodes],
         rerun=rerun,
         rerun_roles=roles,
-        kept=[n.invocation for n in crew if n.invocation not in start or n.invocation in complete],
+        kept=[n.invocation for n in crew
+              if (n.invocation not in start or n.invocation in complete) and n.invocation not in omitters],
         kept_complete=complete,
         posts=sorted(bad_posts, key=lambda p: post_order.get(p, len(events))),
         writes=[e["event_id"] for e in tainted_outputs if e["type"] == "file_write"],

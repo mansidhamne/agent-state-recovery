@@ -48,7 +48,9 @@ What a taint-based recovery records
 -----------------------------------
 - An `m4_plan` event in `events_recovery.jsonl`, written before any rerun: the full taint (posts,
   writes, sends, rerun and kept invocations, irreversible list), the undo conflicts, `taint_ms` and
-  `tree_hash_after_repair` (the world's file hash once repaired; outbox excluded).
+  `tree_hash_after_repair` (the world's file hash once repaired; outbox excluded) and
+  `tree_hash_expected` (what a correct repair leaves: run-start files with faulty inputs clean, plus
+  the writes the taint did not mark).
 - Manifest fields: `granularity`, `rerun_roles`, `kept`, `kept_complete` (tainted agents the
   completeness rule kept, "window" only), `irreversible`, `undo_conflicts`,
   `taint_ms`, `tree_hash_after_repair`, plus the fields every recovery writes (`mode`, `status`,
@@ -72,7 +74,7 @@ from mccr.logging import EventLog, read_events
 from mccr.orchestrator import RunConfig, run_crew, run_task, write_manifest, write_oracle
 from mccr.provenance import Granularity, Taint, taint_closure
 from mccr.tools import Policy, ToolRunner
-from mccr.world import SnapshotRef, World
+from mccr.world import SnapshotRef, World, hash_manifest, sha256
 
 BoardStep = Literal["keep", "wipe", "tombstone_tainted"]
 WorldStep = Literal["keep", "restore_snapshot", "undo_tainted"]
@@ -138,12 +140,41 @@ def _run_start_snapshot(events: list[dict], store: Path) -> SnapshotRef:
                        e["manifest"])
 
 
+def _faulty_paths(F: set[str]) -> list[str]:
+    return sorted({ref.removeprefix("file:").split("@")[0] for ref in F if ref.startswith("file:")})
+
+
 def _replace_faulty_inputs(world: World, task_dir: Path, F: set[str]) -> None:
-    for ref in F:
-        if ref.startswith("file:"):
-            rel = ref.removeprefix("file:").split("@")[0]
-            clean = (task_dir / "world" / rel).read_text()
-            world.write(rel, clean, flag="fault_cleanup")
+    """Put back the task's clean version of each file in F, byte for byte. A file the fault added
+    (it has no clean version, e.g. code N2's injected README) is deleted."""
+    for rel in _faulty_paths(F):
+        clean = task_dir / "world" / rel
+        if clean.exists():
+            world.write(rel, clean.read_text(), flag="fault_cleanup")
+        elif (world.root / rel).exists():
+            world._apply(world.normalize(rel), None, ctx=None, flag="fault_cleanup")
+
+
+def _expected_tree_hash(events: list[dict], task_dir: Path, F: set[str], taint: Taint) -> str:
+    """The world a correct repair leaves, before any rerun: the run-start files with each faulty input
+    back to its clean version, plus every logged write the taint did not mark (kept agents' outputs).
+    In aircraft every writer (A4, A5) is tainted, so this equals the clean task world; in other domains
+    a file-writing agent can be kept, and its outputs belong in the repaired world."""
+    files = dict(next(e for e in events if e["type"] == "world_snapshot")["manifest"])
+    for rel in _faulty_paths(F):
+        clean = task_dir / "world" / rel
+        if clean.exists():
+            files[rel] = sha256(clean.read_bytes())
+        else:
+            files.pop(rel, None)
+    bad = set(taint.writes)
+    for e in events:
+        if e["type"] == "file_write" and e.get("phase", "main") == "main" and e["event_id"] not in bad:
+            if e["post_hash"] is None:
+                files.pop(e["path"], None)
+            else:
+                files[e["path"]] = e["post_hash"]
+    return hash_manifest(files)
 
 
 # Pipeline steps. Each takes the mode and implements one of its options.
@@ -217,7 +248,8 @@ def recover(mode: str, faulted_run: Path, F: set[str], *, llm: LLMClient, tasks_
         plan.update(granularity=spec.granularity, rerun_roles=list(roles), kept=taint.kept,
                     kept_complete=taint.kept_complete,
                     irreversible=taint.irreversible, undo_conflicts=leftovers,
-                    tree_hash_after_repair=world.tree_hash())
+                    tree_hash_after_repair=world.tree_hash(),
+                    tree_hash_expected=_expected_tree_hash(events, task_dir, F, taint))
         taint_fields = {k: v for k, v in taint.to_dict().items() if k not in plan}
         log.emit("m4_plan", mode=mode, **taint_fields, **plan)
 

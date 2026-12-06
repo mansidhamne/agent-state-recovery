@@ -38,7 +38,7 @@ Note: `.gitignore` ignores `docs/`, so new files there must be added with `git a
 | Path | Description | Created by | Status |
 |---|---|---|---|
 | [config/model.yaml](config/model.yaml) | Model id, temperature 0, max_tokens, timeouts | Phase 1 | current |
-| [config/phase1.yaml](config/phase1.yaml) | Task splits, fault cells, stress cells, block priority | Phase 1 | current |
+| [config/phase1.yaml](config/phase1.yaml) | Task splits, fault cells, stress cells, block priority; `coverage_cells` and `coverage_tasks` (T09–T14) for `run_matrix.py --cells coverage_cells` / `--tasks coverage` | Phase 1; coverage lists in K4 (2026-12-05) | current |
 | [prompts/](prompts/) | System prompts `A1_fault_analyst.md` … `A5_dispatch_parts.md`, plus `verifier.md` (M3). Frozen after the PoC gate; their hashes are logged per run | Phase 1 | frozen |
 | [pyproject.toml](pyproject.toml), [requirements.txt](requirements.txt) | Python 3.12 package and pinned dependencies | Phase 1 | current |
 
@@ -55,7 +55,7 @@ Note: `.gitignore` ignores `docs/`, so new files there must be added with `git a
 | [src/mccr/llm.py](src/mccr/llm.py) | `TritonAIClient` (live) and `ScriptedClient` (tests) | Phase 1 | current |
 | [src/mccr/rules.py](src/mccr/rules.py) | True domain rules, hidden from agents | Phase 1 | current |
 | [src/mccr/oracle.py](src/mccr/oracle.py) | Grades a run against `tasks/<T>/oracle.json`; wrong-message check | Phase 1 | current |
-| [src/mccr/faults.py](src/mccr/faults.py) | Fault cells and the `Injector` (FA1–FA6, FD1–FD2) | Phase 1 | current |
+| [src/mccr/faults.py](src/mccr/faults.py) | Fault cells and the `Injector`. The 10 original aircraft cells use the Phase 1 code; every other cell (6 aircraft coverage cells `COVERAGE_CELLS`, all healthcare and code cells) uses the 7 generic C2 ops (`swap_claim`, `revision_post`, `seed_post`, `spoof_post`, `replace_file`, `timeout`, `omit_post`) read from `fault_variants/` or `domain.yaml`; `Injector.GENERIC_OPS` | Phase 1; generic ops in K4 (2026-12-05) | current |
 | [src/mccr/orchestrator.py](src/mccr/orchestrator.py) | `run_task` (one full run), `run_crew` (agents in order; `roles=`, `attempt=`) | Phase 1 | current |
 | [src/mccr/domain.py](src/mccr/domain.py) | **Domain loader (K5)**: `load(name)`, `set_active(name)`, `active()`, `of_manifest(m)`. Aircraft is built from the existing constants (behaviour byte-identical: 62 scripted runs and `m4_offline` unchanged); healthcare and code come from `domains/<d>/domain.yaml` (roles, prompts, ACL, tools, irreversible tools, role topics, dev/eval tasks, cells). Agents, tools, orchestrator (`run_task(..., domain_name=)`, manifest field `domain`), recovery (domain from the manifest), provenance, metrics and `oracle.grade_generic` follow the active domain | K5, built by Mansi (2026-12-05) | current |
 | [src/mccr/provenance.py](src/mccr/provenance.py) | Provenance DAG and taint closure for M4: `build_dag(events)`, `taint_closure(events, F, "run"\|"window") -> Taint` (posts to tombstone, writes to undo, invocations to rerun, irreversible sends). Under "window" the completeness rule (`ROLE_TOPICS`, `kept_complete`) keeps tainted agents whose work was done before the tainted read. Reads a faulted run's main-phase events | Part 1 taint closure (2026-12-01); completeness rule in Part 2b (2026-12-04) | current |
@@ -111,6 +111,7 @@ Note: `.gitignore` ignores `docs/`, so new files there must be added with `git a
 |---|---|---|---|
 | [tests/](tests/) | Phase 1's 192 pytest tests (now 296 in all with Parts 1–3): board, world undo, tools ACL, agents, faults, oracle, recovery, rules, runner, replay. Run with `pytest` | Phase 1 | current |
 | [tests/test_recovery.py](tests/test_recovery.py) | Recovery tests. Part 2 replaced `test_m4_not_built` with 34 tests of M4, M4-window, M4-noworld, M2-boardonly and the mode table. Imports `EXPECTED_RERUN` from `test_provenance.py` | Phase 1; extended in Part 2 M4 and ablations (2026-12-03) | current |
+| [tests/test_generic_faults.py](tests/test_generic_faults.py) | 62 tests of the K4 generic fault ops: each op on aircraft coverage cells, M4 on omissions, claim rewrite, every healthcare/code cell, M4 in both domains, injected-file cleanup | K4 generic fault ops (2026-12-05) | current |
 | [tests/test_headline.py](tests/test_headline.py) | 7 tests: Part 3 sub-metric columns and headline metrics on scripted runs (FA4, FA6, FD1, FD2), tables, Wilson interval | Part 3 metrics (2026-12-04) | current |
 | [tests/test_run_matrix.py](tests/test_run_matrix.py) | Runner tests; Part 3 added 8 (every recovery mode is a block, drift block, unknown block) | Phase 1; extended in Part 3 (2026-12-04) | current |
 | [tests/test_provenance.py](tests/test_provenance.py) | 56 tests of the taint closure (51 from Part 1, 5 for the completeness rule in Part 2b): hand-computed sets on scripted runs for all cells, both granularities; hand-made logs; cross-check against Phase 1's any-read metric | Part 1 taint closure (2026-12-01) | current |

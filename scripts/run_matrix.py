@@ -31,7 +31,7 @@ sys.path.insert(0, str(ROOT / "src"))
 sys.path.insert(0, str(ROOT))  # domains/<d>/scripted_crew.py
 
 from mccr import domain  # noqa: E402
-from mccr.faults import CELLS_BY_NAME, FaultCell, Injector  # noqa: E402
+from mccr.faults import CELLS_BY_NAME, COVERAGE_CELLS, FaultCell, Injector  # noqa: E402
 from mccr.llm import ScriptedClient, TritonAIClient  # noqa: E402
 from mccr.orchestrator import RunConfig, run_task  # noqa: E402
 from mccr.recovery import MODES, recover  # noqa: E402
@@ -87,7 +87,7 @@ def _cell(name: str | None):
     if not name:
         return None
     if domain.active().name == "aircraft":
-        return CELLS_BY_NAME[name]
+        return CELLS_BY_NAME.get(name) or COVERAGE_CELLS[name]   # coverage cells use the generic ops (K4)
     # Other domains: fault ops come from the task's fault_variants (C2 format), injected by the
     # generic fault ops (K4). Until those exist the Injector cannot apply them, so refuse clearly.
     if not getattr(Injector, "GENERIC_OPS", False):
@@ -127,7 +127,8 @@ def main() -> int:
     parser = argparse.ArgumentParser()
     parser.add_argument("--backend", choices=["scripted", "tritonai"], required=True)
     parser.add_argument("--domain", default="aircraft", help="aircraft (default), healthcare or code")
-    parser.add_argument("--tasks", choices=["dev", "eval"], default="eval")
+    parser.add_argument("--tasks", choices=["dev", "eval", "coverage"], default="eval",
+                        help="aircraft: coverage = the coverage tasks T09-T14 (config coverage_tasks)")
     parser.add_argument("--blocks", help="comma separated; default is the priority order in the config")
     parser.add_argument("--reps", type=int)
     parser.add_argument("--cells", help="comma separated cell names, or a list name in the config "
@@ -141,7 +142,7 @@ def main() -> int:
     if d.name != "aircraft":   # tasks and cells come from domains/<d>/domain.yaml
         cfg.update(dev_tasks=list(d.dev_tasks), eval_tasks=list(d.eval_tasks), cells=list(d.faults),
                    adversarial_cells=list(d.adversarial))
-    known = CELLS_BY_NAME if d.name == "aircraft" else d.faults
+    known = {**CELLS_BY_NAME, **COVERAGE_CELLS} if d.name == "aircraft" else d.faults
     if args.cells:
         cfg["cells"] = cfg[args.cells] if args.cells in cfg else args.cells.split(",")
         unknown = [c for c in cfg["cells"] if c not in known]

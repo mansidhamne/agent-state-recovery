@@ -67,6 +67,10 @@ def _tainted_agents(main_events: list[dict], F: list[str], reached: set[str]) ->
     for ref in F:
         if ref.startswith("inv:") and _CREW_INV.match(ref) and ref.split("_")[1] in crew:
             agents |= set(crew[crew.index(ref.split("_")[1]):])
+        # An omitted post (omit:<invocation>:<topic>) taints only the agent that dropped it: nobody
+        # read the missing post, so no reader is tainted by lineage (provenance.py, K4).
+        if ref.startswith("omit:") and _CREW_INV.match(ref.split(":")[1]) and ref.split(":")[1].split("_")[1] in crew:
+            agents.add(ref.split(":")[1].split("_")[1])
     return agents & set(crew)
 
 
@@ -102,6 +106,7 @@ def _cascade_radius(main_events: list[dict], F: list[str], reached: set[str]) ->
     origin = {e["agent"] for e in main_events
               if e["type"] == "board_add" and e["post_id"] in F and _CREW_INV.match(e["invocation"] or "")}
     origin |= {ref.split("_")[1] for ref in F if ref.startswith("inv:") and _CREW_INV.match(ref)}
+    origin |= {ref.split(":")[1].split("_")[1] for ref in F if ref.startswith("omit:")}
     return len(_tainted_agents(main_events, F, reached) - origin)
 
 
@@ -164,7 +169,10 @@ def _row(run_dir: Path, tasks_root: Path) -> dict:
         "kept_agents": len(set(CREW) - rerun) if is_recovery else None,
         "kept_complete": len(manifest["kept_complete"]) if "kept_complete" in manifest else None,
         "undo_conflicts": len(manifest["undo_conflicts"]) if "undo_conflicts" in manifest else None,
-        "tree_hash_ok": (manifest["tree_hash_after_repair"] == _clean_world(str(task_dir))[0]
+        # Repaired world equals what a correct repair leaves (recovery._expected_tree_hash). Older
+        # manifests lack tree_hash_expected; for them the reference is the clean task world.
+        "tree_hash_ok": (manifest["tree_hash_after_repair"]
+                         == manifest.get("tree_hash_expected", _clean_world(str(task_dir))[0])
                          if "tree_hash_after_repair" in manifest else None),
         "bad_files_left": bad_files,
         "cascade_radius": _cascade_radius(main_events, F, main_reached),
