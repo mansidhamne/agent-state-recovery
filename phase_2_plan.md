@@ -3,6 +3,8 @@
 > **SUPERSEDED (2026-12-03).** This was Krishna's Phase 2 plan of 2026-12-02. The plan in force is Mansi's joint
 > [PHASE2_PLAN.md](PHASE2_PLAN.md), version 3, adopted 2026-12-03 (see [plan.md](plan.md)). This file is kept
 > unchanged below as a record; do not plan from it.
+>
+> **2026-12-04:** v3 itself is now superseded by [PHASE2_PLAN.md](PHASE2_PLAN.md) final version 5.
 
 *Drafted 2026-12-02. Final report due **Thu 2026-12-10**.*
 

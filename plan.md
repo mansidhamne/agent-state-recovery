@@ -497,3 +497,58 @@ individually in a CSV for reference.
   row now says Part 3 is pushed. The commit includes `results/phase2_checks/phase1_headline/` (652 KB of generated
   CSVs) so the Phase 1 headline baseline can be read without the raw runs. There is no co-author line, per Krishna's
   2026-12-04 instruction.
+
+## 2026-12-04 (evening): final plan v5
+
+- 2026-12-04, about 7 pm: Krishna added Mansi's and Krishna's **final [PHASE2_PLAN.md](PHASE2_PLAN.md), version 5**, and
+  renamed v3 to [PHASE2_PLAN_old.md](PHASE2_PLAN_old.md). v5 is "the plan we follow to the letter". It replaces the
+  2026-12-04 schedule in `PHASE2_UPDATE_FOR_MANSI.md` §5. Main changes from v3 and the update:
+  - **Scope:** three domains (aircraft with new coverage tasks T09–T14; healthcare HC01–HC08; code release
+    CR01–CR08); new fault cells (FA4o, FA7r/l, FA2h, FD1p, FD2p, N1–N3); new modes M4-rc (retrieval-closure +
+    omission rule), M4-precise, M4-ledger, M4-defer, M4-note, parallel rerun; busy boards in all three domains.
+    About 8,900 runs and about $57, on both keys.
+  - **Headline metric 5** becomes over- and under-invalidation vs G0 (Mansi's `g0_join.csv`, contract C1).
+  - **Drift check:** Mansi ran it on Dec 3 (18/18 clean, 16.0 calls per run, no drift), so Krishna's drift block
+    is not needed now. v5 adds a 6-run drift block before each new domain's matrix.
+  - **Contracts:** C2 generic fault ops, C3 domain packs, C4 logs unchanged, C5 file ownership.
+  - **Krishna owns K1–K10:** engine, runner, live runs, fault ops, domain loader, M4-rc/precise/ledger/defer/note,
+    busy-board harness, property tests and F8. Mansi owns M1–M9: G0, E32, datasets, domain content, PoC gates,
+    analysis, related work.
+  - **Repo:** `phase2_krishna` is the shared branch; Mansi works on `mansi-p2` and opens PRs into it; no more
+    force-pushes.
+- 2026-12-04: v5 §12 bookkeeping. Added a "merged into v5" banner to `PHASE2_PLAN_old.md` (v3) and
+  `PHASE2_UPDATE_FOR_MANSI.md`, and a note to `phase_2_plan.md`. Updated `INDEX.md`.
+- Not yet in this repo (waiting on Mansi's M1 PR): `fingerprint.py`, `g0_offline.py`, `g0_join.csv`,
+  `DATASET_DESIGN.md`, `results/drift_dec03_tables/`.
+
+## 2026-12-05
+
+- 2026-12-05: **K1 pre-flight, TritonAI on Krishna's laptop.**
+  - Built the repo `.venv` on Python 3.12.16 with `uv` (installed with Homebrew). Python 3.11 can't install the
+    pinned `numpy==2.5.4`. `PYTHONPATH=src .venv/bin/python -m pytest -q` → 296 passed.
+  - Krishna took his personal key from DataHub (personal environment, not the group one). The base URL is
+    `https://tritonai-api.ucsd.edu/v1`, the same as `llm.py`. The key is stored in `~/.mccr_env` (mode 600, outside
+    the repo, never read by Claude).
+  - Probe: `.venv/bin/python scripts/probe_tritonai.py --model api-glm-5.3-flash` → `api-glm-5.3-flash` is
+    available and answered; temperature 0 gave 1 distinct output; seed supported; tool calling works
+    (`board_search`); latency 0.14 s. Rate limits for this key: 100 requests per window and 7 parallel requests. The
+    same model and settings as Phase 1, so the dev pilot can run.
+- 2026-12-05: **synced with Mansi's 7 commits** on `phase2_krishna` (20417dd … a0498cc): plan v5, E32, G0, M3–M7, and
+  **K5 (domain loader), which Mansi built**. Per her message (Dec 5, 10:16), K5 touched 8 of Krishna's files
+  (agents, tools, orchestrator, recovery, provenance, metrics, oracle, run_matrix; about 238 lines, mostly lookup
+  swaps), so **K5 is crossed off Krishna's list**.
+  - Healthcare and code clean runs already work with `run_matrix.py --domain healthcare|code`. Their faulted runs
+    wait on K4: once the generic fault ops read `fault_variants/<cell>.json` (and handle `omit_post`), set
+    `Injector.GENERIC_OPS = True`.
+  - How the sync was done:
+    1. backed up the local edits to scratch;
+    2. `git stash` the v5 bookkeeping;
+    3. `git pull --rebase origin phase2_krishna` (fast-forward);
+    4. restored `plan.md`, `PHASE2_UPDATE_FOR_MANSI.md` and `phase_2_plan.md` (untouched upstream);
+    5. three-way-applied the `INDEX.md` edits onto hers and dropped the duplicate PHASE2_PLAN.md row;
+    6. kept Mansi's `PHASE2_PLAN.md` as the v5 of record.
+
+    `PHASE2_PLAN_old.md` (v3) added.
+  - Checks: `PYTHONPATH=src .venv/bin/python -m pytest -q` → **421 passed**. `check_m4_offline.py` on `runs/main`
+    reproduces `results/phase2_checks/m4_offline.json` exactly (all fields except timings), so aircraft behaviour is
+    unchanged by K5.

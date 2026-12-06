@@ -1,5 +1,7 @@
 # Phase 2 update from Krishna, to merge into PHASE2_PLAN.md (v3)
 
+> **MERGED INTO v5 (2026-12-04).** The plan in force is [PHASE2_PLAN.md](PHASE2_PLAN.md), final version 5. This file is kept unchanged below as a record; do not plan from it.
+
 *Written Fri 2026-12-04. It builds on your joint plan v3, which I adopted on Dec 3, and does not replace it. Each
 section says which part of v3 it updates. The day-by-day record is in `plan.md` (Parts 2, 2b and 3); file
 definitions are in `INDEX.md` and `METRICS.md`.*
