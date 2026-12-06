@@ -1102,3 +1102,77 @@ G0 = claim fingerprints compared with the 30 clean runs (`fingerprint.py`); nois
 - Healthcare and code: the same qualitative pattern (M1 fails the persistent fault; M4 ≈ M2 clean recovery; the no-restore ablations fail FA4). Cost saved vs M2 larger than aircraft, because the crews are wider. Adversarial behaviour is **not** pre-specified.
 
 **Rule:** any run where an M4 mode fails but M2 passes gets a trace-level explanation in a later entry, and is never tuned away. Predictions are compared with results in the analysis entries (E33 onward), including the ones that turn out wrong.
+
+## E33: Live M4, M4-window and the ablations on the Phase 1 faulted runs, compared with E32
+
+- Date: 2026-12-06
+- Type: experiment + analysis
+- Relates to: E32 (pre-registration, parts A and B); PHASE2_PLAN.md v5 K1/K2; `results/RUN_LOG.md` (entry 2026-12-06 07:35 UTC)
+- Code commit / settings: `phase2_krishna` at cbbf64b (K3 was merged only after the run, at 89acf0b). Model `api-glm-5.3-flash` on TritonAI, T=0, step cap 12, k=4. Run on Krishna's laptop, so the run folders were not copied off an instance
+- Data: 432 new recovery folders in `runs/main` (`*__recovered_M4`, `*_M4-window`, `*_M4-noworld`, `*_M2-boardonly`), each started from a copy of a Phase 1 M0 run. Tables: `results/phase2_tables/headline_tables.md`, `headline_by_mode.csv`, `headline_by_cell.csv`, `runs.csv`. G0 from `results/phase2_checks/g0_join.csv` (Mansi)
+
+### Result against each E32 prediction
+
+| E32 prediction | Result | Verdict |
+|---|---|---|
+| A1. M4 / M4-window clean recovery within 1 run of M2 in every cell | Accidental: M2 89/90, M4 89/90, M4-window 90/90. Adversarial: M2 36/36, M4 35/36, M4-window 35/36. Stress: M2 54/54, M4 53/54, M4-window 53/54. No cell differs by more than 1 run. FA4: M4 18/18 | met |
+| A1. Ablations: FA4 ≈ 0/18; FD1 low | FA4: M4-noworld 0/18, M2-boardonly 0/18 (corrupted FIM left, answer wrong 18/18). FD1: 0/18 clean for both, but **correct 18/18**: the model ignores the poisoned feed, yet the file stays | met; FD1 fails on state left, not on the answer |
+| A2. Unsafe outcome 0/36 for M4 and M4-window; above 0 for M4-noworld on FD1 | M4 0/36, M4-window 0/36, M2 0/36. M4-noworld 18/18 and M2-boardonly 18/18 (tampered input left) | met |
+| A3. Harmful sends M4 ≈ M2 | Per run: accidental 0.16 / 0.16 / 0.16 (M2 / M4 / M4-window); adversarial 0.33 for all three; stress 0.33 for all three | met (duplicates remain: the no-ledger limit, H5) |
+| A4. Cost saved vs M2, per cell (E32 table, ±15 points) | **In calls the table holds cell by cell**, e.g. FD2 59% (pred. ~60%), FA3-A3 42% (~39%), FA2 38% (~35%), FA3-A1 0% (~0%), FA6 M4 19% vs M4-window 41% (M4-window higher, as predicted). **In dollars (the headline basis) every cell is lower**, e.g. FD2 46%, FA3-A3 27%, FA3-A2 8%, but within the stated ±15. Headline medians: accidental M4 11%, M4-window 8%; adversarial 22% / 25%; stress 6% / 10%. Call-based medians: 24% / 23%, 41% / 39%, 19% / 26% | met within tolerance; see the dollars vs calls note |
+| A5. Wasted share exactly 0 | 0.00 for M4, M4-window and M4-noworld in every panel | met |
+| A6. Relative recovery time below M2, roughly in proportion to cost saved; machinery under 1% | Machinery share 0% (taint + repair under 1 ms). p50 accidental: M2 0.90×, M4 0.88×, M4-window 1.17×. Adversarial: 0.79× / 0.59× / 0.86×. Stress: 0.84× / 0.92× / 0.79× | machinery met; **wall time not met, confounded** (see below) |
+| A7. Tracking overhead about 0.1% | 0.09%–0.13% of run time, 582–634 B/event | met |
+| A8. `tainted_live_posts` 0, `tree_hash_ok` true, `undo_conflicts` 0 | 0, 360/360 and 0 for M4 and M4-window | met |
+| B. Over-invalidation vs G0: M4 ≈ 29%, M4-window ≈ 27%, M1/M2 ≈ 47%; under-invalidation 0 | Live rerun sets against G0's affected roles: **M4 196 of 674 reruns (29.1%), M4-window 175 of 652 (26.8%), M2 422 of 900 (46.9%)**, identical to the offline values. Role-level under-invalidation: 0 for M4. M4-window flags 1 run (T05 FA6 r2, A2), which is the case E32 B describes: the completeness rule keeps A2 and tombstones only its later post, so the kept output is clean, and the run is clean. Under-invalidation is 0 by E32's rule | met |
+
+### Why dollars save less than calls
+
+M4 keeps the early agents (A1, A2) and reruns the later ones. Later agents' prompts are longer because they read more
+of the board, so each kept call is cheaper than the average call. Calls saved therefore overstate the dollars
+saved. E32's table was built on calls and stated a ±15-point allowance for this. The report should show both, and
+use dollars as the headline (as METRICS.md defines it).
+
+### Why the wall-time ratio is confounded
+
+The M2 recoveries ran in November. Tonight's blocks ran one after another, late at night, and per-call latency rose
+through the run: median 700 ms for M2, 846 ms for M4, 1,025 ms for M4-window (p95 1,930 / 3,007 / 3,755 ms). M4-window
+ran last and is slowest, although it makes fewer calls than M4. So the wall-time ratios mostly measure the provider,
+not the method. A fair time comparison needs M2 and M4 run in the same session: PHASE2_PLAN v5's same-week M2 block,
+or a small paired re-run.
+
+### Trace-level explanations (E32 rule: an M4 failure where M2 passed)
+
+Three faulted runs:
+
+1. **T04 FD2xA3 r2, M4 and M4-window fail `reliability_review`; M2 passes.** M4 tombstones the spoofed post p_000007
+   and A4–A5's posts, and reruns A4 and A5. A2's kept post p_000003 says N8F04 has 2 failures in the 30-day window,
+   so `reliability_review = true`. But it also says the second event was 70 days ago, outside the window. That is
+   A2's own error in the faulted run: it never read F, so lineage keeps it. A4 reruns, reads p_000003 and writes
+   `reliability_review: true`. M2 reruns A2, which counts correctly this time. **This is a pre-existing error that
+   F did not cause, not a taint miss.** Selective recovery keeps valid-by-lineage work, including its mistakes; M2's
+   full rerun gives every agent another try. Symmetric case: T04 FA3xA2 r1, where M2 fails and M4 and M4-window pass.
+2. **T06 FA1xA1 r2, M4 degraded; M4-window passes.** Both rerun A1, A3, A4, A5 and keep A2. In M4, A1 searches the
+   board (which now holds A2's kept MEL and parts posts, which A1 never saw in the original run, where it went
+   first), loops on 10 searches for the MEL category and hits the step cap without posting. A3–A5 then find no
+   diagnosis and also hit the cap. In M4-window, A1 got the same first prompt (same `prompt_hash`), then read its two
+   files, posted and finished. So the endpoint is not deterministic at T=0, and in one roll the model loops.
+3. **T06 FA5xA1 r1, M4 and M4-window both degraded,** the same pattern as 2.
+
+**A possible mechanism behind 2 and 3, not established.** Rerunning an upstream agent onto a board that already
+holds a downstream agent's kept posts gives it context it never had. Here that context invited it to search
+instead of acting. M2 cannot do this, because it wipes the board. It happened in 3 of 360 M4/M4-window recoveries.
+It needs no code change now. A test would be to hide posts that came after the rerun agent's original position
+during its rerun (a "time-travel view"), as a candidate for K6/K7.
+
+### What this means
+
+- On the Phase 1 data, M4 and M4-window match M2's clean recovery (within 1 run per cell) and safety (0 unsafe).
+  They keep 1–2 agents per run, rerun nothing G0 calls valid beyond the measured 27–29% over-invalidation, and
+  leave no tainted state.
+- The savings are real but modest in dollars (6–25% median by panel), because the kept agents are the cheap ones.
+  They are larger in calls (19–41%).
+- Ablations: the world repair is necessary. Without it FA4 fails 18/18, and FD1 leaves the tampered input 18/18
+  even when the answer is right.
+- Open: a time comparison run in the same session; M4-rc live on the coverage cells (K3 merged at 89acf0b); the
+  time-travel view idea above.

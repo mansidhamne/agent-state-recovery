@@ -741,3 +741,57 @@ results change. E32 predicts M4-rc catches the FA7 omissions that L-run and L-wi
 - Existing modes unchanged: `m4_offline.json`'s previous fields reproduced exactly.
 - **Not merged yet:** committed on branch `k3` in the worktree. It merges into `phase2_krishna` after tonight's live
   run, whose blocks start fresh Python processes from the main checkout.
+
+## 2026-12-06
+
+### K1/K2 live — M4, M4-window and the ablations on the Phase 1 faulted runs (planned 2026-12-05)
+
+- **Question / goal:** run the M4 family live on the 180 Phase 1 faulted runs (primary and stress) and the two
+  ablations on FA4/FD1, then compare with the pre-registered expectations in EXPERIMENT_ANALYSIS E32.
+- **How it was planned:** three `run_matrix.py` blocks on Krishna's laptop with TritonAI, after the dev pilot's GO
+  (RUN_LOG 2026-12-06 07:14 UTC). Skip the drift block (Mansi's Dec 3 check was clean). Recoveries write new sibling
+  folders in `runs/main`. K3 merges only after the run.
+
+#### Execution log (K1/K2 live)
+- 2026-12-05 23:35 → 2026-12-06 01:30 Pacific: 432 recoveries, 0 failed, $2.31. Exact commands, checks and notes
+  are in [results/RUN_LOG.md](results/RUN_LOG.md) (entry 2026-12-06 07:35 UTC).
+- 2026-12-06 01:32: **K3 merged** (fast-forward, `k3` → `phase2_krishna` at 89acf0b), full suite **519 passed,
+  1 skipped**. `check_m4_offline.py` output identical apart from timings; replay fidelity 5,358/5,358. Pushed with
+  no force, worktree `../asr-k3` and branch `k3` removed. (This replaces the K3 note "Not merged yet" above.)
+- 2026-12-06: `analyze.py --runs runs/main --out results/phase2_tables`, then
+  `headline_tables.py --runs-csv results/phase2_tables/runs.csv`. G0 compared by hand: each live rerun set against
+  `results/phase2_checks/g0_join.csv`'s `g0_affected_roles` of its M0 run. `headline_tables.py` does not join G0
+  yet.
+- 2026-12-06: trace-level checks of the three faulted runs where an M4 mode failed and M2 passed (E32 rule); see
+  E33.
+
+#### Results / progress (K1/K2 live)
+Full comparison: [EXPERIMENT_ANALYSIS.md](EXPERIMENT_ANALYSIS.md) E33. Tables:
+[results/phase2_tables/headline_tables.md](results/phase2_tables/headline_tables.md).
+- **Clean recovery:**
+  - M4: 89/90 accidental, 35/36 adversarial, 53/54 stress;
+  - M4-window: 90/90, 35/36, 53/54;
+  - M2: 89/90, 36/36, 54/54;
+  - within 1 run of M2 in every cell, as predicted. Unsafe outcome 0/36 for M4 and M4-window.
+- **Cost saved vs M2** (median):
+  - in dollars, 11% / 8% (accidental, M4 / M4-window), 22% / 25% (adversarial), 6% / 10% (stress);
+  - in calls, 24% / 23%, 41% / 39%, 19% / 26%, matching E32's per-cell table. Dollars save less because the kept
+    agents (A1, A2) have the shortest prompts.
+- **G0:**
+  - over-invalidation M4 29.1% (196/674), M4-window 26.8% (175/652), M2 46.9%, the same as the offline values;
+  - under-invalidation 0 (the one role-level flag is the E32 B completeness case, T05 FA6 r2).
+- **Ablations:** FA4 0/18 clean for M4-noworld and M2-boardonly. On FD1 both are correct 18/18 but leave the
+  tampered input (0/18 clean, unsafe 18/18).
+- **Diagnostics:** wasted share 0; `tainted_live_posts` 0; `tree_hash_ok` 360/360; `undo_conflicts` 0; tracking
+  overhead about 0.1%.
+- **Not met: relative recovery time.** It is confounded by provider latency, which rose through the night (median
+  per call: M2 700 ms in Nov; M4 846 ms; M4-window 1,025 ms).
+- **M4 failures where M2 passed (3):**
+  - one is A2's own pre-existing error, which lineage correctly keeps (T04 FD2 r2);
+  - two are the model looping into the step cap when an upstream agent reruns onto a board holding downstream kept
+    posts (T06 FA1 r2 M4; T06 FA5 r1 both modes).
+- **Open for the next check-in:**
+  - a same-session M2-vs-M4 time comparison;
+  - M4-rc live on the coverage cells;
+  - whether to try a "time-travel view" during reruns (K6/K7 candidate);
+  - joining G0 in `headline_tables.py` (OI/UI columns).

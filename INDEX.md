@@ -16,7 +16,7 @@ on 2026-12-01: built Oct 30 – Nov 3 for the Phase 1 report, first committed No
 | [INDEX.md](INDEX.md) | This catalogue | Part 0 setup (2026-12-01) | current |
 | [README.md](README.md) | Project overview and how to run it | Phase 1 | current |
 | [IMPLEMENTATION_CONTEXT_DOC.md](IMPLEMENTATION_CONTEXT_DOC.md) | Design source of truth (§0–19): hypotheses, rules, metrics, log schema, Phase 2 spec (§11), decision log (§17). §4.2 (added by Mansi in f9654fb, 2026-12-02) holds the assignment's Phase 2 assessment requirements and checklists: read it before any Phase 2 work | Phase 1 | current |
-| [EXPERIMENT_ANALYSIS.md](EXPERIMENT_ANALYSIS.md) | Append-only experiment diary, E00–E31 (E31, added by Mansi in f9654fb: Phase 2 assessment requirements recorded in doc §4.2). New entries start at E32 | Phase 1 | current, append only |
+| [EXPERIMENT_ANALYSIS.md](EXPERIMENT_ANALYSIS.md) | Append-only experiment diary, E00–E33 (E31, added by Mansi in f9654fb: Phase 2 assessment requirements recorded in doc §4.2; E32 Phase 2 pre-registration; E33 live M4 results vs E32) | Phase 1 | current, append only |
 | [ANALYST_GUIDE.md](ANALYST_GUIDE.md) | How to read runs, tables and logs; rules for analysis | Phase 1 | current |
 | [PHASE1_REPORT.md](PHASE1_REPORT.md) | Phase 1 report in Markdown ("When Restart Is Not Recovery…") | Mansi, Phase 1 report files (committed 2026-12-02, f9654fb) | current |
 | [phase1_report_fixed.tex](phase1_report_fixed.tex), [phase1_report_fixed.pdf](phase1_report_fixed.pdf) | Phase 1 report, LaTeX source (two-column) and compiled PDF | Mansi, Phase 1 report files (committed 2026-12-02, f9654fb) | current |
@@ -127,7 +127,8 @@ Note: `.gitignore` ignores `docs/`, so new files there must be added with `git a
 | [results/phase1_tables/](results/phase1_tables/) | **Final Phase 1 numbers**: CSVs from `analyze.py`, `recovery_table`/`stress_table` (md, tex) from `report_tables.py`, `trace_checks.json` | Phase 1 (E24–E30) | current |
 | [results/phase2_checks/m4_offline.json](results/phase2_checks/m4_offline.json) | Output of `check_m4_offline.py` on the 180 real faulted runs: 0 mismatches with Phase 1, 180/180 files clean after repair; completeness rule keeps A1 in 18/18 FA6 runs | Part 2 M4 and ablations (2026-12-03); regenerated in Part 2b (2026-12-04) | generated output |
 | [results/phase2_checks/phase1_headline/](results/phase2_checks/phase1_headline/) | Phase 1 real runs (M0–M3) through the Part 3 pipeline: `runs.csv` with every sub-metric, the Phase 1 summary CSVs, and `headline_*.csv` / `headline_tables.md`. Made by `analyze.py --runs runs/main --out …` then `headline_tables.py --modes M0,M1,M2,M3` | Part 3 metrics (2026-12-04) | generated output |
-| [results/RUN_LOG.md](results/RUN_LOG.md) | Timestamped log of live Phase 2 blocks (K1 dev pilot logged 2026-12-05) | Part 3 (2026-12-04) | current |
+| [results/RUN_LOG.md](results/RUN_LOG.md) | Timestamped log of live Phase 2 blocks (K1 dev pilot logged 2026-12-05; K1/K2 live M4 run logged 2026-12-06) | Part 3 (2026-12-04) | current |
+| [results/phase2_tables/](results/phase2_tables/) | **Phase 2 aircraft tables**: Phase 1 runs plus the 432 live M4, M4-window, M4-noworld and M2-boardonly recoveries. `runs.csv` (every sub-metric), Phase 1 summary CSVs, `headline_runs.csv`, `headline_by_mode.csv`, `headline_by_cell.csv`, `headline_tables.md`. Made by `analyze.py --runs runs/main --out results/phase2_tables` then `headline_tables.py --runs-csv results/phase2_tables/runs.csv`. Reads `runs/main` | K1/K2 live M4 run (2026-12-06) | generated output |
 | [results/pilot_p2_tables/](results/pilot_p2_tables/) | K1 dev pilot (T01–T02, live): runs.csv with every sub-metric, Phase 1 summary CSVs, headline_*.csv. Dev tasks, never reported | K1 dev pilot (2026-12-05) | history |
 | [results/phase1_figures/](results/phase1_figures/) | F1–F4, F7 (PDF and PNG) from `figures.py` | Phase 1 (E30) | current |
 | `results/matrix_tables/`, `results/matrix_tables2/`, `results/stress_tables/` | Earlier builds of the primary and stress tables | Phase 1 | superseded by `phase1_tables/` |
@@ -147,6 +148,6 @@ Note: `.gitignore` ignores `docs/`, so new files there must be added with `git a
 
 - `runs/`: one folder per run (`manifest.json`, `events.jsonl`, `events_recovery.jsonl`, `oracle.json`, `world/`,
   `world_store/`). `runs/main` holds the 768 Phase 1 runs, unpacked from Mansi's archive on 2026-12-03 (210 M0, 180
-  M1, 180 M2, 198 M3). Never edit or delete anything here; recoveries write new sibling folders.
+  M1, 180 M2, 198 M3), plus 432 Phase 2 recovery folders added 2026-12-06 (K1/K2 live). `runs/k1_live.log` is that run's console log. Never edit or delete anything here; recoveries write new sibling folders.
 - `runs_main.tgz`: Mansi's archive of `runs/main` (11.5 MB), received 2026-12-03. Gitignored.
 - `../mansi-project/`: Mansi's near-identical older copy of this repo.

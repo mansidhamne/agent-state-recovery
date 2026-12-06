@@ -36,3 +36,25 @@ Template:
 - Verdict: **GO** for the live M4 / M4-window blocks and the K2 ablations.
 - Tables: `results/pilot_p2_tables/` (runs.csv, headline_*.csv, headline_tables.md).
 
+
+## 2026-12-06 07:35 UTC (Dec 5, 23:35 Pacific) K1/K2 live: M4, M4-window, ablations (Krishna's laptop)
+- Command (three blocks, one after another, under `caffeinate`, output in `runs/k1_live.log`):
+  - `.venv/bin/python scripts/run_matrix.py --backend tritonai --tasks eval --runs runs/main --cells cells --blocks M4,M4-window`
+  - `... --cells stress_cells --blocks M4,M4-window`
+  - `... --cells FA4xA1,FD1xA2 --blocks M4-noworld,M2-boardonly`
+- Git commit: cbbf64b on phase2_krishna          Key: Krishna's, no slicing
+- Runs: 432 done, 0 skipped, 0 failed   (expected 432 = 180 M4 + 180 M4-window on the Phase 1 faulted runs, primary
+  and stress, + 36 M4-noworld + 36 M2-boardonly on FA4/FD1). Each recovery is a new sibling folder in `runs/main`;
+  no Phase 1 folder was touched.
+- Ended: 09:30 UTC (01:30 Pacific), 1 h 55 min   Cost: $2.31 (M4 $0.93, M4-window $0.91, M4-noworld $0.22,
+  M2-boardonly $0.25), 5,394 calls
+- Checks:
+  - every block reported `failed jobs: 0`;
+  - 3 recoveries ended `degraded` (step cap): T06 FA1 r2 M4, and T06 FA5 r1 both M4 and M4-window. These are model
+    looping, explained in EXPERIMENT_ANALYSIS E33;
+  - `tainted_live_posts` 0 and `undo_conflicts` 0 in all 432; `tree_hash_ok` 360/360 for M4 and M4-window, and
+    false for all 36 M4-noworld runs, as designed.
+- Notes: the median model latency per call was higher than in November (M2 700 ms; tonight M4 846 ms, M4-window
+  1,025 ms), so wall-time comparisons with M2 are confounded by the provider (E33).
+- Tables: `results/phase2_tables/` (`analyze.py --runs runs/main --out results/phase2_tables`, then
+  `headline_tables.py --runs-csv results/phase2_tables/runs.csv`). Analysis: EXPERIMENT_ANALYSIS E33.
