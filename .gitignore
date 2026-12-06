@@ -6,7 +6,7 @@ runs/
 .env
 *.env
 !tasks/**/secrets/*.env
-docs/
+/docs/
 .DS_Store
 
 # Mansi's archive of the raw Phase 1 runs (unpacked into runs/main)
