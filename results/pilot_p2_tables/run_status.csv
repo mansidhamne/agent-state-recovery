@@ -1,0 +1,7 @@
+mode,status,runs
+M0,ok,8
+M2,ok,8
+M2-boardonly,ok,8
+M4,ok,8
+M4-noworld,ok,8
+M4-window,ok,8

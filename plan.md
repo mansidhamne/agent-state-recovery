@@ -643,3 +643,17 @@ coverage cells, while the 10 original aircraft cells behave exactly as before.
   - `GENERIC_OPS` is on;
   - a claim rewrite logs `matched` (check how often the real model's wording matches her `replace` strings);
   - `tree_hash_expected` / `tree_hash_ok` now allow kept writers.
+- 2026-12-05 night (07:14–07:30 UTC Dec 6): **K1 dev pilot run live by Krishna on his laptop**: 48 runs, 0 failed,
+  $0.268. **GO.** Details in [results/RUN_LOG.md](results/RUN_LOG.md); tables in
+  [results/pilot_p2_tables/](results/pilot_p2_tables/) (dev tasks, never reported).
+  - M4 and M4-window clean in 8/8, like M2. M4-window kept A1 on FA6 (both tasks).
+  - Both ablations failed FA4 and passed the board-only cells.
+  - Wasted share 0; the repaired world matched `tree_hash_expected` for M4 and M4-window.
+  - M4 was cheaper than M2 in every pair (1–47%; FD2 about 41–47%).
+  - Two notes from the real model:
+    1. On T01 FA4, M4 reran all five agents: the real A2 had searched the board after A1's corrupted diagnosis.
+    2. On T01 FA4, the completeness rule kept that A2 under M4-window (it had posted all three topics before the
+       tainted read).
+- 2026-12-05: before the live launch, checked M4 and M4-window on copies of three real Phase 1 M0 runs (T03 FA1,
+  T05 FA6, T08 FD1) with the scripted crew: no errors, the expected rerun roles, `tree_hash_ok` true. E32 is
+  committed (Mansi, 20417dd), which meets v5's hard sync point.

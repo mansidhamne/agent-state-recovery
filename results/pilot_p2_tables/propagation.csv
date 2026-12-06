@@ -1,0 +1,5 @@
+fault_set,fault_class,cell,dependent,affected_static,pass
+base,accidental,FA1xA1,0.0,3.0,0.0
+base,adversarial,FD2xA3,0.0,2.0,1.0
+stress,accidental,FA4xA1,0.0,4.5,0.0
+stress,accidental,FA6xA1,0.0,3.0,0.0
