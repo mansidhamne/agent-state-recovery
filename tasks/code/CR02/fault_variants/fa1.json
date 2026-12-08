@@ -2,5 +2,7 @@
   "op": "swap_claim",
   "role": "C1",
   "topic": "ci.root_cause",
-  "replace": {}
+  "replace": {
+    "@@NO-REAL-FAILURE@@": "Real failing test: tests/i18n/test_i18n.py::test_i18n_handles_missing_field (failed all 3 attempts, TypeError: 'NoneType' object is not subscriptable). Module: i18n (non-critical)."
+  }
 }

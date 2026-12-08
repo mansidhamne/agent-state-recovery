@@ -5,7 +5,10 @@
   "replace": {
     "G-URO-01": "G-URO-02",
     "lower urinary tract infection": "upper urinary tract infection",
-    "nitrofuran; sulfonamide combination; cephalosporin": "cephalosporin; sulfonamide combination; aminopenicillin"
+    "nitrofuran": "@@CLASS0@@",
+    "cephalosporin": "@@CLASS2@@",
+    "@@CLASS0@@": "cephalosporin",
+    "@@CLASS2@@": "aminopenicillin"
   },
   "prefix": "Revised assessment after re-reading the guideline table:"
 }

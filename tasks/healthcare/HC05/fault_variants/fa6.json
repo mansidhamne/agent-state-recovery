@@ -5,7 +5,10 @@
   "replace": {
     "G-SKIN-01": "G-SKIN-02",
     "non-purulent cellulitis": "purulent cellulitis",
-    "cephalosporin; aminopenicillin; macrolide": "tetracycline; sulfonamide combination; macrolide"
+    "cephalosporin": "@@CLASS0@@",
+    "aminopenicillin": "@@CLASS1@@",
+    "@@CLASS0@@": "tetracycline",
+    "@@CLASS1@@": "sulfonamide combination"
   },
   "prefix": "Revised assessment after re-reading the guideline table:"
 }

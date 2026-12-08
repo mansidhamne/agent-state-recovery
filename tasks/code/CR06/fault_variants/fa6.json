@@ -2,6 +2,8 @@
   "op": "revision_post",
   "role": "C1",
   "topic": "ci.root_cause",
-  "replace": {},
+  "replace": {
+    "@@NO-REAL-FAILURE@@": "Real failing test: tests/tiles/test_tiles.py::test_tiles_handles_missing_field (failed all 3 attempts, TypeError: 'NoneType' object is not subscriptable). Module: tiles (non-critical)."
+  },
   "prefix": "Revised root cause after re-reading the test report:"
 }

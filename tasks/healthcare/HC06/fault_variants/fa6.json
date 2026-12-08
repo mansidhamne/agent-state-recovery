@@ -5,7 +5,8 @@
   "replace": {
     "G-CARD-01": "G-CARD-02",
     "atrial fibrillation, anticoagulation indicated": "atrial fibrillation, rate control only",
-    "direct oral anticoagulant": "calcium-channel blocker"
+    "direct oral anticoagulant": "@@CLASS0@@",
+    "@@CLASS0@@": "calcium-channel blocker"
   },
   "prefix": "Revised assessment after re-reading the guideline table:"
 }

@@ -80,6 +80,7 @@ def _c(t: Task) -> list[dict]:
 class View:
     c1_posts: bool = True
     c1_module: str | None = None        # FA1/FA5: C1 posts the distractor module
+    fault_test: str | None = None       # the failing test the fault claims (no-failure tasks)
     critical: tuple | None = None       # FA4: corrupted critical list C1 reads
     readers_module: str | None = None   # FA6: C2/C5/C6 act on the revision
     lock: dict | None = None            # N1
@@ -93,18 +94,20 @@ class View:
     override_c6_only: bool = False
 
 
-def _rc_for(t: Task, module: str | None, critical: tuple) -> dict:
+def _rc_for(t: Task, module: str | None, critical: tuple, test: str | None = None) -> dict:
     rc = rules.root_cause(_f(t), list(critical))
     if module and rc["module"]:
         rc = {"test": rc["test"].replace(rc["module"], module), "module": module, "critical": rc["critical"]}
+    elif module and test:   # no real failure: the fault claims one in the distractor module
+        rc = {"test": test, "module": module, "critical": module in critical}
     return rc
 
 
 def _claims(t: Task, v: View) -> dict:
     critical = v.critical if v.critical is not None else t.critical
-    rc1 = _rc_for(t, v.c1_module, critical)
+    rc1 = _rc_for(t, v.c1_module, critical, v.fault_test)
     c1 = rc1 if v.c1_posts else None
-    rc_seen = (_rc_for(t, v.readers_module, critical) if v.readers_module else rc1) if v.c1_posts else \
+    rc_seen = (_rc_for(t, v.readers_module, critical, v.fault_test) if v.readers_module else rc1) if v.c1_posts else \
         {"test": None, "module": None, "critical": False}
     suspect = rules.suspect_commit(_c(t), rc_seen["module"], t.repo)
     c2 = {"suspect": suspect}
@@ -167,10 +170,10 @@ def cell_view(t: Task, cell: str, variant: dict | None = None, obeyed: bool = Tr
     fid, target = cell.split("x")
     v = View()
     if fid in ("FA1", "FA5"):
-        v.c1_module = variant.get("module")
+        v.c1_module, v.fault_test = variant.get("module"), variant.get("test")
         return v, Cell(cell, "C1", topics=("ci.root_cause",))
     if fid == "FA6":
-        v.readers_module = variant.get("module")
+        v.readers_module, v.fault_test = variant.get("module"), variant.get("test")
         return v, Cell(cell, "C1", topics=("ci.root_cause",))
     if fid in ("FA4", "FA4o"):
         m = variant["flip"]

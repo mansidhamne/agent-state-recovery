@@ -250,12 +250,28 @@ clinical guidance.
 """
 
 
+def class_swap(src: list, dst: list) -> dict:
+    """Replace each drug class the assessor names, whatever list format it writes ("a; b", "1) a, 2) b").
+
+    Classes map by position (src[i] -> dst[i]); with no target classes they become "none (no drug
+    indicated)". The swap goes through unique placeholders first, because the fault op applies the
+    replacements one after another and a class can be both a source and a target (URO-01 <-> URO-02).
+    """
+    out, back = {}, {}
+    for i, c in enumerate(src):
+        new = dst[i] if i < len(dst) else (dst[-1] if dst else "none (no drug indicated)")
+        if new != c:
+            out[c] = f"@@CLASS{i}@@"
+            back[f"@@CLASS{i}@@"] = new
+    return {**out, **back}
+
+
 def write_variants(task_dir: Path, row_id: str, plan_: dict, stock: dict, egfr: int, pid: str, rng: random.Random) -> None:
     v = task_dir / "fault_variants"
     v.mkdir(parents=True)
     other = distractor_row(row_id)
     r, o = ROW[row_id], ROW[other]
-    swap = {r[0]: o[0], r[3]: o[3], "; ".join(r[4]) or "none": "; ".join(o[4]) or "none"}
+    swap = {r[0]: o[0], r[3]: o[3], **class_swap(r[4], o[4])}
     drug = plan_["drug"]
     first = rules.candidates(row_id)[0] if rules.candidates(row_id) else None
     off_row = next(x[0] for x in GUIDELINE if x[0] not in (row_id, other) and x[0] not in DEV_ROWS)

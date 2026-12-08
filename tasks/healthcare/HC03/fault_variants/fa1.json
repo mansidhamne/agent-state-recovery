@@ -5,6 +5,7 @@
   "replace": {
     "G-RESP-01": "G-RESP-02",
     "community pneumonia, non-severe": "community pneumonia, severe",
-    "aminopenicillin; macrolide; tetracycline": "cephalosporin; macrolide; tetracycline"
+    "aminopenicillin": "@@CLASS0@@",
+    "@@CLASS0@@": "cephalosporin"
   }
 }

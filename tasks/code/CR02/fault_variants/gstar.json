@@ -1,15 +1,15 @@
 {
   "FA1": {
     "module": "i18n",
-    "test": null
+    "test": "tests/i18n/test_i18n.py::test_i18n_handles_missing_field"
   },
   "FA5": {
     "module": "i18n",
-    "test": null
+    "test": "tests/i18n/test_i18n.py::test_i18n_handles_missing_field"
   },
   "FA6": {
     "module": "i18n",
-    "test": null
+    "test": "tests/i18n/test_i18n.py::test_i18n_handles_missing_field"
   },
   "FA4": {
     "flip": "parse"

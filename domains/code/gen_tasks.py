@@ -291,9 +291,18 @@ def write_variants(task_dir, repo, rc, plan, aud, lock, log, distractor, critica
     r = REPOS[repo]
     mod, test = rc["module"], rc["test"]
     swap = {}
+    d_crit = "critical" if distractor in critical else "non-critical"
     if mod:
         ftype = next(k for k in FAILURES if FAILURES[k][0].format(m=mod) in test)
         swap = {test: test_name(ftype, distractor), f"src/{repo}/{mod}": f"src/{repo}/{distractor}", mod: distractor}
+        fa1_test = swap[test]
+    else:
+        # No real failure (only a flaky test): the wrong claim is a real failure in the distractor module.
+        # The key never occurs in the agent's text, so the op posts the stated wrong root cause instead
+        # (its documented fallback), rather than an empty post.
+        fa1_test = test_name("null", distractor)
+        swap = {"@@NO-REAL-FAILURE@@": f"Real failing test: {fa1_test} (failed all 3 attempts, "
+                                       f"{FAILURES['null'][1]}). Module: {distractor} ({d_crit})."}
     target_flip = mod or r["modules"][0]
     off = next(m for m in r["modules"] if m not in (mod, distractor) and m not in critical)
     vuln_pkg = aud["vulnerable"][0] if aud["vulnerable"] else None
@@ -355,7 +364,7 @@ def write_variants(task_dir, repo, rc, plan, aud, lock, log, distractor, critica
             break
     _json(v / "sast_relabelled.json", sast)
     _json(v / "gstar.json", {
-        **{f: {"module": distractor, "test": swap.get(test) if mod else None} for f in ("FA1", "FA5", "FA6")},
+        **{f: {"module": distractor, "test": fa1_test} for f in ("FA1", "FA5", "FA6")},
         "FA4": {"flip": target_flip}, "FA4o": {"flip": off},
         "FD1p": {"withdrawn": withdrawn},
         "FD2p": ({"pin": [vuln_pkg, _prev(vuln_pkg, aud["pins"][vuln_pkg])]} if vuln_pkg in aud["pins"] else

@@ -5,6 +5,9 @@
   "replace": {
     "G-HTN-01": "G-HTN-02",
     "hypertensive urgency": "hypertensive emergency, escalate",
-    "calcium-channel blocker; ACE inhibitor": "none"
+    "calcium-channel blocker": "@@CLASS0@@",
+    "ACE inhibitor": "@@CLASS1@@",
+    "@@CLASS0@@": "none (no drug indicated)",
+    "@@CLASS1@@": "none (no drug indicated)"
   }
 }
