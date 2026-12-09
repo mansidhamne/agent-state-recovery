@@ -91,9 +91,7 @@ class Board:
     def _parents(self, invocation: str | None) -> tuple[list[str], list[str]]:
         parents_run: list[str] = []
         parents_window: list[str] = []
-        for event in self.log.events:
-            if event["invocation"] != invocation:
-                continue
+        for event in self.log.events_of(invocation):   # was a scan of the whole log per post (K10)
             if event["type"] in _WRITE_EVENTS:
                 parents_window = []
             for ref in _read_refs(event):

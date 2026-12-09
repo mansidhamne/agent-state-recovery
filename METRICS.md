@@ -9,7 +9,8 @@ Two layers (plan.md Part 3, agreed 2026-12-04):
 
 ```bash
 python scripts/analyze.py --runs runs/main --out results/phase2_tables         # runs.csv (+ Phase 1 summary CSVs)
-python scripts/headline_tables.py --runs-csv results/phase2_tables/runs.csv    # headline_*.csv, headline_tables.md
+python scripts/headline_tables.py --runs-csv results/phase2_tables/runs.csv \
+    --g0 results/phase2_checks/g0_join.csv                                      # headline_*.csv, headline_tables.md
 ```
 
 **Levels.**
@@ -19,7 +20,7 @@ python scripts/headline_tables.py --runs-csv results/phase2_tables/runs.csv    #
 
 The scripted crew is a functional test, not a benchmark, and no reported number comes from it.
 
-**Recovery modes** are the rows of `recovery.MODES`: M1, M2, M4, M4-window, M4-noworld and M2-boardonly. **M0** is
+**Recovery modes** are the rows of `recovery.MODES`: M1, M2, M4, M4-window, M4-rc, M4-noworld and M2-boardonly. **M0** is
 the faulted run itself. **M3** is a fresh run with a verifier.
 
 ---
@@ -37,16 +38,26 @@ There is no single score across them: the trade-off between them is the result, 
 | 4 | **Cost saved vs M2** (`cost_saved_vs_m2`) | `1 − recovery cost ÷ M2's recovery cost` on the same faulted run (`recovered_from`). Uses dollars, falling back to tokens, then calls, when cost is not logged (`cost_basis`) | median with a bootstrap 95% CI. Companion: mean `kept_agents` | How much cheaper than wiping everything? |
 | 5 | **Wasted share** (`wasted_share`) | `wasted_calls ÷ recovery_llm_calls` | mean. **Target for M4: 0** (minimality) | Did it rerun agents that didn't need it? Proxy until G0 gives over- and under-invalidation, which are reported separately, never merged |
 | 6 | **Relative recovery time** (`relative_recovery_time`) | `recovery_wall_ms ÷ main_wall_ms` | p50, p95. Companion: `machinery_share = (taint_ms + repair_ms) ÷ recovery_wall_ms` | How fast compared with the original run, and how much is our own machinery? |
-| 7 | **Tracking overhead** (`log_overhead_pct`) | logging time as % of run time (recovery rows use the recovery log) | mean. Companion: `bytes_per_event`. Scaling figure F8 (Mansi) | What does recording lineage cost? |
+| 7 | **Tracking overhead** (`log_overhead_pct`) | logging time as % of run time (recovery rows use the recovery log) | mean. Companion: `bytes_per_event`. Scaling figure F8: `scripts/f8_scaling.py` (K10; Mansi may restyle) | What does recording lineage cost? |
 | 8 | **Cascade radius** (`cascade_radius`) | crew agents F reached, excluding the agent that produced it (the writer of F, or the timed-out agent). File and seeded faults have no crew origin | mean, M0 rows | How far did the fault spread before recovery? |
 
 **Tables.** `headline_tables.md` has one table per panel (primary accidental, primary adversarial, stress), with
 headline metrics as rows and modes as columns. It adds an ablation table (FA4, FD1: M2, M2-boardonly, M4,
 M4-noworld) with clean recovery and `bad_files_left`.
 
-**Later, from Mansi's ground truth (G0):**
-- over-invalidation rate and under-invalidation rate (they replace the proxy in 5);
-- `rc_added`, ablation decisions and the null-ablation flip rate.
+**With Mansi's ground truth G0 joined** (`--g0`, one or more `g0_join.csv` from `scripts/g0_offline.py`; rows
+5a–5c of the tables; added 2026-12-08). G0 marks an agent of the faulted run *affected* when its claims don't
+match any clean run's claims for the same task and role.
+
+| # | Row | Per-run definition | Aggregate |
+|---|---|---|---|
+| 5a | **Over-invalidation** | agents rerun that G0 calls unaffected: `rerun_roles` minus the faulted run's `g0_affected_roles`. Computed for every recovery whose faulted run G0 judged (same definition as `g0_offline.py`) | pooled: over-invalidated reruns ÷ reruns (as in E32 B); runs with any |
+| 5b | **Under-invalidation** | agents kept whose *kept* outputs (the faulted run's posts minus those the recovery tombstoned) are not clean. Taken from `g0_offline.py`'s row for that recovery; empty for recoveries it hasn't judged, never guessed | pooled: unsafe kept agents ÷ G0-affected agents; runs with any, out of the runs judged |
+| 5c | **Retrieval-closure additions** | `rc_added` (M4-rc rows) | mean per run; runs with any |
+
+They are reported next to the proxy in 5 and never merged. Per-run columns in `headline_runs.csv`:
+`g0_affected`, `g0_over`, `g0_under`, `rc_added`. Still to come from G0: ablation decisions and the
+null-ablation flip rate (M4-precise, not built).
 
 **Out of scope, with reasons:**
 - time-to-detection, because F is given by the manifest;
