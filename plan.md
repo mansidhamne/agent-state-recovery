@@ -806,3 +806,57 @@ Full comparison: [EXPERIMENT_ANALYSIS.md](EXPERIMENT_ANALYSIS.md) E33. Tables:
 - 2026-12-06 14:19: `runs_phase2_k1.tgz` (8.5 MB, gitignored) made for Mansi. It holds the 432 recovery folders
   (`runs/main/*__recovered_{M4,M4-window,M4-noworld,M2-boardonly}`) and `runs/k1_live.log`, and unpacks from the
   repo root into `runs/main`. It is for trace-level figures (replay viewer, step-by-step examples).
+
+## 2026-12-08
+
+### K9 — The full live matrix of the built modes, on both keys (planned 2026-12-08)
+
+- **Question / goal:** produce the Phase 2 data the report still lacks, all live:
+  - M4-rc on the Phase 1 faulted runs;
+  - the aircraft coverage matrix, where M4-rc should catch the omissions M4-window misses;
+  - the healthcare and code matrices (cross-domain replication).
+
+  M7 (Mansi, db0aad8) gave GO for healthcare and code.
+- **How it was planned (agreed 2026-12-08 evening):**
+  - **Scope:** every built mode; Krishna chose to run the whole matrix rather than the cut-down one. Not run,
+    because they aren't built: K6 (M4-precise), K7 (ledger, defer, note, parallel), K8 (busy board). The report
+    presents them as future work.
+  - **One script for both machines:** [scripts/k9_chain.sh](scripts/k9_chain.sh) `i/4`. Krishna's key runs
+    shares 0/4 and 1/4 (two processes on the laptop); Mansi's key runs 2/4 and 3/4.
+    - The key limit is 100 requests/min and 7 parallel (proxy headers). One process averaged 45 calls/min on
+      Dec 5, so two per key use about 90.
+    - A faulted run and its recoveries fall in the same share, because the M0 and recovery grids have the same
+      order and `[i::n]` slicing. So each machine needs only its own runs.
+  - **Tier 1, in order:**
+
+    | Block | What | Runs | Calls |
+    |---|---|---|---|
+    | A | M4-rc on the 180 Phase 1 faulted runs (`runs/main`) | 180 | ~2k |
+    | B | Aircraft coverage tasks T09–T14 × 16 cells × 3 reps: clean, M0, M2, M4, M4-window, M4-rc (`runs/coverage`) | 1,470 | ~19k |
+    | C | T03–T08 × the 6 coverage cells: M0, M2, M4, M4-window, M4-rc (`runs/coverage`) | 540 | ~7k |
+    | D | Healthcare HC03–HC08 × 17 cells × 3 reps: clean, M0, M2, M4, M4-window, M4-rc (`runs/healthcare`) | 1,560 | ~37k |
+    | E | Code CR03–CR08, the same (`runs/code`) | 1,560 | ~37k |
+
+  - **Tier 2:**
+
+    | Block | What | Runs | Calls |
+    |---|---|---|---|
+    | F | Ablations M4-noworld and M2-boardonly on file cells (aircraft FA4, FD1, FA4o, FD1p; healthcare FA4xH1, FD1xH4; code FA4xC1, FD1xC3) | 360 | ~6k |
+    | G | M1 | 1,008 | ~18k |
+    | H | M3 | 1,080 | ~32k |
+
+  - **Total:** 7,758 runs, ~158k calls (estimated per run: aircraft 16 M0 / 12 recovery; domains 30 / 22, from
+    M7's 25.5 mean). That is about 15.5 h at 170 calls/min: tier 1 about 10 h, tier 2 about 5.5 h. About $65,
+    roughly $32 per key, within $50 each.
+  - **Checks before launch:**
+    - the scripted crew ran every block of the chain: healthcare and code all blocks 246 runs each, aircraft
+      coverage 570 runs, plus block C and the ablations, all 0 failed;
+    - the job counts above come from `run_matrix.jobs_for`.
+  - **Pilot:** no separate pilot. Block A is the first live M4-rc, and its first results are checked before
+    leaving it. Healthcare and code were piloted live in M7 (gate GO, about 22% degraded runs, to watch).
+  - **Stop rule (v5 §8):** a block costing over 2× its estimate is paused and checked.
+  - **Logs:** `runs/k9_s<i>.log` per share; RUN_LOG entry per machine.
+  - **Afterwards:** Mansi's machine sends its `runs/{coverage,healthcare,code}` and the new `runs/main/*recovered_M4-rc`
+    as an archive. The tables are built over the union.
+
+#### Execution log (K9)
