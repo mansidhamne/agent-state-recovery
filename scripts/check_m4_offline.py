@@ -20,18 +20,20 @@ from __future__ import annotations
 import argparse
 import json
 import shutil
+import sys
 import tempfile
 import time
 from collections import Counter, defaultdict
 from pathlib import Path
 
-from mccr.logging import EventLog, read_events
-from mccr.metrics import _reached, _tainted_agents
-from mccr.provenance import replay_fidelity, retrieval_closure, taint_closure
-from mccr.recovery import _replace_faulty_inputs
-from mccr.world import World
-
 ROOT = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(ROOT / "src"))   # runs without PYTHONPATH, like the other scripts
+
+from mccr.logging import EventLog, read_events  # noqa: E402
+from mccr.metrics import _reached, _tainted_agents  # noqa: E402
+from mccr.provenance import replay_fidelity, retrieval_closure, taint_closure  # noqa: E402
+from mccr.recovery import _replace_faulty_inputs  # noqa: E402
+from mccr.world import World  # noqa: E402
 
 
 def start_hash(run_dir: Path) -> str:
