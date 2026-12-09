@@ -124,34 +124,44 @@ def figure(summary: dict, out: Path) -> None:
     import matplotlib.pyplot as plt
     rows, real = summary["sizes"], summary["real_runs"]
     n = [r["n"] for r in rows]
-    fig, ax = plt.subplots(1, 3, figsize=(13, 3.8))
-    # (a) taint closure
-    ax[0].plot(n, [r["taint_run_ms"] for r in rows], "o-", label="taint closure, L-run")
-    ax[0].plot(n, [r["taint_window_ms"] for r in rows], "s-", label="taint closure, L-window")
+    # Drawn at its printed size (7 in, the report's text width), so 8 pt here is 8 pt on paper.
+    plt.rcParams.update({"font.size": 8, "axes.titlesize": 8.5, "legend.fontsize": 6.5,
+                         "xtick.labelsize": 7, "ytick.labelsize": 7})
+    fig, ax = plt.subplots(1, 3, figsize=(7.0, 2.45))
+    st = dict(ms=3.5, lw=1.2)
+    # (a) taint closure and retrieval-closure
+    ax[0].plot(n, [r["taint_run_ms"] for r in rows], "o-", label="taint, L-run", **st)
+    ax[0].plot(n, [r["taint_window_ms"] for r in rows], "s-", label="taint, L-window", **st)
     rc = [r for r in rows if r.get("rc_ms") is not None]
-    ax[0].plot([r["n"] for r in rc], [r["rc_ms"] for r in rc], "^-", label="retrieval-closure (static)")
+    ax[0].plot([r["n"] for r in rc], [r["rc_ms"] for r in rc], "^-", label="retrieval-closure", **st)
     if real:
-        ax[0].scatter(real["taint_n_events"], real["taint_ms"], s=6, c="grey", alpha=0.4,
-                      label=f"real runs (n={real['taint_runs']})")
+        ax[0].scatter(real["taint_n_events"], real["taint_ms"], s=4, c="grey", alpha=0.4, label="real runs")
     ax[0].set(xscale="log", yscale="log", xlabel="events in the log", ylabel="ms", title="(a) Using provenance")
+    ax[0].set_ylim(top=ax[0].get_ylim()[1] * 30)   # headroom so the legend clears the curves
+    ax[0].legend(loc="upper left")
     # (b) _parents per post
     old = [r for r in rows if r.get("old_add_us_per_post") is not None]
-    ax[1].plot(n, [r["add_us_per_post"] for r in rows], "o-", label="board_add, per-invocation index (K10)")
-    ax[1].plot([r["n"] for r in old], [r["old_add_us_per_post"] for r in old], "x--", label="board_add, old full scan")
-    ax[1].set(xscale="log", yscale="log", xlabel="events in the log", ylabel="µs per post", title="(b) Recording lineage per post")
+    ax[1].plot([r["n"] for r in old], [r["old_add_us_per_post"] for r in old], "x--", c="tab:orange",
+               label="old full scan", **st)
+    ax[1].plot(n, [r["add_us_per_post"] for r in rows], "o-", c="tab:blue", label="per-invocation index", **st)
+    ax[1].set(xscale="log", yscale="log", xlabel="events in the log", ylabel="µs per post",
+              title="(b) Recording lineage per post")
+    ax[1].legend(loc="upper left")
     # (c) logging overhead
-    ax[2].plot(n, [r["log_us_per_event"] for r in rows], "o-", label="log write time per event")
+    ax[2].plot(n, [r["log_us_per_event"] for r in rows], "o-", label="write time", **st)
     if real:
-        ax[2].scatter(real["n_events"], real["log_us_per_event"], s=6, c="grey", alpha=0.4,
-                      label=f"real runs (n={real['runs']})")
+        ax[2].scatter(real["n_events"], real["log_us_per_event"], s=4, c="grey", alpha=0.4, label="real runs")
     ax2 = ax[2].twinx()
-    ax2.plot(n, [r["bytes_per_event"] for r in rows], "d:", c="tab:red", label="bytes per event")
+    ax2.plot(n, [r["bytes_per_event"] for r in rows], "d:", c="tab:red", label="bytes (right axis)", **st)
     ax2.set_ylabel("bytes per event", color="tab:red")
+    ax2.tick_params(axis="y", labelsize=7)
     ax[2].set(xscale="log", xlabel="events in the log", ylabel="µs per event", title="(c) Logging cost per event")
+    h1, l1 = ax[2].get_legend_handles_labels()
+    h2, l2 = ax2.get_legend_handles_labels()
+    ax[2].legend(h1 + h2, l1 + l2, loc="center right", bbox_to_anchor=(1.0, 0.33))
     for a in ax:
-        a.legend(fontsize=7, loc="upper left")
         a.grid(alpha=0.3, which="both")
-    fig.tight_layout()
+    fig.tight_layout(pad=0.3, w_pad=0.8)
     out.parent.mkdir(parents=True, exist_ok=True)
     fig.savefig(out.with_suffix(".pdf"))
     fig.savefig(out.with_suffix(".png"), dpi=200)
