@@ -1,0 +1,10 @@
+mode,status,runs
+M0,degraded,32
+M0,ok,138
+M2,degraded,5
+M2,ok,149
+M2-boardonly,ok,10
+M4,ok,154
+M4-noworld,ok,10
+M4-rc,ok,154
+M4-window,ok,154
