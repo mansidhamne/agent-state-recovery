@@ -1,0 +1,198 @@
+"""Figures for the final report, from scripts/m8_analysis.py outputs (results/phase2_m8/).
+
+Plain names only (no fault or mode codes). Comparisons are paired: a faulted run counts only if it has a
+recovery under every compared method, so all methods face exactly the same damage.
+
+Usage: python scripts/report_figures.py --m8 results/phase2_m8 --out report/figures
+"""
+from __future__ import annotations
+
+import argparse
+from pathlib import Path
+
+import matplotlib
+matplotlib.use("Agg")
+import matplotlib.pyplot as plt  # noqa: E402
+import pandas as pd  # noqa: E402
+
+DOMAINS = [("aircraft", "Aircraft"), ("healthcare", "Medication"), ("code", "Software release")]
+METHODS = [("M2", "Full reset"), ("M4", "Selective"), ("M4-window", "Selective +\ncompleteness rule"),
+           ("M4-rc", "Selective +\nreplay check")]
+COLORS = {"M1": "#9e9e9e", "M2": "#4a4a4a", "M4": "#7fb3d5", "M4-window": "#2e86c1", "M4-rc": "#c0392b"}
+OMISSION = {"FA7rxA2", "FA7lxA3", "FA7xH3", "FA7xC3"}
+plt.rcParams.update({"font.family": "serif", "font.serif": ["Times New Roman", "Times", "DejaVu Serif"],
+                     "font.size": 8, "axes.titlesize": 8.5, "axes.labelsize": 8, "legend.fontsize": 7,
+                     "xtick.labelsize": 7, "ytick.labelsize": 7, "axes.spines.top": False,
+                     "axes.spines.right": False, "pdf.fonttype": 42})
+
+
+def paired(df: pd.DataFrame, domain: str, modes=("M2", "M4", "M4-window", "M4-rc")) -> pd.DataFrame:
+    r = df[(df.domain == domain) & df["mode"].isin(modes)]
+    full = r.groupby("source")["mode"].nunique()
+    return r[r.source.isin(full[full == len(modes)].index)]
+
+
+def legend_handles(methods=METHODS):
+    from matplotlib.patches import Patch
+    return [Patch(color=COLORS[c], label=l.replace("\n", " ")) for c, l in methods]
+
+
+def fig_tradeoff(df, out):
+    fig, axes = plt.subplots(1, 3, figsize=(7.0, 2.35), sharey=True)
+    for ax, (d, title) in zip(axes, DOMAINS):
+        p = paired(df, d)
+        n = p.source.nunique()
+        for code, label in METHODS:
+            g = p[p["mode"] == code]
+            x = 100 * g["calls_saved_vs_m2"].median() if code != "M2" else 0.0
+            y = 100 * g["correct"].mean()
+            ax.scatter(x, y, s=55, color=COLORS[code], zorder=3, edgecolor="white", linewidth=0.7)
+        ax.set_title(f"{title} ({n} faulted runs)")
+        ax.set_xlabel("Model calls saved vs. full reset (%)")
+        ax.set_xlim(-5, 50)
+        ax.set_ylim(90, 101)
+        ax.grid(alpha=0.25, linewidth=0.5)
+    axes[0].set_ylabel("Recoveries correct (%)")
+    fig.legend(handles=legend_handles(), ncol=4, frameon=False, loc="upper center", bbox_to_anchor=(0.5, 1.02))
+    fig.tight_layout(rect=(0, 0, 1, 0.9), w_pad=0.8)
+    fig.savefig(out / "fig_tradeoff.pdf")
+    plt.close(fig)
+
+
+def fig_precision(df, out):
+    fig, axes = plt.subplots(1, 2, figsize=(7.0, 2.3))
+    width = 0.2
+    for k, (code, label) in enumerate(METHODS):
+        over, under = [], []
+        for d, _ in DOMAINS:
+            g = paired(df, d)
+            g = g[g["mode"] == code]
+            over.append(100 * g["n_over"].sum() / max(1, g["n_rerun"].sum()))
+            under.append(100 * (g["n_under"] > 0).mean())
+        xs = [i + (k - 1.5) * width for i in range(3)]
+        axes[0].bar(xs, over, width, color=COLORS[code])
+        axes[1].bar(xs, under, width, color=COLORS[code])
+        for x, v in zip(xs, under):
+            axes[1].text(x, v + 0.06, f"{v:.1f}", ha="center", va="bottom", fontsize=5.8)
+    for ax, t, yl in ((axes[0], "(a) Wasted reruns: agents rerun that the fault had not changed", "% of agents rerun"),
+                      (axes[1], "(b) Missed damage: a changed agent was kept", "% of recoveries")):
+        ax.set_xticks(range(3))
+        ax.set_xticklabels([t for _, t in DOMAINS])
+        ax.set_title(t, fontsize=7.8)
+        ax.set_ylabel(yl)
+        ax.grid(axis="y", alpha=0.25, linewidth=0.5)
+    axes[0].set_ylim(0, 85)
+    axes[1].set_ylim(0, 4.2)
+    fig.legend(handles=legend_handles(), ncol=4, frameon=False, loc="upper center", bbox_to_anchor=(0.5, 1.02))
+    fig.tight_layout(rect=(0, 0, 1, 0.9), w_pad=1.5)
+    fig.savefig(out / "fig_precision.pdf")
+    plt.close(fig)
+
+
+def fig_omission(df, out):
+    fig, ax = plt.subplots(figsize=(3.35, 2.15))
+    width = 0.2
+    for k, (code, label) in enumerate(METHODS):
+        vals = []
+        for d, _ in DOMAINS:
+            g = paired(df, d)
+            g = g[(g["mode"] == code) & g.cell.isin(OMISSION)]
+            vals.append(100 * g["correct"].mean() if len(g) else float("nan"))
+        xs = [i + (k - 1.5) * width for i in range(3)]
+        ax.bar(xs, vals, width, color=COLORS[code])
+        for x, v in zip(xs, vals):
+            ax.text(x, v + 1.5, f"{v:.0f}", ha="center", va="bottom", fontsize=5.6)
+    ax.set_xticks(range(3))
+    ax.set_xticklabels([t for _, t in DOMAINS])
+    ax.set_ylabel("Recoveries correct (%)")
+    ax.set_ylim(0, 112)
+    ax.set_yticks([0, 25, 50, 75, 100])
+    ax.grid(axis="y", alpha=0.25, linewidth=0.5)
+    fig.legend(handles=legend_handles(), ncol=2, frameon=False, loc="upper center", bbox_to_anchor=(0.5, 1.03),
+               fontsize=6.3)
+    fig.tight_layout(rect=(0, 0, 1, 0.83))
+    fig.savefig(out / "fig_omission.pdf")
+    plt.close(fig)
+
+
+def fig_classes(roles, out):
+    labels = {"D1": "Read the fault and changed", "D2": "Read the fault, did not change", "D3": "Changed without reading it",
+              "D4": "Untouched"}
+    colors = {"D1": "#c0392b", "D2": "#f0b27a", "D3": "#7d3c98", "D4": "#d5d8dc"}
+    fig, ax = plt.subplots(figsize=(3.35, 1.75))
+    left = [0.0] * 3
+    from matplotlib.patches import Patch
+    for c in ("D1", "D2", "D3", "D4"):
+        vals = []
+        for d, _ in DOMAINS:
+            r = roles[roles.domain == d]
+            vals.append(100 * (r.observed == c).mean())
+        ax.barh(range(3), vals, left=left, color=colors[c], height=0.62)
+        for i, v in enumerate(vals):
+            if v >= 5:
+                ax.text(left[i] + v / 2, i, f"{v:.0f}%", ha="center", va="center", fontsize=6)
+        left = [a + b for a, b in zip(left, vals)]
+    ax.set_yticks(range(3))
+    ax.set_yticklabels([t for _, t in DOMAINS])
+    ax.invert_yaxis()
+    ax.set_xlim(0, 100)
+    ax.set_xlabel("% of agents in faulted runs")
+    fig.legend(handles=[Patch(color=colors[c], label=labels[c]) for c in ("D1", "D2", "D3", "D4")], ncol=2,
+               frameon=False, loc="upper center", bbox_to_anchor=(0.5, 1.03), fontsize=5.9)
+    fig.tight_layout(rect=(0, 0, 1, 0.78))
+    fig.savefig(out / "fig_classes.pdf")
+    plt.close(fig)
+
+
+def main() -> int:
+    ap = argparse.ArgumentParser()
+    ap.add_argument("--m8", type=Path, default=Path("results/phase2_m8"))
+    ap.add_argument("--out", type=Path, default=Path("report/figures"))
+    a = ap.parse_args()
+    a.out.mkdir(parents=True, exist_ok=True)
+    df = pd.read_csv(a.m8 / "runs.csv")
+    roles = pd.read_csv(a.m8 / "roles.csv")
+    fig_tradeoff(df, a.out)
+    fig_precision(df, a.out)
+    fig_omission(df, a.out)
+    fig_classes(roles, a.out)
+    # numbers quoted in the text
+    rows = []
+    for d, title in DOMAINS:
+        p = paired(df, d)
+        for code, label in METHODS:
+            g = p[p["mode"] == code]
+            om = g[g.cell.isin(OMISSION)]
+            rows.append({"domain": d, "method": label.replace("\n", " "), "runs": len(g),
+                         "correct_pct": round(100 * g["correct"].mean(), 1),
+                         "wasted_reruns_pct": round(100 * g["n_over"].sum() / max(1, g["n_rerun"].sum()), 1),
+                         "missed_damage_pct": round(100 * (g["n_under"] > 0).mean(), 1),
+                         "kept_own_error_pct": round(100 * (g["n_kept_independent_error"] > 0).mean(), 1),
+                         "calls_saved_median_pct": round(100 * g["calls_saved_vs_m2"].median(), 1) if code != "M2" else 0,
+                         "dollars_saved_median_pct": round(100 * g["cost_saved_vs_m2"].median(), 1) if code != "M2" else 0,
+                         "omission_correct_pct": round(100 * om["correct"].mean(), 1) if len(om) else None,
+                         "unsafe_pct": round(100 * g["unsafe"].mean(), 1)})
+    pd.DataFrame(rows).to_csv(a.out / "numbers.csv", index=False)
+    # LaTeX macros so the report text updates with the data: \AirReplayCorrect, \MedSelMiss, ...
+    dn = {"aircraft": "Air", "healthcare": "Med", "code": "Soft"}
+    mn = {"Full reset": "Reset", "Selective": "Sel", "Selective + completeness rule": "Win", "Selective + replay check": "Replay"}
+    mets = {"correct_pct": "Correct", "wasted_reruns_pct": "Waste", "missed_damage_pct": "Miss",
+            "kept_own_error_pct": "Own", "calls_saved_median_pct": "Calls", "dollars_saved_median_pct": "Dollars",
+            "omission_correct_pct": "Drop", "runs": "Runs"}
+    lines = ["% generated by scripts/report_figures.py from results/phase2_m8; do not edit"]
+    for r in rows:
+        for col, tag in mets.items():
+            v = r[col]
+            txt = "--" if v is None else (f"{int(v)}" if col == "runs" else f"{v:.0f}" if col in ("calls_saved_median_pct", "dollars_saved_median_pct", "omission_correct_pct") or abs(v - round(v)) < 0.05 else f"{v:.1f}")
+            lines.append(f"\\newcommand{{\\{dn[r['domain']]}{mn[r['method']]}{tag}}}{{{txt}}}")
+    for d, _ in DOMAINS:
+        p = df[(df.domain == d) & (df["mode"] == "M0")]
+        lines.append(f"\\newcommand{{\\{dn[d]}Faulted}}{{{p.run_id.nunique()}}}")
+    lines.append(f"\\newcommand{{\\TotalRecoveries}}{{{int((df['mode'] != 'M0').sum()):,}}}")
+    (a.out / "numbers.tex").write_text("\n".join(lines) + "\n")
+    print(pd.DataFrame(rows).to_string(index=False))
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

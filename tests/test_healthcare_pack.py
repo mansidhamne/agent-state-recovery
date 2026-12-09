@@ -155,3 +155,12 @@ def test_live_h5_dose_on_its_own_line_not_the_home_med_dose():
                           "Exclusions:\n- Amlodane: excluded, stock 0."],
             "plan.disposition": ["disposition: START."]})
     assert F.h5(o, V) == {"drug": "Nifedrel", "dose": "30 mg", "frequency": "once daily", "disposition": "START"}
+
+
+def test_live_h3_reference_range_is_not_the_band():
+    # runs/healthcare HC04 (2026-12-09): "(ref >=60)" was read as the band
+    for text in ["Most recent eGFR (2026-12-04T06:40): 25 mL/min/1.73m2 (ref >=60). Band: below 30.",
+                 "Most recent eGFR: 25 mL/min/1.73m2 — band: BELOW 30 (severely reduced).",
+                 "eGFR 25 mL/min/1.73m2 (ref >=60), severely reduced."]:
+        assert F.h3(_o({"labs.renal_function": [text]}), V) == {"egfr": 25, "band": "below 30"}, text
+    assert F.h3(_o({"labs.renal_function": ["eGFR 52 mL/min/1.73m2 (ref >=60). Band: 30-59."]}), V)["band"] == "30-59"

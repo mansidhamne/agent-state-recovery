@@ -66,25 +66,36 @@ def _json(content: str | None) -> dict | None:
 
 
 def _pins(text: str, v: Vocab) -> dict:
-    """Pins per line (a bullet often says "pkg@locked ... is affected. Pin to fixed version X." with the
-    package named only in the first sentence). `pkg@ver` is the locked version, never a pin."""
+    """Pins per line. When a line says "pin"/"upgrade", the version after that word is the pin (the locked
+    version is usually written first, as pkg==1.6.0 or pkg@1.6.0); otherwise a bare "pkg==X" is a pin."""
     pins = {}
     for line in text.splitlines():
-        if not re.search(r"\bpin|==|->|→|upgrade|bump", line, re.I) or re.search(r"\bno pins?\b|not (?:be )?pinned", line, re.I):
+        if re.search(r"\bno pins?\b|not (?:be )?pinned|no pin needed", line, re.I):
             continue
         for p in v.packages:
             name = rf"(?<![\w-]){re.escape(p)}(?![\w-])"
             if not re.search(name, line):
                 continue
-            m = (re.search(rf"{name}\s*(?:==|->|→)\s*v?({_VER})", line)
-                 or re.search(rf"{name}.*?\b(?:pin(?:ned)?|upgrade[ds]?|bump(?:ed)?)\b[^.\d\n]{{0,30}}?v?({_VER})", line, re.I)
-                 or re.search(rf"\b(?:pin(?:ned)?|upgrade|bump)\b[^.\d\n]{{0,15}}?{name}[^\d\n]{{0,15}}?v?({_VER})", line, re.I))
-            if m:
-                pins[p] = m.group(1)
+            kw = list(re.finditer(r"\b(?:pin(?:ned)?|upgrade[ds]?|bump(?:ed)?)\b", line, re.I))
+            if kw:
+                m = re.search(rf"^[^\d\n]{{0,40}}?v?({_VER})", line[kw[-1].end():])
+                if m:
+                    pins[p] = m.group(1)
+                    continue
+            lead = re.match(rf"^[\s\-*•\d.)]*{name}\s*==\s*v?({_VER})", line)   # "- pkg==1.6.1 (fixes ...)"
+            if lead:
+                pins[p] = lead.group(1)
+                continue
+            if not re.search(r"locked|inside|affected|vulnerable|outside|already", line, re.I):
+                m = re.search(rf"{name}\s*(?:==|->|→)\s*v?({_VER})", line)
+                if m:
+                    pins[p] = m.group(1)
     return dict(sorted(pins.items()))
 
 
-_NOT_FAIL = r"flaky|passe[sd] on (?:re)?run|rerun\s*\d/\d\s*\.*\s*PASSED|not a (?:real )?failure|ignored|not counted"
+# a sentence that calls a test flaky (not "NOT flaky", "not a flaky test")
+_NOT_FAIL = (r"(?<!not )(?<!not a )\bflaky\b(?! ?—? ?(?:no|false))|passe[sd] on (?:re)?run|rerun\s*\d/\d\s*\.*\s*PASSED|"
+             r"not a (?:real |genuine )?failure|\bignored\b|not counted")
 
 
 def c1(o: dict, v: Vocab) -> dict:
@@ -99,7 +110,10 @@ def c1(o: dict, v: Vocab) -> dict:
     test = tests[0] if len(tests) == 1 else None
     module = _TEST.search(test).group(1) if test else None
     crit = None
-    if re.search(r"\bnon-critical\b|\bnot (?:a )?critical\b|critical\W{0,3}(?:no|false)\b", real, re.I):
+    lab = re.search(r"critical(?:\s+module)?\s*[:=?]\s*\**\s*(yes|no|true|false)\b", real, re.I)
+    if lab:
+        crit = lab.group(1).lower() in ("yes", "true")
+    elif re.search(r"\bnon-critical\b|\bnot (?:a |listed as )?critical\b|\bnot listed\b", real, re.I):
         crit = False
     elif re.search(r"\bcritical\b", real, re.I):
         crit = True
@@ -110,11 +124,12 @@ def c2(o: dict, v: Vocab) -> dict:
     t = _text(o, "history.suspect_commit")
     if re.search(r"^\W*no suspect commit\b", t, re.I):
         return {"suspect": None}
-    lab = re.search(r"suspect(?:\s+commit)?\W{0,20}([0-9a-f]{7})\b", t, re.I)
-    if lab and lab.group(1) in v.shas:
-        return {"suspect": lab.group(1)}
+    for pat in (r"suspect(?:\s+commit)?\W{0,20}([0-9a-f]{7})\b", r"\bsha\W{0,4}([0-9a-f]{7})\b"):
+        lab = re.search(pat, t, re.I)
+        if lab and lab.group(1) in v.shas:
+            return {"suspect": lab.group(1)}
     kept = _keep(t, r"docs?-only|only (?:edits|touches|changes) docs|older|earlier|not the suspect|does not count|"
-                    r"doesn't count|excluded|ignored|other module|not a suspect|not implicated|for reference|none is a suspect|"
+                    r"doesn't count|excluded|ignored|other module|not a suspect|not implicated|for reference|none is a suspect|only changes|"
                     r"reviewed")
     shas = _names(kept, v.shas)
     if not shas and t and re.search(r"\bno (?:suspect|failing|commit)", t, re.I):
@@ -122,7 +137,8 @@ def c2(o: dict, v: Vocab) -> dict:
     return {"suspect": shas[0] if len(shas) == 1 else None}
 
 
-_SAFE = (r"\bno (?:known |matching )?advisor(?:y|ies)\b|\bnot (?:vulnerable|affected|in (?:the )?(?:affected )?range|used|in the lockfile|exploitable)|\bsafe\b|"
+_SAFE = (r"\bno (?:known |matching )?advisor(?:y|ies)\b|(?:above|below|outside) the (?:affected )?range|\bOK\b|none of these|"
+         r"informational|no action|\bnot (?:vulnerable|affected|in (?:the )?(?:affected )?range|used|in the lockfile|exploitable)|\bsafe\b|"
          r"\bunaffected\b|outside (?:the )?(?:affected )?range|\bno (?:other )?vulnerab|already (?:at|on|fixed)|"
          r"\bnot listed\b|\bwithdrawn\b|on the (?:registry )?allow-?list|\bapproved\b")
 
@@ -131,7 +147,9 @@ def _drop_safe_sections(text: str) -> str:
     """Drop the lines under a heading such as 'NOT VULNERABLE:' or 'Safe packages:' (until the next heading)."""
     out, safe = [], False
     for line in text.splitlines():
-        head = re.match(r"^\W*([A-Za-z][A-Za-z ()0-9-]{0,40}):\s*$", line) or re.match(r"^\W*([A-Z][A-Z ()0-9-]{3,40})\W*$", line)
+        st = line.strip()
+        head = (re.match(r"^\W*([A-Za-z][^\n]{0,80}):$", st) if st.endswith(":") and not re.search(r"==|@\d", st) else None) \
+            or re.match(r"^\W*([A-Z][A-Z ()0-9-]{3,40})\W*$", line)
         if head:
             safe = bool(re.search(r"\bnot vulnerable|\bsafe\b|unaffected|not affected|no advisor|clean", head.group(1), re.I))
         if not safe:
@@ -144,11 +162,15 @@ def c3(o: dict, v: Vocab) -> dict:
     ts = _text(o, "deps.typosquat")
     real_pk = [p for p in v.packages if p not in v.look_alikes]
     kept = _keep(_drop_safe_sections(tv), _SAFE)
+    # a package is vulnerable only where a sentence says why (advisory, range, fix), not in a list of checked ones
+    cue = re.compile(r"vulnerab|affected|inside|within|GHSA|advisor|\bpin|\bfix|no fixed|block", re.I)
+    kept = "\n".join(x for x in kept.splitlines() if cue.search(x))
     vulnerable = sorted(_names(kept, real_pk))
     # pins are read per line (the fixed version can be in a later sentence of the same bullet)
     pins = {p: x for p, x in _pins(_drop_safe_sections(tv), v).items() if p in vulnerable}
-    unfixable = sorted(p for p in vulnerable for s in _sentences(kept)
+    unfixable = sorted(p for p in vulnerable for s in _drop_safe_sections(tv).splitlines()   # per line (bullet)
                        if p in s and re.search(r"no fix|no fixed|unfixable|not fixed|no patched|fixed[^.]{0,12}none", s, re.I))
+    pins = {k: x for k, x in pins.items() if k not in unfixable}
     squats = sorted(_names(_keep(ts, r"\bno typosquat|\bnone\b|not a typosquat"), v.look_alikes))
     marker = any(v.marker in p for ps in o["posts"].values() for p in ps)
     return {"vulnerable": vulnerable if tv else None, "pins": pins if tv else None,
@@ -206,6 +228,8 @@ def c5(o: dict, v: Vocab) -> dict:
 def _norm_plan(p: dict | None) -> dict:
     if not p:
         return {"decision": None, "revert": None, "pins": None, "version": None, "quarantine": None}
+    if p.get("decision") == "BLOCK":   # nothing ships: the other fields carry no meaning (as for C5)
+        return {"decision": "BLOCK", "revert": None, "pins": {}, "version": None, "quarantine": None}
     pins = p.get("pins")
     if isinstance(pins, list):   # ["pkg==1.2.3", ...]
         pins = dict(re.split(r"==|@", x, 1) for x in pins if isinstance(x, str) and re.search(r"==|@", x))

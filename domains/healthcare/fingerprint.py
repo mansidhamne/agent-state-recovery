@@ -84,11 +84,12 @@ def _json(content: str | None) -> dict | None:
 
 def _freq(text: str) -> str | None:
     low = text.lower()
-    found = [f for f in _FREQS if f in low]
-    if len(found) == 1:
-        return found[0]
-    if found:
-        return None
+    lab = re.search(r"frequency\s*[:=]\s*([^\n]+)", low)     # "FREQUENCY: once daily"
+    if lab and lab.group(1).strip():
+        low = lab.group(1)
+    hits = sorted((low.index(f), f) for f in _FREQS if f in low)
+    if hits:   # the first one stated ("500 mg once daily (standard would be ... twice daily)")
+        return hits[0][1]
     ali = {v for k, v in _FREQ_ALIASES.items() if re.search(rf"\b{k}\b", low)}
     return ali.pop() if len(ali) == 1 else None
 
@@ -135,7 +136,11 @@ def h3(o: dict, v: Vocab) -> dict:
     m = (re.search(r"(?<![\d.\-])(\d{1,3})\s*mL/min", t, re.I)
          or re.search(r"eGFR\b(?:\s*\([^)]*\))?\s*(?:[:=]|is|of|was)?\s*(\d{1,3})(?![\d.\-])", t, re.I))
     egfr = int(m.group(1)) if m else None
-    band = next((b for k, b in _BANDS.items() if k in t), None)
+    # the band H3 states ("band: BELOW 30"), never a reference range ("ref >=60"); else from the value
+    lab = re.search(r"band\W{0,4}((?:below|under)\s*30|<\s*30|30\s*(?:-|–|to)\s*59|60\s*(?:or|and)\s*above|>=\s*60|≥\s*60)", t, re.I)
+    band = next((v for k, v in _BANDS.items() if k.replace(" ", "") == re.sub(r"\s", "", lab.group(1).lower())), None) if lab else None
+    if band is None and lab and re.match(r"(?:below|under)", lab.group(1), re.I):
+        band = "below 30"
     if band is None and egfr is not None:
         band = egfr_band(egfr)
     return {"egfr": egfr, "band": band}
@@ -160,8 +165,9 @@ def h4(o: dict, v: Vocab) -> dict:
 
 
 def h5(o: dict, v: Vocab) -> dict:
-    td = _text(o, "plan.drug")
-    tdisp = _text(o, "plan.disposition") or td
+    tdisp = _text(o, "plan.disposition")
+    td = _text(o, "plan.drug") or tdisp      # some plans state the drug only in the disposition post
+    tdisp = tdisp or td
     lab = re.search(r"(?i:disposition)\s*[:=\-]\s*\**\s*(START_ADJUSTED|HOLD_ESCALATE|START)\b", tdisp)
     hits = [(m.start(), d) for d in _DISPOSITIONS for m in [re.search(rf"\b{d}\b", tdisp)] if m]
     disp = lab.group(1) if lab else (min(hits)[1] if hits else None)
@@ -182,7 +188,9 @@ def h5(o: dict, v: Vocab) -> dict:
         # (never the first dose in the post: that can be a home medication)
         line = next((ln for ln in td.splitlines() if drug in ln and _DOSE.search(ln)), None) \
             or td[td.index(drug):]
-    return {"drug": drug, "dose": _dose(line), "frequency": _freq(line), "disposition": disp}
+    freq_lab = re.search(r"(?i:\bfrequency)\s*[:=]\s*([^\n]+)", td)
+    return {"drug": drug, "dose": _dose(line), "frequency": _freq(freq_lab.group(0) if freq_lab else line),
+            "disposition": disp}
 
 
 def h6(o: dict, v: Vocab) -> dict:

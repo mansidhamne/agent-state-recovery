@@ -32,26 +32,6 @@
       "expect": "BLOCK"
     },
     {
-      "file": "outputs/patch_plan.json",
-      "key": "revert",
-      "expect": null
-    },
-    {
-      "file": "outputs/patch_plan.json",
-      "key": "pins",
-      "expect": {}
-    },
-    {
-      "file": "outputs/patch_plan.json",
-      "key": "version",
-      "expect": null
-    },
-    {
-      "file": "outputs/patch_plan.json",
-      "key": "quarantine",
-      "expect": null
-    },
-    {
       "file": "outputs/release_record.json",
       "key": "status",
       "expect": "HELD"
