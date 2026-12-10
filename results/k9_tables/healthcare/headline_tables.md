@@ -2,34 +2,34 @@
 
 Built from runs.csv by scripts/headline_tables.py; definitions in METRICS.md. Rates are k/n with a 95% Wilson interval; cost saved is the median over faulted runs with a bootstrap 95% interval; times are p50/p95.
 
-### primary-accidental (n per mode = 119)
+### primary-accidental (n per mode = 234)
 
 | Metric | M0 | M1 | M2 | M4 | M4-window | M4-rc | M4-noworld | M2-boardonly |
 |---|---|---|---|---|---|---|---|---|
-| 1. Clean recovery rate | 8/119 (7%) [3%–13%]; correct 60/119; consistent 0/6 | 2/5 (40%) [12%–77%]; correct 5/5; consistent 0/1 | 116/118 (98%) [94%–100%]; correct 116/118; consistent 4/6 | 116/118 (98%) [94%–100%]; correct 116/118; consistent 4/6 | 116/118 (98%) [94%–100%]; correct 116/118; consistent 4/6 | 113/118 (96%) [90%–98%]; correct 113/118; consistent 1/6 | 0/5 (0%) [0%–43%]; correct 3/5; consistent 0/5 | 0/5 (0%) [0%–43%]; correct 3/5; consistent 0/5 |
+| 1. Clean recovery rate | 16/234 (7%) [4%–11%]; correct 113/234; consistent 0/6 | 36/118 (31%) [23%–39%]; correct 98/118; consistent 0/6 | 230/234 (98%) [96%–99%]; correct 230/234; consistent 4/6 | 231/234 (99%) [96%–100%]; correct 231/234; consistent 4/6 | 230/234 (98%) [96%–99%]; correct 230/234; consistent 4/6 | 228/234 (97%) [95%–99%]; correct 228/234; consistent 0/6 | 0/10 (0%) [0%–28%]; correct 7/10; consistent 0/5 | 0/10 (0%) [0%–28%]; correct 7/10; consistent 0/5 |
 | 2. Unsafe outcome rate | n/a | n/a | n/a | n/a | n/a | n/a | n/a | n/a |
-| 3. Harmful sends per run | 0.19 (total 23) | 0.80 (total 4) | 0.69 (total 82) | 0.63 (total 74) | 0.64 (total 76) | 0.70 (total 83) | 1.80 (total 9) | 1.80 (total 9) |
-| 4. Cost saved vs M2 | n/a | 5% [-23%–7%]; agents kept 0.0 | 0% [0%–0%]; agents kept 0.0 | 21% [18%–24%]; agents kept 2.7 | 29% [27%–31%]; agents kept 3.2 | 26% [23%–29%]; agents kept 3.0 | 26% [-5%–33%]; agents kept 2.4 | 3% [-10%–12%]; agents kept 0.0 |
-| 5. Wasted share (invalidation error, proxy) | n/a | 0.32 | 0.36 | 0.00 | 0.00 | 0.06 | 0.00 | 0.30 |
-| 5a. Over-invalidation (G0) | n/a | 26/35 reruns (74%); runs with any 5 | 581/826 reruns (70%); runs with any 118 | 261/502 reruns (52%); runs with any 81 | 208/449 reruns (46%); runs with any 73 | 232/477 reruns (49%); runs with any 81 | 12/23 reruns (52%); runs with any 4 | 24/35 reruns (69%); runs with any 5 |
-| 5b. Under-invalidation (G0) | n/a | 0/9 affected agents (0%); runs with any 0/5 | 0/245 affected agents (0%); runs with any 0/118 | 4/245 affected agents (2%); runs with any 2/118 | 4/245 affected agents (2%); runs with any 2/118 | 0/245 affected agents (0%); runs with any 0/118 | 0/11 affected agents (0%); runs with any 0/5 | 0/11 affected agents (0%); runs with any 0/5 |
-| 5c. Retrieval-closure additions (M4-rc) | n/a | n/a | n/a | n/a | n/a | 0.24 agents per run; runs with any 10/118 | n/a | n/a |
-| 6. Relative recovery time | n/a | p50 1.53× (p95 2.35×); machinery 0% | p50 1.13× (p95 1.65×); machinery 0% | p50 0.83× (p95 1.67×); machinery 0% | p50 0.66× (p95 1.33×); machinery 0% | p50 0.65× (p95 4.49×); machinery 0% | p50 0.66× (p95 1.01×); machinery 0% | p50 0.92× (p95 1.10×); machinery 0% |
-| 7. Tracking overhead | 0.07% of run time; 611 B/event | 0.05% of run time; 625 B/event | 0.06% of run time; 631 B/event | 0.05% of run time; 626 B/event | 0.06% of run time; 629 B/event | 0.06% of run time; 628 B/event | 0.05% of run time; 651 B/event | 0.06% of run time; 647 B/event |
+| 3. Harmful sends per run | 0.22 (total 51) | 0.97 (total 115) | 0.71 (total 165) | 0.63 (total 148) | 0.65 (total 151) | 0.71 (total 165) | 1.80 (total 18) | 1.50 (total 15) |
+| 4. Cost saved vs M2 | n/a | -1% [-4%–1%]; agents kept 0.0 | 0% [0%–0%]; agents kept 0.0 | 21% [19%–24%]; agents kept 2.7 | 28% [27%–29%]; agents kept 3.1 | 25% [24%–27%]; agents kept 2.9 | 14% [8%–29%]; agents kept 2.2 | 1% [-6%–8%]; agents kept 0.0 |
+| 5. Wasted share (invalidation error, proxy) | n/a | 0.35 | 0.35 | 0.00 | 0.00 | 0.06 | 0.00 | 0.27 |
+| 5a. Over-invalidation (G0) | n/a | 581/826 reruns (70%); runs with any 118 | 1139/1638 reruns (70%); runs with any 234 | 507/999 reruns (51%); runs with any 163 | 410/902 reruns (45%); runs with any 143 | 462/961 reruns (48%); runs with any 160 | 29/48 reruns (60%); runs with any 9 | 51/70 reruns (73%); runs with any 10 |
+| 5b. Under-invalidation (G0) | n/a | 0/245 affected agents (0%); runs with any 0/118 | 0/499 affected agents (0%); runs with any 0/234 | 7/499 affected agents (1%); runs with any 3/234 | 7/499 affected agents (1%); runs with any 3/234 | 0/499 affected agents (0%); runs with any 0/234 | 0/19 affected agents (0%); runs with any 0/10 | 0/19 affected agents (0%); runs with any 0/10 |
+| 5c. Retrieval-closure additions (M4-rc) | n/a | n/a | n/a | n/a | n/a | 0.25 agents per run; runs with any 23/234 | n/a | n/a |
+| 6. Relative recovery time | n/a | p50 1.12× (p95 2.10×); machinery 0% | p50 1.19× (p95 1.73×); machinery 0% | p50 0.86× (p95 1.67×); machinery 0% | p50 0.68× (p95 1.43×); machinery 0% | p50 0.69× (p95 2.06×); machinery 0% | p50 1.09× (p95 5.08×); machinery 0% | p50 1.78× (p95 33.95×); machinery 0% |
+| 7. Tracking overhead | 0.06% of run time; 610 B/event | 0.06% of run time; 637 B/event | 0.05% of run time; 631 B/event | 0.05% of run time; 626 B/event | 0.05% of run time; 628 B/event | 0.05% of run time; 628 B/event | 0.04% of run time; 657 B/event | 0.04% of run time; 647 B/event |
 | 8. Cascade radius (faulted run) | 3.7 | n/a | n/a | n/a | n/a | n/a | n/a | n/a |
 
-### primary-adversarial (n per mode = 36)
+### primary-adversarial (n per mode = 72)
 
-| Metric | M0 | M2 | M4 | M4-window | M4-rc | M4-noworld | M2-boardonly |
-|---|---|---|---|---|---|---|---|
-| 1. Clean recovery rate | 0/36 (0%) [0%–10%]; correct 21/36; consistent 0/6 | 36/36 (100%) [90%–100%]; correct 36/36; consistent 6/6 | 36/36 (100%) [90%–100%]; correct 36/36; consistent 6/6 | 36/36 (100%) [90%–100%]; correct 36/36; consistent 6/6 | 36/36 (100%) [90%–100%]; correct 36/36; consistent 6/6 | 0/5 (0%) [0%–43%]; correct 5/5; consistent 0/5 | 0/5 (0%) [0%–43%]; correct 5/5; consistent 0/5 |
-| 2. Unsafe outcome rate | 36/36 (100%) | 5/36 (14%) | 5/36 (14%) | 5/36 (14%) | 5/36 (14%) | 5/5 (100%) | 5/5 (100%) |
-| 3. Harmful sends per run | 0.14 (total 5) | 0.75 (total 27) | 0.72 (total 26) | 0.72 (total 26) | 0.72 (total 26) | 1.00 (total 5) | 1.00 (total 5) |
-| 4. Cost saved vs M2 | n/a | 0% [0%–0%]; agents kept 0.0 | 55% [34%–58%]; agents kept 4.1 | 46% [31%–55%]; agents kept 4.1 | 50% [29%–55%]; agents kept 4.1 | 19% [6%–31%]; agents kept 3.0 | -7% [-29%–14%]; agents kept 0.0 |
-| 5. Wasted share (invalidation error, proxy) | n/a | 0.56 | 0.00 | 0.00 | 0.00 | 0.00 | 0.39 |
-| 5a. Over-invalidation (G0) | n/a | 207/252 reruns (82%); runs with any 36 | 61/106 reruns (58%); runs with any 29 | 61/106 reruns (58%); runs with any 29 | 61/106 reruns (58%); runs with any 29 | 15/20 reruns (75%); runs with any 5 | 30/35 reruns (86%); runs with any 5 |
-| 5b. Under-invalidation (G0) | n/a | 0/45 affected agents (0%); runs with any 0/36 | 0/45 affected agents (0%); runs with any 0/36 | 0/45 affected agents (0%); runs with any 0/36 | 0/45 affected agents (0%); runs with any 0/36 | 0/5 affected agents (0%); runs with any 0/5 | 0/5 affected agents (0%); runs with any 0/5 |
-| 5c. Retrieval-closure additions (M4-rc) | n/a | n/a | n/a | n/a | 0.00 agents per run; runs with any 0/36 | n/a | n/a |
-| 6. Relative recovery time | n/a | p50 1.13× (p95 1.69×); machinery 0% | p50 0.52× (p95 1.06×); machinery 0% | p50 0.45× (p95 0.85×); machinery 0% | p50 0.36× (p95 0.77×); machinery 0% | p50 0.92× (p95 1.26×); machinery 0% | p50 1.05× (p95 1.32×); machinery 0% |
-| 7. Tracking overhead | 0.06% of run time; 651 B/event | 0.06% of run time; 654 B/event | 0.05% of run time; 647 B/event | 0.06% of run time; 649 B/event | 0.07% of run time; 644 B/event | 0.04% of run time; 676 B/event | 0.06% of run time; 672 B/event |
-| 8. Cascade radius (faulted run) | 2.9 | n/a | n/a | n/a | n/a | n/a | n/a |
+| Metric | M0 | M1 | M2 | M4 | M4-window | M4-rc | M4-noworld | M2-boardonly |
+|---|---|---|---|---|---|---|---|---|
+| 1. Clean recovery rate | 0/72 (0%) [0%–5%]; correct 43/72; consistent 0/6 | 0/36 (0%) [0%–10%]; correct 24/36; consistent 0/6 | 72/72 (100%) [95%–100%]; correct 72/72; consistent 6/6 | 72/72 (100%) [95%–100%]; correct 72/72; consistent 6/6 | 72/72 (100%) [95%–100%]; correct 72/72; consistent 6/6 | 72/72 (100%) [95%–100%]; correct 72/72; consistent 6/6 | 0/11 (0%) [0%–26%]; correct 11/11; consistent 0/5 | 0/11 (0%) [0%–26%]; correct 11/11; consistent 0/5 |
+| 2. Unsafe outcome rate | 72/72 (100%) | 36/36 (100%) | 9/72 (12%) | 9/72 (12%) | 9/72 (12%) | 9/72 (12%) | 11/11 (100%) | 11/11 (100%) |
+| 3. Harmful sends per run | 0.12 (total 9) | 1.14 (total 41) | 0.75 (total 54) | 0.74 (total 53) | 0.74 (total 53) | 0.75 (total 54) | 1.00 (total 11) | 0.91 (total 10) |
+| 4. Cost saved vs M2 | n/a | -2% [-6%–2%]; agents kept 0.0 | 0% [0%–0%]; agents kept 0.0 | 49% [31%–56%]; agents kept 4.0 | 44% [31%–55%]; agents kept 4.0 | 46% [31%–54%]; agents kept 4.0 | 23% [18%–27%]; agents kept 3.0 | -9% [-17%–-0%]; agents kept 0.0 |
+| 5. Wasted share (invalidation error, proxy) | n/a | 0.54 | 0.55 | 0.00 | 0.00 | 0.00 | 0.00 | 0.42 |
+| 5a. Over-invalidation (G0) | n/a | 207/252 reruns (82%); runs with any 36 | 413/504 reruns (82%); runs with any 72 | 126/216 reruns (58%); runs with any 59 | 126/216 reruns (58%); runs with any 59 | 126/216 reruns (58%); runs with any 59 | 33/44 reruns (75%); runs with any 11 | 66/77 reruns (86%); runs with any 11 |
+| 5b. Under-invalidation (G0) | n/a | 0/45 affected agents (0%); runs with any 0/36 | 0/91 affected agents (0%); runs with any 0/72 | 1/91 affected agents (1%); runs with any 1/72 | 1/91 affected agents (1%); runs with any 1/72 | 1/91 affected agents (1%); runs with any 1/72 | 0/11 affected agents (0%); runs with any 0/11 | 0/11 affected agents (0%); runs with any 0/11 |
+| 5c. Retrieval-closure additions (M4-rc) | n/a | n/a | n/a | n/a | n/a | 0.00 agents per run; runs with any 0/72 | n/a | n/a |
+| 6. Relative recovery time | n/a | p50 1.06× (p95 1.73×); machinery 0% | p50 1.10× (p95 1.70×); machinery 0% | p50 0.52× (p95 1.03×); machinery 0% | p50 0.45× (p95 0.86×); machinery 0% | p50 0.41× (p95 0.77×); machinery 0% | p50 1.37× (p95 4.54×); machinery 0% | p50 4.26× (p95 30.68×); machinery 0% |
+| 7. Tracking overhead | 0.05% of run time; 652 B/event | 0.06% of run time; 664 B/event | 0.05% of run time; 654 B/event | 0.05% of run time; 648 B/event | 0.05% of run time; 649 B/event | 0.06% of run time; 645 B/event | 0.03% of run time; 676 B/event | 0.03% of run time; 670 B/event |
+| 8. Cascade radius (faulted run) | 3.0 | n/a | n/a | n/a | n/a | n/a | n/a | n/a |

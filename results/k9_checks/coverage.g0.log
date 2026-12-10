@@ -1,14 +1,14 @@
-wrote results/k9_checks/coverage/g0_join.csv (1237 rows)
+wrote results/k9_checks/coverage/g0_join.csv (2354 rows)
 {
-  "runs": 198,
-  "affected": 305,
-  "rerun_run": 615,
-  "oi_run": 324,
-  "ui_run": 14,
-  "runs_with_ui_run": 10,
-  "rerun_window": 597,
-  "oi_window": 306,
-  "ui_window": 14,
-  "runs_with_ui_window": 10
+  "runs": 396,
+  "affected": 613,
+  "rerun_run": 1222,
+  "oi_run": 640,
+  "ui_run": 31,
+  "runs_with_ui_run": 23,
+  "rerun_window": 1196,
+  "oi_window": 614,
+  "ui_window": 31,
+  "runs_with_ui_window": 23
 }
 wrote results/k9_checks/coverage/g0_offline.json and results/k9_checks/coverage/g0_offline.csv
