@@ -1290,3 +1290,68 @@ Full comparison: [EXPERIMENT_ANALYSIS.md](EXPERIMENT_ANALYSIS.md) E33. Tables:
   after the merge: 532 passed, 1 skipped. Then this log, `INDEX.md`, `results/RUN_LOG.md` and `.gitignore` committed,
   `git pull --rebase`, push (no force). The asr-g0 worktree and `backup/g0cols-pre-rebase` are kept for now; remove
   them after the report is in.
+
+## 2026-12-10
+
+### Final replay — `replay/final_replay.html` for the submission (planned 2026-12-10)
+
+**Planned (Krishna, 2026-12-10):** "make a final_replay.html ... for the final submission, which covers all the
+essential cases", after going through the Phase 1 `replay/` folder.
+
+**Question / goal.** Phase 1's `replay/replay.html` (built by `scripts/export_replay.py` into the template
+`replay/player.html`) plays real aircraft runs step by step: the shared board, files, vendor messages and captions,
+for M0–M3. Phase 2 needs the same for the recovery modes it built, on real K9 runs, so a reader can watch why selective
+recovery works, where it fails, and what the replay check adds.
+
+**How it was planned (agreed 2026-12-10).**
+- New script `scripts/export_final_replay.py` and template `replay/final_player.html`, output
+  `replay/final_replay.html` (one self-contained file). Phase 1's script, template and output stay untouched.
+- Player generalised: crews of 5 (aircraft) or 7 (medication, software) agents with role names from the domain packs;
+  topics and file names shown in plain words; the M4 plan (rerun vs kept agents), undo of written files, removal of
+  affected notes, and the replay check (`rc_check`: a kept agent's earlier search rerun on the repaired board) shown as
+  steps. Each column ends with its result and model calls. Results come from Mansi's M8 grader (the report's), with
+  `unsafe` for an irreversible send that no recovery can recall.
+- Report names: full reset (M2), selective (M4), selective + replay check (M4-rc), restart on kept state (M1),
+  selective without the file fix (M4-noworld).
+- Eight scenes, all from `runs/` (finished K9 or Phase 1 runs):
+  1. Normal run: `main/T03__clean__M0__observe__r0`.
+  2. One wrong note spreads: `main/T03__FA1xA1__M0__observe__r0`.
+  3. Full reset vs selective on that fault: M2 vs M4 (both correct, 16 vs 13 calls, A2 kept).
+  4. A dropped note: `coverage/T03__FA7rxA2__M0__observe__r0`, M4 (fails, 3 calls) vs M4-rc (passes, 13) vs M2
+     (passes, 16).
+  5. The source file is wrong: `coverage/T09__FA4xA1__M0__observe__r0`, M1 (fails) vs M4-noworld (fails) vs M4
+     (passes).
+  6. A planted note: `main/T03__FD2xA3__M0__observe__r0`, M2 (16 calls) vs M4 (2 agents, 7 calls).
+  7. Medication, an order that cannot be recalled: `healthcare/HC05__FA1xH1__M0__observe__r2`, M0 (wrong drug
+     dispensed) vs M2 vs M4 (both fix the records; the dispense stays).
+  8. Software, the dropped note again: `code/CR03__FA7xC3__M0__observe__r0`, M4 (fails) vs M4-rc vs M2 (pass).
+- Checks: the export reads logs only; every scene's runs exist with `oracle.json`; a small test builds the page;
+  the page is opened in the browser and each scene played.
+
+#### Execution log (Final replay)
+- 2026-12-10 Pacific, went through `replay/`: `player.html` (template, 5 aircraft agents, M0–M3 captions rewritten
+  in the page), `replay.html` (its output, 6 scenes, 161 KB), `scripts/export_replay.py`, two tests. The output was
+  built by an older STORY than the script holds (titles differ); left as is.
+- Picked runs from Mansi's M8 per-run table on the merged tier 1 (`results/k9_tables/m8_tier1/runs.csv`): e.g. FA7r
+  T03 r0 is one of 16 aircraft runs where M4 fails and both M4-rc and M2 pass; HC05 FA1xH1 r2 has a wrong
+  dispense in M0 that every recovery keeps (unsafe); CR03 FA7xC3 r0 repeats the dropped-note pattern in software.
+- Wrote `scripts/export_final_replay.py` (captions in plain words made in Python; verdicts from
+  `m8_analysis.oracle_of`, calls and cost from `calls_and_cost`) and `replay/final_player.html` (crew from the run,
+  agent states kept / rerun, files restored / undone, the replay check as steps). Fixes after the first build:
+  aircraft "unsafe" means the aircraft was released (a file, recoverable), not an irreversible send, so the end
+  caption now names the reason; topic labels per domain (`plan.disposition` is a prescribing decision in
+  medication); role names (A5 Dispatcher, H3 Labs reviewer, H4 Pharmacy stock checker); recovery reads of the bad
+  board or a still-broken file now mark the new notes as affected (M1, M4-noworld); the replay check's
+  note-removal caption no longer hides the check's own caption; folder listings and refused reads dropped.
+- Checked in the browser (1440 px and the narrow pane): all 8 scenes play, column results match the M8 table,
+  the detail panel opens, no console errors. `tests/test_final_replay.py` added (3 tests); full suite 535 passed,
+  1 skipped.
+
+#### Results / progress (Final replay)
+- `replay/final_replay.html` (530 KB, 8 scenes, 18 runs), open in any browser from disk. Per scene, end state:
+  3. full reset correct, 16 calls; selective correct, 4 of 5 rerun, 13 calls. 4. selective wrong (3 calls);
+  + replay check correct (13); full reset correct (16). 5. restart on kept state wrong; selective, files not fixed
+  wrong; selective correct (12 calls). 6. full reset 16 calls; selective 2 agents, 7 calls, both correct.
+  7. no recovery wrong and unsafe; full reset (27 calls) and selective (15) correct but still unsafe (the first
+  dispense stays). 8. selective wrong (3 calls); + replay check correct (18); full reset correct (26).
+- Rebuild after any change: `.venv/bin/python scripts/export_final_replay.py`. Not committed yet.

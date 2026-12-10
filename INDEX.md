@@ -87,6 +87,7 @@ Note: `.gitignore` ignores `docs/`, so new files there must be added with `git a
 | [scripts/poc_gate.py](scripts/poc_gate.py) | Pilot go/no-go on dev tasks; writes `results/poc_gate*.json` | Phase 1 | done |
 | [scripts/probe_tritonai.py](scripts/probe_tritonai.py) | Phase 0 API probe; writes `results/phase0_probe_ec2.json` | Phase 1 | done |
 | [scripts/export_replay.py](scripts/export_replay.py) | Builds `replay/replay.html` from run logs | Phase 1 | current |
+| [scripts/export_final_replay.py](scripts/export_final_replay.py) | Builds `replay/final_replay.html`, the Phase 2 replay: 8 scenes of real K9 / Phase 1 runs (selective plan, kept agents, undo, file restore, replay check; aircraft, medication, software). Results from `m8_analysis.oracle_of` (the report's grader). `.venv/bin/python scripts/export_final_replay.py [--runs runs --out replay/final_replay.html]`. Reads `runs/` (logs only) and `replay/final_player.html` | Final replay (2026-12-10) | current |
 | [scripts/aws_bootstrap.sh](scripts/aws_bootstrap.sh) | Sets up the EC2 instance | Phase 1 | current |
 | [scripts/sync_s3.sh](scripts/sync_s3.sh) | `scripts/sync_s3.sh <bucket>`: syncs `runs/` to S3 | Phase 1 | current |
 | [scripts/f8_scaling.py](scripts/f8_scaling.py) | F8 scaling benchmark, no API: synthetic busy-board logs from real EventLog + Board, 10²–3·10⁴ events; taint-closure and retrieval-closure time, `board_add` cost with the indexed and old `_parents`, log time and bytes per event; real runs overlaid. `python scripts/f8_scaling.py --runs-csv results/phase2_tables/runs.csv`. Writes `results/phase2_checks/f8_scaling.json`, `results/phase2_figures/F8_scaling.{pdf,png}` | K10 (2026-12-08; merged into `phase2_krishna` 2026-12-09 via `g0cols`) | current |
@@ -119,6 +120,7 @@ Note: `.gitignore` ignores `docs/`, so new files there must be added with `git a
 | [tests/](tests/) | Phase 1's 192 pytest tests (now 296 in all with Parts 1–3): board, world undo, tools ACL, agents, faults, oracle, recovery, rules, runner, replay. Run with `pytest` | Phase 1 | current |
 | [tests/test_recovery.py](tests/test_recovery.py) | Recovery tests. Part 2 replaced `test_m4_not_built` with 34 tests of M4, M4-window, M4-noworld, M2-boardonly and the mode table. Imports `EXPECTED_RERUN` from `test_provenance.py` | Phase 1; extended in Part 2 M4 and ablations (2026-12-03) | current |
 | [tests/test_retrieval_closure.py](tests/test_retrieval_closure.py) | 36 tests of K3: replay fidelity, a hand-made phantom read, seeds, M4-rc catching an omission, retrieval-closure only adding reruns | K3 retrieval-closure (2026-12-05) | current |
+| [tests/test_final_replay.py](tests/test_final_replay.py) | 3 tests of the Phase 2 replay export on scripted runs: selective plan and kept agents, replay-check steps for a dropped note, story/template consistency | Final replay (2026-12-10) | current |
 | [tests/test_generic_faults.py](tests/test_generic_faults.py) | 62 tests of the K4 generic fault ops: each op on aircraft coverage cells, M4 on omissions, claim rewrite, every healthcare/code cell, M4 in both domains, injected-file cleanup | K4 generic fault ops (2026-12-05) | current |
 | [tests/test_headline.py](tests/test_headline.py) | 7 tests: Part 3 sub-metric columns and headline metrics on scripted runs (FA4, FA6, FD1, FD2), tables, Wilson interval | Part 3 metrics (2026-12-04) | current |
 | [tests/test_run_matrix.py](tests/test_run_matrix.py) | Runner tests; Part 3 added 8 (every recovery mode is a block, drift block, unknown block) | Phase 1; extended in Part 3 (2026-12-04) | current |
@@ -154,6 +156,7 @@ Note: `.gitignore` ignores `docs/`, so new files there must be added with `git a
 | Path | Description | Created by | Status |
 |---|---|---|---|
 | [replay/replay.html](replay/replay.html), [replay/player.html](replay/player.html) | Browser replay of example runs, built by `scripts/export_replay.py` | Phase 1 | generated output |
+| [replay/final_replay.html](replay/final_replay.html), [replay/final_player.html](replay/final_player.html) | Phase 2 browser replay for the submission (one self-contained file, ~530 KB) and its template. Built by `scripts/export_final_replay.py` | Final replay (2026-12-10) | generated output (template: current) |
 
 ## Not in git
 
