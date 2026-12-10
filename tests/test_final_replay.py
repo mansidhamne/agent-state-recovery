@@ -43,7 +43,8 @@ def test_the_replay_check_appears_as_steps_for_a_dropped_note(tmp_path):
 
 def test_the_story_and_template_fit_together():
     assert PLACEHOLDER in TEMPLATE.read_text()
-    assert len(STORY) == 8 and all(s["runs"] and s["notice"] for s in STORY)
+    assert len(STORY) == 8 and all(s["runs"] and s["notice"] and s["case"] and s["right"] for s in STORY)
+    assert all(len(s["methods"]) == len(s["runs"]) for s in STORY)
     for scene in STORY:
         for rel, part in scene["runs"]:
             assert part in {"main", "after", "recovery"} and (part == "recovery") == ("__recovered_" in rel)

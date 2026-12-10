@@ -156,7 +156,7 @@ Note: `.gitignore` ignores `docs/`, so new files there must be added with `git a
 | Path | Description | Created by | Status |
 |---|---|---|---|
 | [replay/replay.html](replay/replay.html), [replay/player.html](replay/player.html) | Browser replay of example runs, built by `scripts/export_replay.py` | Phase 1 | generated output |
-| [replay/final_replay.html](replay/final_replay.html), [replay/final_player.html](replay/final_player.html) | Phase 2 browser replay for the submission (one self-contained file, ~530 KB) and its template. Built by `scripts/export_final_replay.py` | Final replay (2026-12-10) | generated output (template: current) |
+| [replay/final_replay.html](replay/final_replay.html), [replay/final_player.html](replay/final_player.html) | Phase 2 browser replay for the submission (one self-contained file, ~610 KB, 22 runs) and its template. Each scene states the case, the fault and the right answer; compared methods play one after another; `final_replay.html#scene=4&step=end` opens a scene at its end. Built by `scripts/export_final_replay.py` | Final replay (2026-12-10) | generated output (template: current) |
 
 ## Not in git
 

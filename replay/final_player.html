@@ -42,12 +42,24 @@ header.top h1 { font-size: 16px; margin: 0; font-weight: 650; letter-spacing: .0
 .tbtn { border: 1px solid var(--line); background: transparent; border-radius: 8px; padding: 4px 10px; cursor: pointer; }
 .tbtn.on { border-color: var(--accent); color: var(--accent); }
 main { padding: 14px 16px 120px; max-width: 1680px; margin: 0 auto; }
-.scene-head { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 12px 24px; align-items: start; margin-bottom: 12px; }
-.scene-head h2 { margin: 0 0 4px; font-size: 20px; }
+.scene-head { display: grid; grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr); gap: 12px 20px; align-items: start; margin-bottom: 12px; }
+.scene-head h2 { margin: 0 0 8px; font-size: 21px; }
 .scene-head .dom { display: inline-block; font-size: 11.5px; border: 1px solid var(--line); border-radius: 999px; padding: 1px 8px; color: var(--muted); margin-bottom: 6px; }
-.scene-head p { margin: 0; color: var(--muted); }
-.notice { border: 1px solid var(--line); border-left: 4px solid var(--fix); background: var(--panel); border-radius: 10px; padding: 10px 14px; }
-.notice strong { display: block; font-size: 11px; text-transform: uppercase; letter-spacing: .06em; color: var(--fix); margin-bottom: 2px; }
+.story { display: grid; gap: 8px; }
+.story div { background: var(--panel); border: 1px solid var(--line); border-radius: 10px; padding: 8px 12px; }
+.story b, .panel b.k { display: block; font-size: 11px; text-transform: uppercase; letter-spacing: .06em; color: var(--muted); margin-bottom: 2px; }
+.story .fault { border-left: 4px solid var(--bad); } .story .fault b { color: var(--bad); }
+.story .right { border-left: 4px solid var(--ok); } .story .right b { color: var(--ok); }
+.panel { background: var(--panel); border: 1px solid var(--line); border-radius: 10px; padding: 10px 12px; margin-bottom: 8px; }
+.methods { list-style: none; margin: 4px 0 0; padding: 0; counter-reset: m; display: grid; gap: 6px; }
+.methods li { counter-increment: m; display: grid; grid-template-columns: 26px minmax(0, 1fr); gap: 2px 8px; padding: 6px 8px; border-radius: 8px; border: 1px solid transparent; }
+.methods li::before { content: counter(m); grid-row: span 2; width: 22px; height: 22px; border-radius: 50%; display: grid; place-items: center; font-size: 12px; font-weight: 700; background: var(--bg); color: var(--muted); }
+.methods li.playing { border-color: var(--accent); background: color-mix(in srgb, var(--accent) 7%, transparent); }
+.methods li.playing::before { background: var(--accent); color: #fff; }
+.methods li.done::before { background: var(--ink); color: var(--panel); }
+.methods .nm { font-weight: 650; } .methods .ds { color: var(--muted); font-size: 13px; }
+.methods .rs { font-size: 12px; font-weight: 600; margin-left: 6px; } .rs.y { color: var(--ok); } .rs.n { color: var(--bad); }
+.notice { border-left: 4px solid var(--fix); } .notice b.k { color: var(--fix); }
 @media (max-width: 900px) { .scene-head { grid-template-columns: 1fr; } }
 .caption { min-height: 54px; display: flex; align-items: center; gap: 10px; padding: 10px 14px; border-radius: 10px; background: var(--panel); box-shadow: var(--shadow); border-left: 4px solid var(--accent); font-size: 17px; margin-bottom: 14px; transition: border-color .3s; }
 .caption .who { font-size: 12px; color: var(--muted); white-space: nowrap; border: 1px solid var(--line); border-radius: 999px; padding: 1px 8px; }
@@ -60,9 +72,15 @@ main { padding: 14px 16px 120px; max-width: 1680px; margin: 0 auto; }
 .cols.n1 { grid-template-columns: 1fr; }
 .cols.n2 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 .cols.n3 { grid-template-columns: repeat(3, minmax(0, 1fr)); }
-@media (max-width: 1100px) { .cols.n2, .cols.n3 { grid-template-columns: 1fr; } }
+.cols.n4 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+@media (max-width: 1100px) { .cols.n2, .cols.n3, .cols.n4 { grid-template-columns: 1fr; } }
 .col { background: var(--panel); border-radius: 12px; box-shadow: var(--shadow); padding: 12px; min-width: 0; display: flex; flex-direction: column; }
-.col h3 { margin: 0; font-size: 15px; }
+.col h3 { margin: 0; font-size: 15px; display: flex; gap: 8px; align-items: center; }
+.col h3 .ph { font-size: 11px; font-weight: 600; border-radius: 999px; padding: 1px 8px; background: var(--bg); color: var(--muted); }
+.col.playing { box-shadow: 0 0 0 2px var(--accent), var(--shadow); }
+.col.playing h3 .ph { background: var(--accent); color: #fff; }
+.col.waiting { opacity: .45; }
+.col.waiting .board, .col.waiting .side { filter: grayscale(.6); }
 .col .ccap { margin: 6px 0 10px; font-size: 13px; color: var(--muted); min-height: 2.9em; }
 .col .ccap.bad { color: var(--bad); } .col .ccap.fix { color: var(--fix); } .col .ccap.ok { color: var(--ok); }
 .agents { display: flex; gap: 5px; margin-bottom: 10px; flex-wrap: wrap; }
@@ -78,7 +96,7 @@ main { padding: 14px 16px 120px; max-width: 1680px; margin: 0 auto; }
 .ag .rf { width: 7px; height: 7px; border-radius: 50%; background: var(--bad); display: none; }
 .ag.readf .rf { display: inline-block; }
 .grid2 { display: grid; grid-template-columns: minmax(0, 1fr) 200px; gap: 12px; }
-.cols.n2 .grid2, .cols.n3 .grid2 { grid-template-columns: 1fr; }
+.cols.n2 .grid2, .cols.n3 .grid2, .cols.n4 .grid2 { grid-template-columns: 1fr; }
 .label { font-size: 11px; text-transform: uppercase; letter-spacing: .06em; color: var(--muted); margin: 0 0 6px; }
 .board { display: grid; grid-template-columns: repeat(auto-fill, minmax(118px, 1fr)); gap: 7px; align-content: start; min-height: 110px; }
 .card { position: relative; border: 1px solid var(--line); border-top: 3px solid var(--c, var(--line)); border-radius: 8px; padding: 5px 7px; background: var(--panel); cursor: pointer; font-size: 11.5px; transition: opacity .4s, transform .3s, box-shadow .2s; }
@@ -97,8 +115,8 @@ main { padding: 14px 16px 120px; max-width: 1680px; margin: 0 auto; }
 .card .tag { display: inline-block; font-size: 9.5px; border-radius: 4px; padding: 0 4px; margin: 1px 3px 0 0; }
 .tag.f { background: var(--bad); color: #fff; } .tag.t { background: var(--warn); color: #fff; } .tag.m { background: var(--mark); color: #fff; } .tag.n { background: var(--fix); color: #fff; }
 .side .box { border: 1px solid var(--line); border-radius: 8px; padding: 8px; margin-bottom: 10px; font-size: 12px; }
-.cols.n2 .side, .cols.n3 .side { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
-.cols.n2 .side .box, .cols.n3 .side .box { margin-bottom: 0; }
+.cols.n2 .side, .cols.n3 .side, .cols.n4 .side { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.cols.n2 .side .box, .cols.n3 .side .box, .cols.n4 .side .box { margin-bottom: 0; }
 .file { display: flex; justify-content: space-between; gap: 6px; padding: 2px 0; }
 .file .st { font-size: 10.5px; color: var(--muted); white-space: nowrap; }
 .file.bad span:first-child { color: var(--bad); font-weight: 600; }
@@ -123,7 +141,7 @@ aside.drawer h4 { margin: 0 0 6px; font-size: 16px; }
 aside.drawer pre { white-space: pre-wrap; font: 12.5px/1.5 ui-monospace, SFMono-Regular, Menlo, monospace; background: var(--bg); padding: 10px; border-radius: 8px; }
 aside.drawer .close { float: right; }
 .note { font-size: 12px; color: var(--muted); }
-@media (max-width: 640px) { main { padding: 12px 16px 150px; } .grid2 { grid-template-columns: 1fr; } .caption { font-size: 15px; } .cols.n2 .side, .cols.n3 .side { grid-template-columns: 1fr; } }
+@media (max-width: 640px) { main { padding: 12px 16px 150px; } .grid2 { grid-template-columns: 1fr; } .caption { font-size: 15px; } .cols.n2 .side, .cols.n3 .side, .cols.n4 .side { grid-template-columns: 1fr; } }
 </style>
 </head>
 <body>
@@ -136,8 +154,9 @@ aside.drawer .close { float: right; }
 </header>
 <main>
   <div class="scene-head">
-    <div><span class="dom" id="sdom"></span><h2 id="stitle"></h2><p id="stext"></p></div>
-    <div class="notice"><strong>What to notice</strong><span id="snotice"></span></div>
+    <div><span class="dom" id="sdom"></span><h2 id="stitle"></h2><div class="story" id="story"></div></div>
+    <div><div class="panel" id="mpanel"><b class="k" id="mhead"></b><ol class="methods" id="methods"></ol></div>
+      <div class="panel notice"><b class="k">What to notice</b><span id="snotice"></span></div></div>
   </div>
   <div class="caption" id="caption"><span class="who" id="cwho"></span><span class="txt" id="ctxt"></span></div>
   <div class="legend">
@@ -150,7 +169,7 @@ aside.drawer .close { float: right; }
     <span><i style="display:inline-block;width:7px;height:7px;border-radius:50%;background:var(--bad)"></i> agent used wrong information</span>
   </div>
   <div class="cols" id="cols"></div>
-  <p class="note">Every scene plays a real run from the Phase 2 experiments, step by step from its logs. Columns start from the same faulted run and play on one clock. The cases, files, drugs and packages are synthetic. Results use the report's grader; "unsafe" means an action that cannot be recalled (a vendor order, a dispense, a release) was taken with wrong content.</p>
+  <p class="note">Every scene plays a real run from the Phase 2 experiments, step by step from its logs. When a scene compares methods, each one starts from the same faulted run, and they play one after another. The cases, files, drugs and packages are synthetic. Results use the report's grader; "unsafe" means an action that cannot be recalled (a vendor order, a dispense, a release) was taken with wrong content.</p>
 </main>
 <footer class="ctl">
   <button class="tbtn" id="first" title="Go to the start (Home)">Start</button>
@@ -174,17 +193,24 @@ const noteName = (id) => `Note ${Number(String(id).replace(/\D/g, "")) || ""}`.t
 let sc = 0, t = 0, timer = null, presenting = false;
 
 // For each column: the events to animate, and the events applied before the scene starts.
+// Methods play one after another: column i starts when the columns before it have finished.
 function columns(scene) {
-  return scene.columns.map((c) => {
+  let off = 0;
+  return scene.columns.map((c, i) => {
     const run = S.runs[c.run];
     const main = run.events.filter((e) => e.phase === "main");
     const rec = run.events.filter((e) => e.phase === "recovery");
     const pre = c.part === "main" ? [] : main;
     const anim = c.part === "main" ? main : c.part === "recovery" ? rec : [];
-    return {...c, run, pre, anim};
+    const col = {...c, run, pre, anim, off, method: (scene.methods || [])[i] || ""};
+    off += anim.length;
+    return col;
   });
 }
-const total = (cols) => Math.max(1, ...cols.map((c) => c.anim.length));
+const total = (cols) => Math.max(1, cols.reduce((n, c) => n + c.anim.length, 0));
+const localT = (c, t) => Math.max(0, Math.min(c.anim.length, t - c.off));
+const phaseOf = (c, t) => !c.anim.length || t >= c.off + c.anim.length ? "done" : t > c.off ? "playing" : "waiting";
+const ORD = ["1st", "2nd", "3rd", "4th"];
 
 function state(col, upto) {
   const run = col.run;
@@ -218,6 +244,7 @@ function state(col, upto) {
     if (live && e.big && e.cap) { st.cap = e; st.capAt = i; }
   };
   col.pre.forEach((e) => apply(e, false, -1));
+  st.ended = false;  // the faulted run's own end is not this method's end
   if (col.pre.length) {
     run.roles.forEach((x) => st.agents[x].s = "done");
     st.files.forEach((f) => (f.flash = false));
@@ -266,29 +293,38 @@ let view = [];
 function render() {
   const scene = S.scenes[sc], cols = columns(scene), n = total(cols);
   t = Math.max(0, Math.min(t, n));
-  $("stitle").textContent = scene.title; $("stext").textContent = scene.text; $("snotice").textContent = scene.notice; $("sdom").textContent = scene.domain;
+  $("stitle").textContent = scene.title; $("snotice").textContent = scene.notice; $("sdom").textContent = scene.domain;
+  $("story").innerHTML = `<div><b>The case</b>${esc(scene.case)}</div><div class="fault"><b>${esc(scene.fault_title || "What goes wrong")}</b>${esc(scene.fault)}</div><div class="right"><b>The right answer</b>${esc(scene.right)}</div>`;
   [...$("scenes").children].forEach((b, i) => b.classList.toggle("on", i === sc));
   const box = $("cols"); box.className = "cols n" + cols.length;
-  view = cols.map((c) => ({c, st: state(c, t)}));
-  box.innerHTML = view.map(({c, st}, i) => `<section class="col">
-      <h3>${esc(c.label)}</h3>
-      <div class="ccap ${st.cap ? st.cap.tone || "" : ""}">${esc(st.cap ? st.cap.cap : (c.part === "recovery" ? "Starts from the faulted run's board, files and sent messages." : ""))}</div>
+  view = cols.map((c) => ({c, st: state(c, localT(c, t)), ph: phaseOf(c, t)}));
+  const multi = cols.length > 1;
+  $("mhead").textContent = multi ? "Methods, played one after another" : "What plays";
+  $("methods").innerHTML = view.map(({c, st, ph}) => `<li class="${ph}"><span><span class="nm">${esc(c.label)}</span>${st.ended ? `<span class="rs ${c.run.verdict.correct ? "y" : "n"}">${c.run.verdict.correct ? "correct" : "wrong"}${c.part === "recovery" ? ", " + c.run.verdict.calls + " model calls" : ""}</span>` : ""}</span><span class="ds">${esc(c.method)}</span></li>`).join("");
+  box.innerHTML = view.map(({c, st, ph}, i) => `<section class="col ${multi ? ph : ""}" id="col${i}">
+      <h3>${esc(c.label)}${multi ? `<span class="ph">${ph === "playing" ? "playing" : ph === "done" ? "done" : "plays " + ORD[i]}</span>` : ""}</h3>
+      <div class="ccap ${st.cap ? st.cap.tone || "" : ""}">${esc(st.cap ? st.cap.cap : (ph === "waiting" && i > 0 ? (cols[i - 1].part === "main" ? "Starts from the faulted run once it has finished playing." : `Starts from the faulted run once ${cols[i - 1].label.toLowerCase()} has finished.`) : c.part === "recovery" ? "Starts from the faulted run's board, files and sent messages." : ""))}</div>
       <div class="agents">${agentHTML(st, c.run, i)}</div>
-      <div class="grid2"><div><p class="label">Shared board</p><div class="board">${boardHTML(st, c.run, Math.min(t, c.anim.length), i)}</div></div><div class="side">${sideHTML(st, c.run, i)}</div></div>
+      <div class="grid2"><div><p class="label">Shared board</p><div class="board">${boardHTML(st, c.run, localT(c, t), i)}</div></div><div class="side">${sideHTML(st, c.run, i)}</div></div>
       ${scoreHTML(st, c)}</section>`).join("");
   // The big caption: the newest important event across the columns at this step.
   let best = null;
-  view.forEach(({c, st}) => { if (st.cap && st.capAt >= 0 && (!best || st.capAt > best.at)) best = {cap: st.cap, label: c.label, at: st.capAt}; });
+  view.forEach(({c, st}) => { if (st.cap && st.capAt >= 0 && (!best || c.off + st.capAt > best.at)) best = {cap: st.cap, label: c.label, at: c.off + st.capAt}; });
   const text = best ? best.cap.cap : (t === 0 ? "Press Play (or Space) to watch this scene." : "");
   if ($("ctxt").textContent !== text) { $("ctxt").textContent = text; $("ctxt").style.animation = "none"; void $("ctxt").offsetWidth; $("ctxt").style.animation = ""; }
   $("cwho").textContent = best && cols.length > 1 ? best.label : ""; $("cwho").style.display = $("cwho").textContent ? "" : "none";
   $("caption").className = "caption " + (best ? best.cap.tone || "" : "");
   $("slider").max = n; $("slider").value = t; $("tick").textContent = `${t} / ${n}`;
   $("play").textContent = timer ? "Pause" : "Play";
+  const playing = view.findIndex((v) => v.ph === "playing");
+  if (timer && multi && playing >= 0 && playing !== lastPlaying) { const el = $("col" + playing), r = el.getBoundingClientRect(); if (r.top < 60 || r.top > innerHeight * .6) el.scrollIntoView({behavior: "smooth", block: "start"}); }
+  lastPlaying = playing;
 }
+let lastPlaying = -1;
 
-function bigAt(i) { return columns(S.scenes[sc]).some((c) => c.anim[i] && c.anim[i].big); }
-function stepDelay() { const sp = +$("speed").value; return (bigAt(t - 1) ? 2400 : 380) / sp; }
+function bigAt(i) { return columns(S.scenes[sc]).some((c) => c.anim[i - c.off] && c.anim[i - c.off].big); }
+function boundary(i) { const cols = columns(S.scenes[sc]); return cols.length > 1 && cols.some((c) => c.anim.length && c.off + c.anim.length === i && i < total(cols)); }
+function stepDelay() { const sp = +$("speed").value; return (boundary(t) ? 3600 : bigAt(t - 1) ? 2400 : 380) / sp; }
 function tickOnce() {
   const n = total(columns(S.scenes[sc]));
   if (t < n) { t++; render(); timer = setTimeout(tickOnce, stepDelay()); return; }
@@ -297,7 +333,7 @@ function tickOnce() {
 }
 function play() { if (timer) return; if (t >= total(columns(S.scenes[sc]))) t = 0; timer = setTimeout(tickOnce, 250); render(); }
 function stop() { clearTimeout(timer); timer = null; presenting = false; $("present").classList.remove("on"); render(); }
-function go(i) { stop(); sc = (i + S.scenes.length) % S.scenes.length; t = 0; render(); }
+function go(i) { stop(); sc = (i + S.scenes.length) % S.scenes.length; t = 0; lastPlaying = -1; try { history.replaceState(null, "", "#scene=" + (sc + 1)); } catch (e) {} render(); scrollTo({top: 0}); }
 
 $("scenes").innerHTML = S.scenes.map((s, i) => `<button data-i="${i}" title="${esc(s.title)}">${esc(s.title)}</button>`).join("");
 $("scenes").onclick = (e) => e.target.dataset.i && go(+e.target.dataset.i);
@@ -333,6 +369,10 @@ document.addEventListener("keydown", (e) => {
   else if (e.key === "n") go(sc + 1); else if (e.key === "p") go(sc - 1);
   else if (e.key === "P") $("present").click(); else if (e.key === "Escape") $("drawer").classList.remove("open");
 });
+// Links: final_replay.html#scene=4 opens scene 4; #scene=4&step=end opens it at its end.
+(() => { const h = new URLSearchParams(location.hash.slice(1)), n = +h.get("scene");
+  if (n >= 1 && n <= S.scenes.length) sc = n - 1;
+  if (h.get("step") === "end") t = 1e9; else if (+h.get("step") > 0) t = +h.get("step"); })();
 render();
 </script>
 </body>

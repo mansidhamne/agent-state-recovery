@@ -1355,3 +1355,29 @@ recovery works, where it fails, and what the replay check adds.
   7. no recovery wrong and unsafe; full reset (27 calls) and selective (15) correct but still unsafe (the first
   dispense stays). 8. selective wrong (3 calls); + replay check correct (18); full reset correct (26).
 - Rebuild after any change: `.venv/bin/python scripts/export_final_replay.py`. Not committed yet.
+- 2026-12-10 ~13:30 Pacific, **replay simplified (Krishna: "the scenarios are looking a bit too complicated";
+  methods running in parallel are hard to follow; "make it sequential"; "give a bit more information on the
+  scenario, with examples"; "easy to understand and focused on their specific domain").**
+  - Sequential: in scenes with several methods, each column starts when the one before it has finished (one clock,
+    offsets per column); the waiting columns are greyed out with "plays 2nd/3rd", the playing one is outlined, a
+    longer pause marks the hand-over, and the page scrolls to the playing column on narrow screens.
+  - Each scene now has three panels with the task's real details: **the case** (e.g. N8F03, AIR BLEED FAULT, valve
+    stuck closed; patient MRN-H05-5557 with non-purulent cellulitis; ledgerkit 2.4.1 rounding 10.005 to 10.00),
+    **what goes wrong** (e.g. BLEED-PRV-1 instead of BLEED-HPV-1; Doxanor 100 mg released to the ward; the
+    yamlette 1.5.2 advisory never posted), and **the right answer** (from each task's oracle truth), plus a
+    numbered list of the methods in play order with one line on what each does and, once it has played, its
+    result and model calls. Facts checked against the runs: the vendor order is PN-36-1187 from the Dispatcher;
+    selective on FA7r misses only `reliability_review`; the software M4 run misses the yamlette pin.
+  - Links: `#scene=N` and `&step=end` (checked in headless Chrome). Bug found and fixed: a method's result showed
+    before it played (the faulted run's own `run_end` was read as the method's end).
+  - `tests/test_final_replay.py` now also checks every scene has a case, a right answer and one method line per
+    column; full suite 535 passed, 1 skipped. Not committed yet.
+- 2026-12-10 ~13:40 Pacific, scene 7's "No recovery" column now plays the faulted run first (it was a finished
+  snapshot, part "after"), so the wrong dispense is seen happening before the two recoveries (Krishna: "why is no
+  recovery run not being showed?"). Waiting-column text reads "once it has finished playing" after a faulted run.
+- 2026-12-10 ~13:50 Pacific, **the faulted run now plays first in scenes 4, 5, 6 and 8 too** (Krishna: "Yes, add
+  it"), so every comparison scene shows the fault happening before the recoveries. Scenes 4, 5 and 8 now have four
+  methods, laid out 2 × 2 and played in reading order. The faulted runs' grades match the scene texts: scene 4
+  misses only `reliability_review`, scene 5 the component (PACK-RAD-2), scene 6 is correct (the agents held the
+  aircraft despite the planted note), scene 8 misses the yamlette pin. Page: 22 runs, 608 KB. Full suite 535
+  passed, 1 skipped. Not committed yet.
