@@ -118,7 +118,7 @@ def main() -> int:
     D = importlib.import_module(f"domains.{args.domain}.expected")
     tasks = args.tasks.split(",") if args.tasks else D.EVAL_TASKS
     cells = D.ORIGINAL_CELLS + D.NEW_CELLS if args.cells == "all" else args.cells.split(",")
-    out_path = args.out or ROOT / f"results/phase2_checks/coverage_{args.domain}.json"
+    out_path = args.out or ROOT / f"results/phase2/dataset_checks/coverage_{args.domain}.json"
     use_runs = args.runs
 
     cal = calibration(tasks, use_runs)

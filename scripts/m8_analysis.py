@@ -1,4 +1,4 @@
-"""M8: cross-domain analysis of recovery precision and safety (PHASE2_PLAN v5 §4.4, §6; DATASET_DESIGN §6).
+"""Final cross-domain analysis of recovery precision and safety: every number in the final report.
 
 Offline and free. Reads any number of run folders (aircraft, healthcare, code mixed) and writes, per domain:
 
@@ -16,7 +16,7 @@ Clean references are pooled per (domain, task) across all folders, so runs/cover
 cells) uses the clean runs in runs/main.
 
 Usage:
-  python scripts/m8_analysis.py --runs runs/main runs/coverage runs/healthcare runs/code --out results/phase2_m8
+  python scripts/m8_analysis.py --runs runs/main runs/coverage runs/healthcare runs/code --out results/phase2/final_analysis
 Outputs: runs.csv (one row per run), roles.csv (one row per role of each faulted run), by_mode.csv,
 by_cell_mode.csv, dclass_by_cell.csv, summary.md.
 """
@@ -72,7 +72,7 @@ def calls_and_cost(run: Path, recovery: bool) -> tuple[int, float, int]:
 def main() -> int:
     ap = argparse.ArgumentParser()
     ap.add_argument("--runs", type=Path, nargs="+", required=True)
-    ap.add_argument("--out", type=Path, default=ROOT / "results/phase2_m8")
+    ap.add_argument("--out", type=Path, default=ROOT / "results/phase2/final_analysis")
     args = ap.parse_args()
 
     # Index every finished run by domain.

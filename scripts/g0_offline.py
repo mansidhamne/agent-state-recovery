@@ -12,7 +12,7 @@ It also reports the noise floor: how often a clean run's own fingerprint is miss
 clean runs of its task (leave-one-out), i.e. how often G0 would call clean work "affected".
 
 Usage:
-  python scripts/g0_offline.py --runs runs/main --out results/phase2_checks/g0_offline.json
+  python scripts/g0_offline.py --runs runs/main --out results/phase2/dataset_checks/g0_offline.json
   python scripts/g0_offline.py --domain healthcare --runs runs/healthcare --out .../g0_healthcare.json
   python scripts/g0_offline.py --runs runs/coverage --clean-runs runs/main --out .../g0_coverage.json
 
@@ -76,7 +76,7 @@ def main() -> int:
     ap.add_argument("--domain", default="aircraft", choices=["aircraft", "healthcare", "code"])
     ap.add_argument("--clean-runs", type=Path, action="append", default=[],
                     help="more folders whose clean runs join the reference set; repeatable")
-    ap.add_argument("--out", type=Path, default=ROOT / "results/phase2_checks/g0_offline.json")
+    ap.add_argument("--out", type=Path, default=ROOT / "results/phase2/dataset_checks/g0_offline.json")
     args = ap.parse_args()
     global CREW
     dom = domain.set_active(args.domain)   # the taint closure's completeness rule reads the active domain

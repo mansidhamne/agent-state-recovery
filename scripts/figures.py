@@ -2,7 +2,7 @@
 
 F1 propagation heatmap, F2 adversarial funnel, F3 correctness against cost, F4 example trace,
 F7 effects that `pass` does not show. Writes PDF and PNG files. Example:
-figures.py --runs-csv results/phase1_tables/runs.csv --runs runs/main --out results/phase1_figures
+figures.py --runs-csv results/phase1/tables/runs.csv --runs runs/main --out results/phase1/figures
 """
 from __future__ import annotations
 
@@ -260,9 +260,9 @@ def f4_trace(runs: Path, out: Path, run_id: str) -> None:
 
 def main() -> int:
     parser = argparse.ArgumentParser()
-    parser.add_argument("--runs-csv", type=Path, default=ROOT / "results/phase1_tables/runs.csv")
+    parser.add_argument("--runs-csv", type=Path, default=ROOT / "results/phase1/tables/runs.csv")
     parser.add_argument("--runs", type=Path, default=ROOT / "runs/main")
-    parser.add_argument("--out", type=Path, default=ROOT / "results/phase1_figures")
+    parser.add_argument("--out", type=Path, default=ROOT / "results/phase1/figures")
     parser.add_argument("--trace-run", default="T03__FA1xA1__M0__observe__r0")
     args = parser.parse_args()
     df = pd.read_csv(args.runs_csv)

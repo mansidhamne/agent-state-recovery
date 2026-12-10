@@ -6,20 +6,11 @@ runs/
 .env
 *.env
 !tasks/**/secrets/*.env
-/docs/
 .DS_Store
 
-# Mansi's archive of the raw Phase 1 runs (unpacked into runs/main)
-runs_main.tgz
-
-# Krishna's archive of the 432 Phase 2 recoveries (K1/K2 live, 2026-12-06), for Mansi
-runs_phase2_k1.tgz
-
-# Overleaf upload bundle of the report (regenerate from report/)
-report/*_overleaf.zip
-
-# Krishna's local report draft (moved aside 2026-12-09 when Mansi's report/ was pulled); kept local for now
+# Run archives exchanged between machines, and local-only folders
+*.tgz
+_local_archive/
+Claude outputs/
+report/*.zip
 report_krishna_local/
-
-# K9 run archives exchanged between Krishna and Mansi (2026-12-09)
-runs_k9_*.tgz

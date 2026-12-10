@@ -13,9 +13,9 @@ Dev tasks are dropped unless --include-dev (dev runs are never reported).
 over-invalidation for every recovery whose faulted run G0 judged, and under-invalidation for the
 recoveries g0_offline.py has judged itself (rows 5a, 5b; METRICS.md).
 
-    python scripts/analyze.py --runs runs/main --out results/phase2_tables
-    python scripts/headline_tables.py --runs-csv results/phase2_tables/runs.csv \
-        --g0 results/phase2_checks/g0_join.csv
+    python scripts/analyze.py --runs runs/main --out results/archive/phase2_tables
+    python scripts/headline_tables.py --runs-csv results/archive/phase2_tables/runs.csv \
+        --g0 results/phase2/dataset_checks/g0_join.csv
 """
 from __future__ import annotations
 

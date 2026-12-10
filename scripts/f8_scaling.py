@@ -15,8 +15,8 @@ agent reading two files, searching three times, posting twice and writing once. 
 
 Real runs are overlaid from a runs.csv (n_events, taint_ms, log_overhead_ns, bytes_per_event).
 
-    python scripts/f8_scaling.py --runs-csv results/phase2_tables/runs.csv \\
-        --out results/phase2_checks/f8_scaling.json --fig results/phase2_figures/F8_scaling
+    python scripts/f8_scaling.py --runs-csv results/archive/phase2_tables/runs.csv \\
+        --out results/phase2/dataset_checks/f8_scaling.json --fig results/phase2/scaling/F8_scaling
 
 Timings are wall-clock medians over --reps repetitions on this machine; they show growth, not
 absolute speed. Writes the JSON summary and the figure (PDF and PNG).
@@ -174,8 +174,8 @@ def main() -> int:
     ap.add_argument("--rc-max", type=int, default=3000, help="largest size for static retrieval-closure")
     ap.add_argument("--reps", type=int, default=3)
     ap.add_argument("--runs-csv", type=Path)
-    ap.add_argument("--out", type=Path, default=ROOT / "results/phase2_checks/f8_scaling.json")
-    ap.add_argument("--fig", type=Path, default=ROOT / "results/phase2_figures/F8_scaling")
+    ap.add_argument("--out", type=Path, default=ROOT / "results/phase2/dataset_checks/f8_scaling.json")
+    ap.add_argument("--fig", type=Path, default=ROOT / "results/phase2/scaling/F8_scaling")
     args = ap.parse_args()
     domain.set_active("aircraft")
 

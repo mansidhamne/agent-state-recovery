@@ -2,8 +2,8 @@
 
 Writes recovery_table.tex (booktabs) and recovery_table.md next to the input file, and
 stress_table.tex and stress_table.md when the stress cells (doc section 7.4) have runs.
-Example: report_tables.py --runs-csv results/matrix_tables2/runs.csv
-Phase 2: report_tables.py --runs-csv results/phase2_tables/runs.csv --modes M0,M1,M2,M3,M4,M4-window
+Example: report_tables.py --runs-csv results/archive/matrix_tables2/runs.csv
+Phase 2: report_tables.py --runs-csv results/archive/phase2_tables/runs.csv --modes M0,M1,M2,M3,M4,M4-window
 (the default --modes is Phase 1's M0-M3, so Phase 1 tables rebuild unchanged). The eight Phase 2
 headline metrics are built separately by headline_tables.py.
 """
@@ -156,7 +156,7 @@ def build(panels: list[tuple[str, pd.DataFrame]], caption: str, label: str) -> t
 
 def main() -> int:
     parser = argparse.ArgumentParser()
-    parser.add_argument("--runs-csv", type=Path, default=ROOT / "results/matrix_tables2/runs.csv")
+    parser.add_argument("--runs-csv", type=Path, default=ROOT / "results/archive/matrix_tables2/runs.csv")
     parser.add_argument("--modes", default=",".join(MODES), help="comma separated table columns")
     args = parser.parse_args()
     MODES[:] = args.modes.split(",")

@@ -194,7 +194,7 @@ def main() -> int:
     if d.name != "aircraft":
         cfg.update(dev_tasks=list(d.dev_tasks), cells=list(d.faults))
         args.runs = args.runs if args.runs != ROOT / "runs/poc" else ROOT / f"runs/poc_{d.name}"
-    args.out = args.out or ROOT / ("results/poc_gate.json" if d.name == "aircraft" else f"results/poc_gate_{d.name}.json")
+    args.out = args.out or ROOT / ("results/archive/poc_gate.json" if d.name == "aircraft" else f"results/archive/poc_gate_{d.name}.json")
     partial = not faults_available()
     tasks = cfg["dev_tasks"]
     model = "scripted" if args.backend == "scripted" else model_cfg["model"]

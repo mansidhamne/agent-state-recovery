@@ -13,7 +13,7 @@ For every faulted M0 run in --runs:
 
 `runs/` is only read; the repair works on copies in a temporary directory.
 
-    PYTHONPATH=src python scripts/check_m4_offline.py --runs runs/main --out results/phase2_checks/m4_offline.json
+    PYTHONPATH=src python scripts/check_m4_offline.py --runs runs/main --out results/phase2/dataset_checks/m4_offline.json
 """
 from __future__ import annotations
 
