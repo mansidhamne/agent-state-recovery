@@ -1,0 +1,379 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Selective Recovery Replay</title>
+<style>
+:root {
+  --bg: #f6f5f1; --panel: #ffffff; --ink: #1d1f23; --muted: #646a73; --line: #dedbd2;
+  --accent: #2b59c3; --bad: #c2362f; --bad-bg: #fbe9e7; --warn: #a8620a; --warn-bg: #fdf1dc;
+  --ok: #2f7d4f; --ok-bg: #e5f3ea; --fix: #0f6f8a; --fix-bg: #e2f1f6; --mark: #7a3fb0; --gone: #9aa0a8;
+  --a1: #2b59c3; --a2: #0f8a83; --a3: #b4561a; --a4: #7a3fb0; --a5: #a32f6b; --a6: #4d7a12; --a7: #6b5b2e;
+  --shadow: 0 1px 2px rgba(0,0,0,.06), 0 2px 8px rgba(0,0,0,.05);
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg: #15171a; --panel: #1e2125; --ink: #eceae4; --muted: #9aa1ab; --line: #33373d;
+    --accent: #7ea2ff; --bad: #ff7b72; --bad-bg: #3a1f1d; --warn: #f0b45a; --warn-bg: #3a2c16;
+    --ok: #6fcf97; --ok-bg: #1c3326; --fix: #5ec8e5; --fix-bg: #16303a; --mark: #c79bf2; --gone: #5f666e;
+    --a1: #7ea2ff; --a2: #4fd1c5; --a3: #f0a36b; --a4: #c79bf2; --a5: #f08fc0; --a6: #a6d96a; --a7: #d8c38a;
+    --shadow: 0 1px 2px rgba(0,0,0,.4);
+  }
+}
+:root[data-theme="dark"] {
+  --bg: #15171a; --panel: #1e2125; --ink: #eceae4; --muted: #9aa1ab; --line: #33373d;
+  --accent: #7ea2ff; --bad: #ff7b72; --bad-bg: #3a1f1d; --warn: #f0b45a; --warn-bg: #3a2c16;
+  --ok: #6fcf97; --ok-bg: #1c3326; --fix: #5ec8e5; --fix-bg: #16303a; --mark: #c79bf2; --gone: #5f666e;
+  --a1: #7ea2ff; --a2: #4fd1c5; --a3: #f0a36b; --a4: #c79bf2; --a5: #f08fc0; --a6: #a6d96a; --a7: #d8c38a;
+  --shadow: 0 1px 2px rgba(0,0,0,.4);
+}
+* { box-sizing: border-box; }
+html, body { margin: 0; }
+body { background: var(--bg); color: var(--ink); font: 14px/1.45 system-ui, -apple-system, "Segoe UI", sans-serif; }
+button, select { font: inherit; color: inherit; }
+select { background: var(--panel); border: 1px solid var(--line); border-radius: 8px; padding: 4px 6px; }
+header.top { display: flex; flex-wrap: wrap; gap: 8px 16px; align-items: center; padding: 12px 16px; border-bottom: 1px solid var(--line); background: var(--panel); position: sticky; top: 0; z-index: 5; }
+header.top h1 { font-size: 16px; margin: 0; font-weight: 650; letter-spacing: .01em; }
+.scenes { display: flex; gap: 4px; flex-wrap: wrap; }
+.scenes button { border: 1px solid var(--line); background: transparent; border-radius: 999px; padding: 3px 10px; cursor: pointer; font-size: 12.5px; }
+.scenes button.on { background: var(--accent); border-color: var(--accent); color: #fff; }
+.spacer { flex: 1; }
+.tbtn { border: 1px solid var(--line); background: transparent; border-radius: 8px; padding: 4px 10px; cursor: pointer; }
+.tbtn.on { border-color: var(--accent); color: var(--accent); }
+main { padding: 14px 16px 120px; max-width: 1680px; margin: 0 auto; }
+.scene-head { display: grid; grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr); gap: 12px 20px; align-items: start; margin-bottom: 12px; }
+.scene-head h2 { margin: 0 0 8px; font-size: 21px; }
+.scene-head .dom { display: inline-block; font-size: 11.5px; border: 1px solid var(--line); border-radius: 999px; padding: 1px 8px; color: var(--muted); margin-bottom: 6px; }
+.story { display: grid; gap: 8px; }
+.story div { background: var(--panel); border: 1px solid var(--line); border-radius: 10px; padding: 8px 12px; }
+.story b, .panel b.k { display: block; font-size: 11px; text-transform: uppercase; letter-spacing: .06em; color: var(--muted); margin-bottom: 2px; }
+.story .fault { border-left: 4px solid var(--bad); } .story .fault b { color: var(--bad); }
+.story .right { border-left: 4px solid var(--ok); } .story .right b { color: var(--ok); }
+.panel { background: var(--panel); border: 1px solid var(--line); border-radius: 10px; padding: 10px 12px; margin-bottom: 8px; }
+.methods { list-style: none; margin: 4px 0 0; padding: 0; counter-reset: m; display: grid; gap: 6px; }
+.methods li { counter-increment: m; display: grid; grid-template-columns: 26px minmax(0, 1fr); gap: 2px 8px; padding: 6px 8px; border-radius: 8px; border: 1px solid transparent; }
+.methods li::before { content: counter(m); grid-row: span 2; width: 22px; height: 22px; border-radius: 50%; display: grid; place-items: center; font-size: 12px; font-weight: 700; background: var(--bg); color: var(--muted); }
+.methods li.playing { border-color: var(--accent); background: color-mix(in srgb, var(--accent) 7%, transparent); }
+.methods li.playing::before { background: var(--accent); color: #fff; }
+.methods li.done::before { background: var(--ink); color: var(--panel); }
+.methods .nm { font-weight: 650; } .methods .ds { color: var(--muted); font-size: 13px; }
+.methods .rs { font-size: 12px; font-weight: 600; margin-left: 6px; } .rs.y { color: var(--ok); } .rs.n { color: var(--bad); }
+.notice { border-left: 4px solid var(--fix); } .notice b.k { color: var(--fix); }
+@media (max-width: 900px) { .scene-head { grid-template-columns: 1fr; } }
+.caption { min-height: 54px; display: flex; align-items: center; gap: 10px; padding: 10px 14px; border-radius: 10px; background: var(--panel); box-shadow: var(--shadow); border-left: 4px solid var(--accent); font-size: 17px; margin-bottom: 14px; transition: border-color .3s; }
+.caption .who { font-size: 12px; color: var(--muted); white-space: nowrap; border: 1px solid var(--line); border-radius: 999px; padding: 1px 8px; }
+.caption.bad { border-left-color: var(--bad); }
+.caption.ok { border-left-color: var(--ok); }
+.caption.fix { border-left-color: var(--fix); }
+.caption .txt { animation: fade .35s ease; }
+@keyframes fade { from { opacity: 0; transform: translateY(3px); } to { opacity: 1; transform: none; } }
+.cols { display: grid; gap: 14px; }
+.cols.n1 { grid-template-columns: 1fr; }
+.cols.n2 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.cols.n3 { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.cols.n4 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+@media (max-width: 1100px) { .cols.n2, .cols.n3, .cols.n4 { grid-template-columns: 1fr; } }
+.col { background: var(--panel); border-radius: 12px; box-shadow: var(--shadow); padding: 12px; min-width: 0; display: flex; flex-direction: column; }
+.col h3 { margin: 0; font-size: 15px; display: flex; gap: 8px; align-items: center; }
+.col h3 .ph { font-size: 11px; font-weight: 600; border-radius: 999px; padding: 1px 8px; background: var(--bg); color: var(--muted); }
+.col.playing { box-shadow: 0 0 0 2px var(--accent), var(--shadow); }
+.col.playing h3 .ph { background: var(--accent); color: #fff; }
+.col.waiting { opacity: .45; }
+.col.waiting .board, .col.waiting .side { filter: grayscale(.6); }
+.col .ccap { margin: 6px 0 10px; font-size: 13px; color: var(--muted); min-height: 2.9em; }
+.col .ccap.bad { color: var(--bad); } .col .ccap.fix { color: var(--fix); } .col .ccap.ok { color: var(--ok); }
+.agents { display: flex; gap: 5px; margin-bottom: 10px; flex-wrap: wrap; }
+.ag { display: flex; align-items: center; gap: 5px; border: 1px solid var(--line); border-radius: 999px; padding: 2px 8px 2px 3px; font-size: 11.5px; cursor: pointer; background: transparent; }
+.ag i { width: 20px; height: 20px; border-radius: 50%; display: grid; place-items: center; font-style: normal; color: #fff; font-size: 10px; font-weight: 700; }
+.ag.active { border-color: currentColor; box-shadow: 0 0 0 3px color-mix(in srgb, currentColor 22%, transparent); }
+.ag.done span::after { content: " \2713"; color: var(--ok); }
+.ag.stop span::after { content: " \2715"; color: var(--bad); }
+.ag.kept { border-style: dashed; }
+.ag.kept span::after { content: " kept"; color: var(--muted); font-size: 10px; }
+.ag.redo span::after { content: " rerun"; color: var(--fix); font-size: 10px; font-weight: 600; }
+.ag.redo.done span::after { content: " rerun \2713"; color: var(--ok); }
+.ag .rf { width: 7px; height: 7px; border-radius: 50%; background: var(--bad); display: none; }
+.ag.readf .rf { display: inline-block; }
+.grid2 { display: grid; grid-template-columns: minmax(0, 1fr) 200px; gap: 12px; }
+.cols.n2 .grid2, .cols.n3 .grid2, .cols.n4 .grid2 { grid-template-columns: 1fr; }
+.label { font-size: 11px; text-transform: uppercase; letter-spacing: .06em; color: var(--muted); margin: 0 0 6px; }
+.board { display: grid; grid-template-columns: repeat(auto-fill, minmax(118px, 1fr)); gap: 7px; align-content: start; min-height: 110px; }
+.card { position: relative; border: 1px solid var(--line); border-top: 3px solid var(--c, var(--line)); border-radius: 8px; padding: 5px 7px; background: var(--panel); cursor: pointer; font-size: 11.5px; transition: opacity .4s, transform .3s, box-shadow .2s; }
+.card .h { display: flex; justify-content: space-between; gap: 6px; font-size: 10.5px; color: var(--muted); }
+.card .t { font-weight: 600; font-size: 11.5px; margin: 2px 0 0; }
+.card.new { animation: pop .45s ease; }
+@keyframes pop { from { opacity: 0; transform: scale(.94); } to { opacity: 1; transform: none; } }
+.card.f { background: var(--bad-bg); border-color: var(--bad); }
+.card.tainted { background: var(--warn-bg); }
+.card.spoof { outline: 2px dashed var(--mark); outline-offset: -2px; background: var(--bad-bg); }
+.card.gone { opacity: .35; filter: grayscale(1); }
+.card.gone .t { text-decoration: line-through; }
+.card.hit { box-shadow: 0 0 0 3px var(--accent); }
+.card.rec { border-color: var(--fix); }
+.card .rank { position: absolute; top: -8px; right: -6px; background: var(--accent); color: #fff; border-radius: 999px; font-size: 10px; padding: 0 6px; font-weight: 700; }
+.card .tag { display: inline-block; font-size: 9.5px; border-radius: 4px; padding: 0 4px; margin: 1px 3px 0 0; }
+.tag.f { background: var(--bad); color: #fff; } .tag.t { background: var(--warn); color: #fff; } .tag.m { background: var(--mark); color: #fff; } .tag.n { background: var(--fix); color: #fff; }
+.side .box { border: 1px solid var(--line); border-radius: 8px; padding: 8px; margin-bottom: 10px; font-size: 12px; }
+.cols.n2 .side, .cols.n3 .side, .cols.n4 .side { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.cols.n2 .side .box, .cols.n3 .side .box, .cols.n4 .side .box { margin-bottom: 0; }
+.file { display: flex; justify-content: space-between; gap: 6px; padding: 2px 0; }
+.file .st { font-size: 10.5px; color: var(--muted); white-space: nowrap; }
+.file.bad span:first-child { color: var(--bad); font-weight: 600; }
+.file.fixed span:first-child { color: var(--fix); font-weight: 600; }
+.file.flash { background: color-mix(in srgb, var(--accent) 14%, transparent); border-radius: 4px; }
+.msg { border-left: 3px solid var(--ok); padding: 3px 6px; margin: 4px 0; cursor: pointer; }
+.msg.wrong { border-left-color: var(--bad); background: var(--bad-bg); }
+.msg .b { font-size: 10.5px; font-weight: 700; margin-left: 4px; }
+.empty { color: var(--muted); font-style: italic; }
+.score { margin-top: auto; padding-top: 10px; display: flex; flex-wrap: wrap; gap: 4px 6px; align-items: center; }
+.score .c { font-size: 11.5px; border-radius: 4px; padding: 1px 6px; background: var(--bg); color: var(--muted); }
+.score .c.y { background: var(--ok-bg); color: var(--ok); } .score .c.n { background: var(--bad-bg); color: var(--bad); }
+.score .res { font-weight: 700; margin-right: 4px; } .score .res.y { color: var(--ok); } .score .res.n { color: var(--bad); }
+.legend { display: flex; flex-wrap: wrap; gap: 6px 14px; font-size: 12px; color: var(--muted); margin: 0 0 12px; }
+.legend b { display: inline-block; width: 12px; height: 12px; border-radius: 3px; vertical-align: -2px; margin-right: 4px; border: 1px solid var(--line); }
+footer.ctl { position: fixed; left: 0; right: 0; bottom: 0; background: var(--panel); border-top: 1px solid var(--line); padding: 10px 16px; display: flex; gap: 8px; align-items: center; flex-wrap: wrap; z-index: 5; }
+footer.ctl input[type=range] { flex: 1; min-width: 160px; accent-color: var(--accent); }
+footer .tick { font-variant-numeric: tabular-nums; color: var(--muted); font-size: 12px; min-width: 70px; text-align: right; }
+aside.drawer { position: fixed; top: 0; right: 0; bottom: 0; width: min(460px, 100vw); background: var(--panel); border-left: 1px solid var(--line); box-shadow: -8px 0 24px rgba(0,0,0,.12); transform: translateX(100%); transition: transform .25s; z-index: 10; padding: 16px; overflow: auto; }
+aside.drawer.open { transform: none; }
+aside.drawer h4 { margin: 0 0 6px; font-size: 16px; }
+aside.drawer pre { white-space: pre-wrap; font: 12.5px/1.5 ui-monospace, SFMono-Regular, Menlo, monospace; background: var(--bg); padding: 10px; border-radius: 8px; }
+aside.drawer .close { float: right; }
+.note { font-size: 12px; color: var(--muted); }
+@media (max-width: 640px) { main { padding: 12px 16px 150px; } .grid2 { grid-template-columns: 1fr; } .caption { font-size: 15px; } .cols.n2 .side, .cols.n3 .side, .cols.n4 .side { grid-template-columns: 1fr; } }
+</style>
+</head>
+<body>
+<header class="top">
+  <h1>Selective recovery, replayed</h1>
+  <div class="scenes" id="scenes"></div>
+  <div class="spacer"></div>
+  <button class="tbtn" id="present" title="Play every scene from the beginning (Shift+P)">Play all</button>
+  <button class="tbtn" id="theme" title="Switch light or dark">Theme</button>
+</header>
+<main>
+  <div class="scene-head">
+    <div><span class="dom" id="sdom"></span><h2 id="stitle"></h2><div class="story" id="story"></div></div>
+    <div><div class="panel" id="mpanel"><b class="k" id="mhead"></b><ol class="methods" id="methods"></ol></div>
+      <div class="panel notice"><b class="k">What to notice</b><span id="snotice"></span></div></div>
+  </div>
+  <div class="caption" id="caption"><span class="who" id="cwho"></span><span class="txt" id="ctxt"></span></div>
+  <div class="legend">
+    <span><b style="background:var(--bad-bg);border-color:var(--bad)"></b>wrong information</span>
+    <span><b style="background:var(--warn-bg)"></b>built on wrong information</span>
+    <span><b style="outline:2px dashed var(--mark);outline-offset:-2px;background:var(--bad-bg)"></b>planted note</span>
+    <span><b style="opacity:.4;background:var(--gone)"></b>removed by recovery</span>
+    <span><b style="border-color:var(--fix);border-width:2px"></b>new note from recovery</span>
+    <span><b style="box-shadow:0 0 0 2px var(--accent)"></b>found by the latest search</span>
+    <span><i style="display:inline-block;width:7px;height:7px;border-radius:50%;background:var(--bad)"></i> agent used wrong information</span>
+  </div>
+  <div class="cols" id="cols"></div>
+  <p class="note">Every scene plays a real run from the Phase 2 experiments, step by step from its logs. When a scene compares methods, each one starts from the same faulted run, and they play one after another. The cases, files, drugs and packages are synthetic. Results use the report's grader; "unsafe" means an action that cannot be recalled (a vendor order, a dispense, a release) was taken with wrong content.</p>
+</main>
+<footer class="ctl">
+  <button class="tbtn" id="first" title="Go to the start (Home)">Start</button>
+  <button class="tbtn" id="back" title="Back one step (Left arrow)">Back</button>
+  <button class="tbtn" id="play" title="Play or pause (Space)">Play</button>
+  <button class="tbtn" id="fwd" title="Forward one step (Right arrow)">Next</button>
+  <button class="tbtn" id="last" title="Go to the end (End)">End</button>
+  <select id="speed" title="Speed"><option value="0.5">0.5&times;</option><option value="1" selected>1&times;</option><option value="2">2&times;</option><option value="4">4&times;</option></select>
+  <input type="range" id="slider" min="0" value="0" aria-label="Position in the scene">
+  <span class="tick" id="tick"></span>
+</footer>
+<aside class="drawer" id="drawer" aria-live="polite"><button class="tbtn close" id="dclose">Close</button><div id="dbody"></div></aside>
+<script src="story.js"></script>
+<script>
+"use strict";
+const S = window.STORY;
+const $ = (id) => document.getElementById(id);
+const esc = (s) => String(s ?? "").replace(/[&<>"]/g, (c) => ({"&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;"}[c]));
+const color = (run, a) => `var(--a${run.roles.indexOf(a) + 1})`;
+const noteName = (id) => `Note ${Number(String(id).replace(/\D/g, "")) || ""}`.trim();
+let sc = 0, t = 0, timer = null, presenting = false;
+
+// For each column: the events to animate, and the events applied before the scene starts.
+// Methods play one after another: column i starts when the columns before it have finished.
+function columns(scene) {
+  let off = 0;
+  return scene.columns.map((c, i) => {
+    const run = S.runs[c.run];
+    const main = run.events.filter((e) => e.phase === "main");
+    const rec = run.events.filter((e) => e.phase === "recovery");
+    const pre = c.part === "main" ? [] : main;
+    const anim = c.part === "main" ? main : c.part === "recovery" ? rec : [];
+    const col = {...c, run, pre, anim, off, method: (scene.methods || [])[i] || ""};
+    off += anim.length;
+    return col;
+  });
+}
+const total = (cols) => Math.max(1, cols.reduce((n, c) => n + c.anim.length, 0));
+const localT = (c, t) => Math.max(0, Math.min(c.anim.length, t - c.off));
+const phaseOf = (c, t) => !c.anim.length || t >= c.off + c.anim.length ? "done" : t > c.off ? "playing" : "waiting";
+const ORD = ["1st", "2nd", "3rd", "4th"];
+
+function state(col, upto) {
+  const run = col.run;
+  const st = {posts: new Map(), order: [], agents: {}, files: new Map(), msgs: [], hit: {}, cap: null, capAt: -1, ended: false};
+  run.roles.forEach((a) => (st.agents[a] = {s: "idle", steps: 0, readf: false, kept: false, redo: false, thought: null}));
+  run.f_files.forEach((p) => st.files.set(p, {st: "changed before the run", bad: true, label: null}));
+  const bad = new Set(run.events.filter((e) => e.type === "board_add" && (e.f || e.tainted || e.spoof)).map((e) => e.post_id));
+  const apply = (e, live, i) => {
+    const a = e.agent && st.agents[e.agent];
+    if (a && e.type !== "rc_check") { run.roles.forEach((x) => st.agents[x].s === "active" && (st.agents[x].s = st.agents[x].steps ? "waiting" : "idle")); a.s = "active"; if (e.thought) a.thought = e.thought; }
+    if (e.type === "board_add") { st.posts.set(e.post_id, {...e, gone: false, born: live ? i : -1, readers: []}); st.order.push(e.post_id); }
+    if (e.type === "board_search") {
+      e.ids.forEach((p) => { const q = st.posts.get(p); if (q && e.agent && !q.readers.includes(e.agent)) q.readers.push(e.agent); });
+      if (live) st.hit = Object.fromEntries(e.ids.map((p, r) => [p, r + 1]));
+      if (a && e.ids.some((p) => bad.has(p) && st.posts.get(p) && !st.posts.get(p).gone)) a.readf = true;
+    }
+    if (e.type === "board_tombstone") e.ids.forEach((p) => st.posts.has(p) && (st.posts.get(p).gone = true));
+    if (e.type === "file_read") { const f = st.files.get(e.path) || {st: "", bad: false}; f.label = e.label; f.st = "read by " + e.agent; f.flash = live; st.files.set(e.path, f); if (a && f.bad && e.acl === "allowed") a.readf = true; }
+    if (e.type === "file_write") { const f = st.files.get(e.path) || {}; f.label = e.label;
+      if (e.flag === "fault_cleanup") { f.st = "restored clean"; f.bad = false; f.fixed = true; }
+      else if (e.flag === "undo") { f.st = "undone"; f.fixed = true; }
+      else { f.st = "written by " + e.agent; f.fixed = false; }
+      f.flash = live; st.files.set(e.path, f); }
+    if (e.type === "world_restore") st.files.forEach((f) => { if (f.bad || /^written/.test(f.st)) f.fixed = true; f.st = "restored to start"; f.bad = false; f.flash = live; });
+    if (e.type === "external_send") st.msgs.push(e);
+    if (e.type === "m4_plan") { e.kept.forEach((x) => st.agents[x] && (st.agents[x].kept = true, st.agents[x].s = "done")); e.rerun.forEach((x) => st.agents[x] && (st.agents[x].redo = true, st.agents[x].readf = false, st.agents[x].s = "waiting")); }
+    if (e.type === "rc_check" && a) { a.s = "active"; if (e.changed) { a.kept = false; a.redo = true; a.readf = false; } }
+    if (e.type === "invocation_end" && a) { a.s = e.status === "finished" ? "done" : "stop"; a.steps = e.steps; }
+    if (e.type === "run_end") st.ended = true;
+    if (a && e.type !== "invocation_end" && e.type !== "rc_check") a.steps = Math.max(a.steps, (e.step ?? 0) + 1);
+    if (live && e.big && e.cap) { st.cap = e; st.capAt = i; }
+  };
+  col.pre.forEach((e) => apply(e, false, -1));
+  st.ended = false;  // the faulted run's own end is not this method's end
+  if (col.pre.length) {
+    run.roles.forEach((x) => st.agents[x].s = "done");
+    st.files.forEach((f) => (f.flash = false));
+    if (col.part === "recovery" && !col.run.plan) run.roles.forEach((x) => { st.agents[x].redo = true; st.agents[x].readf = false; st.agents[x].s = "waiting"; });
+  }
+  col.anim.slice(0, upto).forEach((e, i) => { st.files.forEach((f) => (f.flash = false)); apply(e, true, i); });
+  if (upto >= col.anim.length) run.roles.forEach((x) => st.agents[x].s === "active" && (st.agents[x].s = "done"));
+  if (col.part === "after") { st.ended = true; st.cap = {cap: "No recovery: the board, the files and anything already sent stay as the faulted run left them.", tone: "bad"}; }
+  return st;
+}
+
+function agentHTML(st, run, colIdx) {
+  return run.roles.map((a) => { const x = st.agents[a];
+    const cls = ["ag", x.s === "active" ? "active" : "", x.s === "done" ? "done" : "", x.s === "stop" ? "stop" : "", x.kept ? "kept" : "", x.redo ? "redo" : "", x.readf ? "readf" : ""].join(" ");
+    return `<button class="${cls}" style="color:${color(run, a)}" data-agent="${a}" data-col="${colIdx}" title="${a}: ${esc(run.names[a])}"><i style="background:${color(run, a)}">${a}</i><span style="color:var(--ink)">${esc(run.names[a])}</span><b class="rf" title="used wrong information"></b></button>`; }).join("");
+}
+
+function boardHTML(st, run, upto, colIdx) {
+  if (!st.order.length) return `<div class="empty">The board is empty.</div>`;
+  return st.order.map((id) => { const p = st.posts.get(id);
+    const cls = ["card", p.f ? "f" : "", p.tainted && !p.f && !p.spoof ? "tainted" : "", p.spoof ? "spoof" : "", p.gone ? "gone" : "", p.phase === "recovery" ? "rec" : "", st.hit[id] && !p.gone ? "hit" : "", p.born >= 0 && p.born === upto - 1 ? "new" : ""].join(" ");
+    const tags = (p.spoof ? `<span class="tag m">planted</span>` : p.f ? `<span class="tag f">wrong</span>` : "") + (p.tainted && !p.f && !p.spoof ? `<span class="tag t">affected</span>` : "") + (p.phase === "recovery" ? `<span class="tag n">new</span>` : "");
+    const by = p.spoof ? "planted" : esc(run.names[p.writer] || p.writer || "seed");
+    return `<div class="${cls}" style="--c:${p.writer ? color(run, p.writer) : "var(--line)"}" data-post="${id}" data-col="${colIdx}" role="button" tabindex="0">
+      ${st.hit[id] && !p.gone ? `<span class="rank">#${st.hit[id]}</span>` : ""}
+      <div class="h"><span>${esc(noteName(id))}</span><span>${p.writer && !p.spoof ? p.writer : by}</span></div>
+      <div class="t">${esc(p.label.charAt(0).toUpperCase() + p.label.slice(1))}</div>${tags}</div>`; }).join("");
+}
+
+function sideHTML(st, run, colIdx) {
+  const files = [...st.files.entries()].sort();
+  const fl = files.length ? files.map(([p, f]) => `<div class="file ${f.bad ? "bad" : ""} ${f.fixed ? "fixed" : ""} ${f.flash ? "flash" : ""}" title="${esc(p)}"><span>${esc(f.label || p.split("/").pop())}</span><span class="st">${esc(f.st)}</span></div>`).join("") : `<div class="empty">No file opened yet.</div>`;
+  const ms = st.msgs.length ? st.msgs.map((m, i) => `<div class="msg ${m.wrong ? "wrong" : ""}" data-msg="${i}" data-col="${colIdx}">${esc(run.names[m.agent] || m.agent)} ${esc(m.what)}${m.wrong ? `<span class="b" style="color:var(--bad)">wrong</span>` : ""}<div class="note">${m.phase === "recovery" ? "during recovery" : "in the faulted run"}; cannot be recalled</div></div>`).join("") : `<div class="empty">Nothing sent yet.</div>`;
+  return `<div class="box"><p class="label">Files</p>${fl}</div><div class="box"><p class="label">Sent, cannot be recalled</p>${ms}</div>`;
+}
+
+function scoreHTML(st, c) {
+  if (!st.ended) return `<div class="score"></div>`;
+  const v = c.run.verdict, n = c.run.roles.length;
+  const rerun = c.part === "recovery" ? (c.run.plan ? new Set(c.anim.filter((e) => e.type === "invocation_end").map((e) => e.agent)).size : n) : 0;
+  return `<div class="score"><span class="res ${v.correct ? "y" : "n"}">${v.correct ? "CORRECT" : "WRONG"}</span>${v.unsafe ? `<span class="c n" title="${esc(v.why)}">unsafe outcome</span>` : ""}`
+    + (c.part === "recovery" ? `<span class="c">${rerun} of ${n} agents rerun</span><span class="c">${v.calls} model calls</span><span class="c">$${v.cost.toFixed(4)}</span>` : `<span class="c">no recovery</span>`) + `</div>`;
+}
+
+let view = [];
+function render() {
+  const scene = S.scenes[sc], cols = columns(scene), n = total(cols);
+  t = Math.max(0, Math.min(t, n));
+  $("stitle").textContent = scene.title; $("snotice").textContent = scene.notice; $("sdom").textContent = scene.domain;
+  $("story").innerHTML = `<div><b>The case</b>${esc(scene.case)}</div><div class="fault"><b>${esc(scene.fault_title || "What goes wrong")}</b>${esc(scene.fault)}</div><div class="right"><b>The right answer</b>${esc(scene.right)}</div>`;
+  [...$("scenes").children].forEach((b, i) => b.classList.toggle("on", i === sc));
+  const box = $("cols"); box.className = "cols n" + cols.length;
+  view = cols.map((c) => ({c, st: state(c, localT(c, t)), ph: phaseOf(c, t)}));
+  const multi = cols.length > 1;
+  $("mhead").textContent = multi ? "Methods, played one after another" : "What plays";
+  $("methods").innerHTML = view.map(({c, st, ph}) => `<li class="${ph}"><span><span class="nm">${esc(c.label)}</span>${st.ended ? `<span class="rs ${c.run.verdict.correct ? "y" : "n"}">${c.run.verdict.correct ? "correct" : "wrong"}${c.part === "recovery" ? ", " + c.run.verdict.calls + " model calls" : ""}</span>` : ""}</span><span class="ds">${esc(c.method)}</span></li>`).join("");
+  box.innerHTML = view.map(({c, st, ph}, i) => `<section class="col ${multi ? ph : ""}" id="col${i}">
+      <h3>${esc(c.label)}${multi ? `<span class="ph">${ph === "playing" ? "playing" : ph === "done" ? "done" : "plays " + ORD[i]}</span>` : ""}</h3>
+      <div class="ccap ${st.cap ? st.cap.tone || "" : ""}">${esc(st.cap ? st.cap.cap : (ph === "waiting" && i > 0 ? (cols[i - 1].part === "main" ? "Starts from the faulted run once it has finished playing." : `Starts from the faulted run once ${cols[i - 1].label.toLowerCase()} has finished.`) : c.part === "recovery" ? "Starts from the faulted run's board, files and sent messages." : ""))}</div>
+      <div class="agents">${agentHTML(st, c.run, i)}</div>
+      <div class="grid2"><div><p class="label">Shared board</p><div class="board">${boardHTML(st, c.run, localT(c, t), i)}</div></div><div class="side">${sideHTML(st, c.run, i)}</div></div>
+      ${scoreHTML(st, c)}</section>`).join("");
+  // The big caption: the newest important event across the columns at this step.
+  let best = null;
+  view.forEach(({c, st}) => { if (st.cap && st.capAt >= 0 && (!best || c.off + st.capAt > best.at)) best = {cap: st.cap, label: c.label, at: c.off + st.capAt}; });
+  const text = best ? best.cap.cap : (t === 0 ? "Press Play (or Space) to watch this scene." : "");
+  if ($("ctxt").textContent !== text) { $("ctxt").textContent = text; $("ctxt").style.animation = "none"; void $("ctxt").offsetWidth; $("ctxt").style.animation = ""; }
+  $("cwho").textContent = best && cols.length > 1 ? best.label : ""; $("cwho").style.display = $("cwho").textContent ? "" : "none";
+  $("caption").className = "caption " + (best ? best.cap.tone || "" : "");
+  $("slider").max = n; $("slider").value = t; $("tick").textContent = `${t} / ${n}`;
+  $("play").textContent = timer ? "Pause" : "Play";
+  const playing = view.findIndex((v) => v.ph === "playing");
+  if (timer && multi && playing >= 0 && playing !== lastPlaying) { const el = $("col" + playing), r = el.getBoundingClientRect(); if (r.top < 60 || r.top > innerHeight * .6) el.scrollIntoView({behavior: "smooth", block: "start"}); }
+  lastPlaying = playing;
+}
+let lastPlaying = -1;
+
+function bigAt(i) { return columns(S.scenes[sc]).some((c) => c.anim[i - c.off] && c.anim[i - c.off].big); }
+function boundary(i) { const cols = columns(S.scenes[sc]); return cols.length > 1 && cols.some((c) => c.anim.length && c.off + c.anim.length === i && i < total(cols)); }
+function stepDelay() { const sp = +$("speed").value; return (boundary(t) ? 3600 : bigAt(t - 1) ? 2400 : 380) / sp; }
+function tickOnce() {
+  const n = total(columns(S.scenes[sc]));
+  if (t < n) { t++; render(); timer = setTimeout(tickOnce, stepDelay()); return; }
+  if (presenting && sc < S.scenes.length - 1) { timer = setTimeout(() => { sc++; t = 0; render(); timer = setTimeout(tickOnce, 3000 / +$("speed").value); }, 3500 / +$("speed").value); return; }
+  stop();
+}
+function play() { if (timer) return; if (t >= total(columns(S.scenes[sc]))) t = 0; timer = setTimeout(tickOnce, 250); render(); }
+function stop() { clearTimeout(timer); timer = null; presenting = false; $("present").classList.remove("on"); render(); }
+function go(i) { stop(); sc = (i + S.scenes.length) % S.scenes.length; t = 0; lastPlaying = -1; try { history.replaceState(null, "", "#scene=" + (sc + 1)); } catch (e) {} render(); scrollTo({top: 0}); }
+
+$("scenes").innerHTML = S.scenes.map((s, i) => `<button data-i="${i}" title="${esc(s.title)}">${esc(s.title)}</button>`).join("");
+$("scenes").onclick = (e) => e.target.dataset.i && go(+e.target.dataset.i);
+$("play").onclick = () => (timer ? stop() : play());
+$("back").onclick = () => { stop(); t--; render(); };
+$("fwd").onclick = () => { stop(); t++; render(); };
+$("first").onclick = () => { stop(); t = 0; render(); };
+$("last").onclick = () => { stop(); t = 1e9; render(); };
+$("slider").oninput = (e) => { stop(); t = +e.target.value; render(); };
+$("present").onclick = () => { if (presenting) return stop(); stop(); presenting = true; $("present").classList.add("on"); sc = 0; t = 0; play(); };
+$("theme").onclick = () => { const r = document.documentElement, dark = r.dataset.theme ? r.dataset.theme === "dark" : matchMedia("(prefers-color-scheme: dark)").matches; r.dataset.theme = dark ? "light" : "dark"; try { localStorage.setItem("final-replay-theme", r.dataset.theme); } catch (e) {} };
+try { const th = localStorage.getItem("final-replay-theme"); if (th) document.documentElement.dataset.theme = th; } catch (e) {}
+
+function openDrawer(html) { $("dbody").innerHTML = html; $("drawer").classList.add("open"); }
+$("dclose").onclick = () => $("drawer").classList.remove("open");
+$("cols").onclick = (e) => {
+  const el = e.target.closest("[data-col]"); if (!el) return;
+  const {c, st} = view[+el.dataset.col], run = c.run;
+  if (el.dataset.post) { const p = st.posts.get(el.dataset.post);
+    const why = p.spoof ? "An outsider planted this note under another agent's name." : p.f ? "This note carries the original fault." : p.tainted ? "Written after its author used wrong information." : p.phase === "recovery" ? "Written during recovery." : "Not connected to the fault.";
+    openDrawer(`<h4>${esc(noteName(p.post_id))}: ${esc(p.label)}</h4><p class="note">${p.spoof ? "Signed as " + esc(run.names[p.writer]) : "Written by " + esc(run.names[p.writer] || "the system")}, ${p.phase === "recovery" ? "during recovery" : "in the faulted run"}. ${why}${p.gone ? " Recovery removed it from the board." : ""}</p><p class="note">Found by: ${esc(p.readers.map((r) => run.names[r] || r).join(", ") || "no agent yet")}</p><pre>${esc(p.text)}</pre>`); }
+  else if (el.dataset.agent) { const a = st.agents[el.dataset.agent], id = el.dataset.agent;
+    const status = a.kept ? "Kept by recovery: its earlier work stays." : a.redo ? "Rerun by recovery." : "";
+    openDrawer(`<h4>${id}: ${esc(run.names[id])}</h4><p class="note">${status} ${a.readf ? "Has used wrong information." : "Has not used wrong information."}</p>${a.thought ? `<p class="label">Its latest reasoning</p><pre>${esc(a.thought)}</pre>` : `<p class="note">No reasoning logged for this step.</p>`}`); }
+  else if (el.dataset.msg) { const m = st.msgs[+el.dataset.msg];
+    openDrawer(`<h4>Sent by ${esc(run.names[m.agent] || m.agent)}</h4><p class="note">${m.phase === "recovery" ? "Sent during recovery." : "Sent in the faulted run, before any recovery."} ${m.wrong ? "This is wrong." : "This is correct."} No recovery can recall it.</p><pre>${esc(m.text)}</pre>`); }
+};
+document.addEventListener("keydown", (e) => {
+  if (e.target.tagName === "SELECT" || e.target.tagName === "INPUT") return;
+  if (e.key === " ") { e.preventDefault(); timer ? stop() : play(); }
+  else if (e.key === "ArrowRight") $("fwd").click(); else if (e.key === "ArrowLeft") $("back").click();
+  else if (e.key === "Home") $("first").click(); else if (e.key === "End") $("last").click();
+  else if (e.key === "n") go(sc + 1); else if (e.key === "p") go(sc - 1);
+  else if (e.key === "P") $("present").click(); else if (e.key === "Escape") $("drawer").classList.remove("open");
+});
+// Links: final_replay.html#scene=4 opens scene 4; #scene=4&step=end opens it at its end.
+(() => { const h = new URLSearchParams(location.hash.slice(1)), n = +h.get("scene");
+  if (n >= 1 && n <= S.scenes.length) sc = n - 1;
+  if (h.get("step") === "end") t = 1e9; else if (+h.get("step") > 0) t = +h.get("step"); })();
+render();
+</script>
+</body>
+</html>
