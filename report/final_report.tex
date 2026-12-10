@@ -51,11 +51,12 @@ through that record, hides the notes built on it, undoes the file changes built 
 it reached. A \emph{replay check} catches a damage path that read records cannot see: an agent misled by a note
 that was silently never written. We evaluate it live on three agent teams (aircraft maintenance, hospital
 medication ordering and software release triage), on \TotalRecoveries\ recoveries of the same faulted runs,
-against a ground truth built from each agent's actual claims. With the replay check, selective recovery is as
-correct as a full reset in every domain (\AirReplayCorrect\%, \MedReplayCorrect\% and \SoftReplayCorrect\% of
-recoveries correct, against \AirResetCorrect\%, \MedResetCorrect\% and \SoftResetCorrect\%), never keeps an agent
-the fault had changed, and uses \AirReplayCalls--\MedReplayCalls\% fewer model calls. Without it, a silently
-dropped note defeats selective recovery in up to two thirds of cases. Recording the history costs about 0.1\% of
+against a ground truth built from each agent's actual claims. With the replay check, selective recovery is within
+one percentage point of a full reset's correctness in every domain (\AirReplayCorrect\%, \MedReplayCorrect\% and
+\SoftReplayCorrect\% of recoveries correct, against \AirResetCorrect\%, \MedResetCorrect\% and \SoftResetCorrect\%),
+never keeps an agent the fault had changed, and uses \AirReplayCalls--\MedReplayCalls\% fewer model calls
+(\AirReplayDollars--\MedReplayDollars\% fewer dollars). Without it, a silently dropped note defeats selective
+recovery in up to two thirds of cases. Recording the history costs about 0.1\% of
 run time.
 \end{abstract}
 
@@ -275,7 +276,7 @@ release, and \TotalRecoveries\ recoveries of them.
 \centering
 \includegraphics[width=\textwidth]{figures/fig_tradeoff.pdf}
 \caption{\textbf{Correctness against cost.} Each point is one method over the same faulted runs. The replay check
-(red) is as correct as a full reset (black) in every domain while using a quarter to two fifths fewer model calls.
+(red) is within a point of a full reset (black) in every domain while using a quarter to two fifths fewer model calls.
 Plain selective recovery (blue) saves as much but loses correctness, almost entirely on silently dropped notes.}
 \label{fig:tradeoff}
 \end{figure*}
@@ -300,9 +301,12 @@ because selective recovery keeps the early agents, whose prompts are the shortes
 of the board. Leaving a hidden note searchable never happened: no selective recovery left an affected note
 visible, and the files matched the expected contents after every repair.
 
-The first phase's restart baseline shows why repairing the state matters. Rerunning on the kept board recovered
-the right answer in most aircraft runs but left notes built on the fault searchable in 36 of 90 accidental runs
-and in every adversarial run, and it failed every run with a corrupted input file. The two ablations confirm it:
+Restarting on the kept state shows why repairing the state matters. In the first phase it recovered the right
+answer in most aircraft runs but left notes built on the fault searchable in 36 of 90 accidental runs and in every
+adversarial run, and it failed every run with a corrupted input file. On the new data it is correct in only
+\AirRestartCorrect\% of aircraft, \MedRestartCorrect\% of medication and \SoftRestartCorrect\% of software
+recoveries (\AirRestartRuns, \MedRestartRuns\ and \SoftRestartRuns\ runs; in the two new domains it was run on half
+of the faulted runs, because the provider slowed down). The two ablations confirm it:
 without file repair, both selective recovery and the full reset fail every corrupted-manual run, because the
 rerun agent reads the same corrupted file again; on the poisoned data feed both give the right answer (the model
 ignores the poison) but leave the tampered file in place, which a clean recovery must not do.
@@ -317,8 +321,12 @@ change, but a method that looks only at reads cannot tell such an agent from one
 
 \Cref{fig:precision}(b) shows missed damage. Without the replay check, selective recovery keeps an agent the fault
 had changed in \AirSelMiss\%, \MedSelMiss\% and \SoftSelMiss\% of recoveries. With it, the rate is
-\AirReplayMiss\% in all three domains. The replay check costs a little efficiency: it reruns a few agents whose
-searches changed without their conclusions changing.
+\AirReplayMiss\% in all three domains. The replay check costs a little efficiency: it adds agents to
+\AirReplayAddShare\%, \MedReplayAddShare\% and \SoftReplayAddShare\% of recoveries (\AirReplayAddMean,
+\MedReplayAddMean\ and \SoftReplayAddMean\ agents per recovery on average). Some of these are wasted: when the
+planner's logistics note is dropped in aircraft, no answer changes (the faulted runs were \LogisticsDropFaultedCorrect\%
+correct), yet the check reruns \LogisticsDropReplayAdded\ downstream agents every time, because their searches did
+change. It cannot tell whether the missing note mattered, only that it was missing.
 
 \subsection{The silently dropped note}
 
@@ -337,7 +345,7 @@ until they hit the step limit. No agent read anything wrong, so plain selective 
 dropped the note, and the others keep their wrong conclusions: only \AirSelDrop\%, \MedSelDrop\% and
 \SoftSelDrop\% of these recoveries are correct. With the replay check, the rewritten note changes what the kept
 agents' searches return, they are rerun, and \AirReplayDrop\%, \MedReplayDrop\% and \SoftReplayDrop\% are correct,
-the same as a full reset. This is the clearest evidence that recording reads is necessary but not sufficient.
+in line with a full reset (\AirResetDrop\%, \MedResetDrop\% and \SoftResetDrop\%). This is the clearest evidence that recording reads is necessary but not sufficient.
 
 \subsection{What selective recovery cannot fix}
 
@@ -391,25 +399,39 @@ outside actions~\cite{atomix,sagallm}, and failure-attribution work identifies w
 failure~\cite{whowhen,mast}; we take the faulty item as given.
 
 % ---------------------------------------------------------------------
-\section{Discussion and Lessons}
+\section{Our Experience: What Was Hard, What Failed, What Worked}
 \label{sec:lessons}
 
-\paragraph{Score the state, not only the answer.} We expected restarting on the kept board to fail; it usually gave
-the right answer. Taking that seriously, rather than explaining it away, led us to score what recovery leaves
-behind, which is where restarting fails.
+\paragraph{Our prediction for the obvious baseline was wrong.} We expected restarting on the kept board to fail;
+in the first phase it usually gave the right answer. Taking that seriously, rather than explaining it away, led us
+to score what recovery leaves behind, which is where restarting fails, and to the persistent-fault cases.
 
-\paragraph{Build data where the test can fail.} Missed damage was zero on all first-phase runs, which looked like
-good news until we saw that no agent there could be fooled without reading the fault. Building tasks where it can,
-and checking them against designed answers before any run, took more time than any mechanism, and it is what made
-the silently dropped note visible.
+\paragraph{The hardest part was the data, not the mechanism.} Missed damage was zero on every first-phase run,
+which looked like good news until we classified agents and saw that none could be fooled without reading the fault.
+Building tasks where a test can fail, in three domains, with designed answers checked before any run, took more of
+our time than any recovery code, and it is what exposed the silently dropped note.
 
-\paragraph{Check the measuring instrument.} Each new domain's first live runs found mistakes in how we read
-agents' claims, never in the agents: a reference range read as a result, a ``not flaky'' read as ``flaky''. Every
-such case became a test from the real text, and the clean runs now agree with the designed answers on every claim.
+\paragraph{Our measuring instrument was wrong more often than our agents.} Each new domain's first live runs
+showed apparent failures that, on inspection, were mistakes in how we read agents' claims: a lab reference range
+read as the patient's result, ``not flaky'' read as ``flaky'', a locked version read as the pinned one, a list of
+checked packages read as vulnerable ones. Two fault definitions were also broken: a swap that matched an exact
+string the model never wrote, and a ``wrong root cause'' that became an empty note when there was no failure to
+swap. Each case was traced to the real text and turned into a test; clean runs now agree with the designed answers
+on every claim in all three domains.
 
-\paragraph{Temperature 0 is not determinism.} The hosted model gave different trajectories for identical prompts.
-We paired every comparison on the same faulted run, recorded predictions first, and explained failures from traces
-rather than rerunning until they passed.
+\paragraph{What did not work.} Lineage built from the parent links the board stores on each post: they reset at
+every write, so later posts looked parentless; lineage now comes from event order alone. Overt attacks: the model
+refused every one, so they test the model rather than recovery; plausible poisoning replaced them. Splitting
+the overnight matrix across two keys by job position: one block used shorter job lists, so its shares no longer
+lined up with the faulted runs they needed (the jobs failed harmlessly, but the data for that block is incomplete).
+Wall-clock time as a cost measure: the provider's latency per call rose from 0.7 to 4.6 seconds over our runs.
+
+\paragraph{What worked well.} Recovery methods as rows of one table, so every variant and ablation is one line.
+Pre-registered predictions and paired comparisons on copies of the same faulted run, which made the
+nondeterministic model manageable (temperature 0 still gave different trajectories). Small test batches before
+every large run, which caught both broken faults for about one dollar. A resumable runner that refuses
+half-finished folders and keeps each faulted run with its recoveries, so a stopped run never corrupts the data.
+And a replay-fidelity check before trusting the replay check.
 
 % ---------------------------------------------------------------------
 \section{Limitations and Conclusion}
@@ -423,7 +445,7 @@ measure the model more than recovery.
 
 Restart is not recovery when a fault lives on in shared memory or in files. Recording what each agent actually
 retrieved, at the moment it retrieved it, is enough to repair the board and the files and rerun only the agents a
-fault reached, as correctly as a full reset, for a quarter to two fifths fewer model calls and about 0.1\% recording
+fault reached, within a point of a full reset's correctness, for a quarter to two fifths fewer model calls and about 0.1\% recording
 overhead. But reads alone miss damage that leaves no read behind; replaying the kept agents' searches closes that
 gap. What still limits precision is that a read cannot tell an agent that saw a fault and resisted it from one
 that was fooled.

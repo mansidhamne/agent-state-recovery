@@ -19,7 +19,9 @@ DOMAINS = [("aircraft", "Aircraft"), ("healthcare", "Medication"), ("code", "Sof
 METHODS = [("M2", "Full reset"), ("M4", "Selective"), ("M4-window", "Selective +\ncompleteness rule"),
            ("M4-rc", "Selective +\nreplay check")]
 COLORS = {"M1": "#9e9e9e", "M2": "#4a4a4a", "M4": "#7fb3d5", "M4-window": "#2e86c1", "M4-rc": "#c0392b"}
-OMISSION = {"FA7rxA2", "FA7lxA3", "FA7xH3", "FA7xC3"}
+# dropped-note faults where the note mattered; the aircraft logistics-note variant (FA7lxA3) never changed an
+# answer (faulted runs all correct), so it is reported separately, as the price of the replay check
+OMISSION = {"FA7rxA2", "FA7xH3", "FA7xC3"}
 plt.rcParams.update({"font.family": "serif", "font.serif": ["Times New Roman", "Times", "DejaVu Serif"],
                      "font.size": 8, "axes.titlesize": 8.5, "axes.labelsize": 8, "legend.fontsize": 7,
                      "xtick.labelsize": 7, "ytick.labelsize": 7, "axes.spines.top": False,
@@ -189,6 +191,23 @@ def main() -> int:
         p = df[(df.domain == d) & (df["mode"] == "M0")]
         lines.append(f"\\newcommand{{\\{dn[d]}Faulted}}{{{p.run_id.nunique()}}}")
     lines.append(f"\\newcommand{{\\TotalRecoveries}}{{{int((df['mode'] != 'M0').sum()):,}}}")
+    # restart on kept state (first-phase baseline), over every faulted run that has one
+    for d, _ in DOMAINS:
+        m1 = df[(df.domain == d) & (df["mode"] == "M1")]
+        lines.append(f"\\newcommand{{\\{dn[d]}RestartCorrect}}{{{100 * m1['correct'].mean():.0f}}}")
+        lines.append(f"\\newcommand{{\\{dn[d]}RestartRuns}}{{{len(m1)}}}")
+    # price of the replay check: agents it adds beyond the completeness-rule variant, per paired recovery
+    rc = df[df["mode"] == "M4-rc"].set_index("source")[["domain", "n_rerun"]]
+    win = df[df["mode"] == "M4-window"].set_index("source")[["n_rerun"]].rename(columns={"n_rerun": "n_win"})
+    j = rc.join(win, how="inner")
+    j["added"] = j["n_rerun"] - j["n_win"]
+    for d, _ in DOMAINS:
+        g = j[j.domain == d]
+        lines.append(f"\\newcommand{{\\{dn[d]}ReplayAddShare}}{{{100 * (g['added'] > 0).mean():.0f}}}")
+        lines.append(f"\\newcommand{{\\{dn[d]}ReplayAddMean}}{{{g['added'].mean():.2f}}}")
+    fa7l = df[(df.cell == "FA7lxA3")]
+    lines.append(f"\\newcommand{{\\LogisticsDropFaultedCorrect}}{{{100 * fa7l[fa7l['mode'] == 'M0']['correct'].mean():.0f}}}")
+    lines.append(f"\\newcommand{{\\LogisticsDropReplayAdded}}{{{j[j.index.str.contains('FA7lxA3')]['added'].mean():.1f}}}")
     (a.out / "numbers.tex").write_text("\n".join(lines) + "\n")
     print(pd.DataFrame(rows).to_string(index=False))
     return 0
