@@ -306,9 +306,10 @@ answer in most aircraft runs but left notes built on the fault searchable in 36 
 adversarial run, and it failed every run with a corrupted input file. On the new data it is correct in only
 \AirRestartCorrect\% of aircraft, \MedRestartCorrect\% of medication and \SoftRestartCorrect\% of software
 recoveries (\AirRestartRuns, \MedRestartRuns\ and \SoftRestartRuns\ runs; in the two new domains it was run on half
-of the faulted runs, because the provider slowed down). The two ablations confirm it:
-without file repair, both selective recovery and the full reset fail every corrupted-manual run, because the
-rerun agent reads the same corrupted file again; on the poisoned data feed both give the right answer (the model
+of the faulted runs, because the provider slowed down). The two ablations confirm it.
+Without file repair, both selective recovery and the full reset reread the corrupted manual: they are correct in
+none of the 36 aircraft runs where the corrupted limit decides the answer, and in only 50\% of medication and 40\%
+of software runs, against 100\% with repair. On the poisoned data feed both are mostly right (the model largely
 ignores the poison) but leave the tampered file in place, which a clean recovery must not do.
 
 \subsection{Fewer wasted reruns, and no missed damage}
