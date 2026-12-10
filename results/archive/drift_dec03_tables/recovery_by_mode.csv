@@ -1,0 +1,1 @@
+fault_set,fault_class,mode,runs,passed,correct_ignoring_irreversible,recomputed_stages,llm_calls,verify_calls,cost_usd,irreversible,wrong_sends,runs_with_wrong_send,duplicate_sends,valid_agents,retained_valid,wasted_calls,wasted_tokens,tainted_live_posts,recovery_wall_ms

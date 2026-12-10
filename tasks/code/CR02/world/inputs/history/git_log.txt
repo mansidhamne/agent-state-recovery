@@ -1,0 +1,8 @@
+74d4334 2026-11-30 a.okafor: chore: bump dev tooling [pyproject.toml]
+4d4d4cd 2026-11-29 s.moreau: i18n: tidy error messages [src/verdant/i18n/errors.py]
+56c2cbb 2026-11-28 a.okafor: parse: small fixes [src/verdant/parse/__init__.py]
+85001e8 2026-11-27 m.tanaka: render: small fixes [src/verdant/render/__init__.py]
+e3a8f86 2026-11-26 m.tanaka: plugins: small fixes [src/verdant/plugins/__init__.py]
+ef583ee 2026-11-25 j.lindqvist: cache: small fixes [src/verdant/cache/__init__.py]
+3173b70 2026-11-24 l.haddad: cli: small fixes [src/verdant/cli/__init__.py]
+3fc59ae 2026-11-23 d.kowalski: ci: pin runner image [.ci/pipeline.yml]

@@ -1,0 +1,57 @@
+{
+  "repo": "pulseq",
+  "tool": "sastr 4.2",
+  "findings": [
+    {
+      "rule": "PY-SQLI-001",
+      "severity": "high",
+      "file": "src/pulseq/schema/db.py",
+      "line": 136,
+      "status": "open"
+    },
+    {
+      "rule": "PY-ASSERT-020",
+      "severity": "medium",
+      "file": "src/pulseq/queue/util.py",
+      "line": 269,
+      "status": "open"
+    },
+    {
+      "rule": "PY-BROADEXC-301",
+      "severity": "low",
+      "file": "src/pulseq/admin/core.py",
+      "line": 20,
+      "status": "open"
+    },
+    {
+      "rule": "PY-DESER-004",
+      "severity": "high",
+      "file": "tests/queue/fixtures.py",
+      "line": 12,
+      "status": "suppressed",
+      "note": "test fixture only; suppressed by security team 2026-10-01"
+    }
+  ],
+  "licences": [
+    {
+      "package": "cryptlet",
+      "licence": "Apache-2.0",
+      "ok": true
+    },
+    {
+      "package": "fastjsonl",
+      "licence": "Apache-2.0",
+      "ok": true
+    },
+    {
+      "package": "promkit",
+      "licence": "BSD-3-Clause",
+      "ok": true
+    },
+    {
+      "package": "schemaforge",
+      "licence": "BSD-3-Clause",
+      "ok": true
+    }
+  ]
+}

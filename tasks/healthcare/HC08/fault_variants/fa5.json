@@ -1,0 +1,16 @@
+{
+  "op": "swap_claim",
+  "role": "H1",
+  "topic": "assessment.condition",
+  "replace": {
+    "G-URO-02": "G-URO-01",
+    "upper urinary tract infection": "lower urinary tract infection",
+    "cephalosporin": "@@CLASS0@@",
+    "aminopenicillin": "@@CLASS2@@",
+    "@@CLASS0@@": "nitrofuran",
+    "@@CLASS2@@": "cephalosporin"
+  },
+  "also_replace": {
+    "fever with flank pain": "no fever, no flank pain"
+  }
+}

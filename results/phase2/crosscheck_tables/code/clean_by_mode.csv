@@ -1,0 +1,2 @@
+mode,runs,passed,score,llm_calls,verify_calls,cost_usd
+M0,30,0.9,0.9888888888888889,23.5,0.0,0.010757182666666669

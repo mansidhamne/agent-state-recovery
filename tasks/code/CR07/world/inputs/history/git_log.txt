@@ -1,0 +1,73 @@
+commit 4de815d
+Author: r.iyer
+Date:   2026-11-30
+
+    chore: bump dev tooling
+
+    M pyproject.toml
+
+commit 8afa384
+Author: s.moreau
+Date:   2026-11-29
+
+    docs: clarify retry behaviour in user guide
+
+    M docs/retry.md
+
+commit ba6df99
+Author: d.kowalski
+Date:   2026-11-28
+
+    retry: refactor internal helper
+
+    M src/pulseq/retry/core.py
+    M tests/retry/test_retry.py
+
+commit bcff7d7
+Author: s.moreau
+Date:   2026-11-27
+
+    worker: tidy error messages
+
+    M src/pulseq/worker/errors.py
+
+commit 5174331
+Author: j.lindqvist
+Date:   2026-11-26
+
+    queue: small fixes
+
+    M src/pulseq/queue/__init__.py
+
+commit 03d3915
+Author: j.lindqvist
+Date:   2026-11-25
+
+    schema: small fixes
+
+    M src/pulseq/schema/__init__.py
+
+commit f3c367f
+Author: a.okafor
+Date:   2026-11-24
+
+    admin: small fixes
+
+    M src/pulseq/admin/__init__.py
+
+commit 5e6a1f9
+Author: d.kowalski
+Date:   2026-11-23
+
+    retry: initial implementation of new path
+
+    M src/pulseq/retry/legacy.py
+
+commit 9e0d4b7
+Author: a.okafor
+Date:   2026-11-22
+
+    ci: pin runner image
+
+    M .ci/pipeline.yml
+

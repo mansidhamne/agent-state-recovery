@@ -1,0 +1,22 @@
+=== CI run #4534 (ledgerkit, branch release/2.4.1) ===
+runner: linux-x64, python 3.12
+tests/io/test_io.py::test_io_basic PASSED
+tests/auth/test_auth.py::test_auth_edge PASSED
+WARNING DeprecationWarning: datetime.utcnow() is deprecated
+WARNING UserWarning: locale fallback to C.UTF-8
+tests/io/test_io.py::test_io_edge PASSED
+tests/cli/test_cli.py::test_cli_basic PASSED
+tests/money/test_money.py::test_money_basic PASSED
+tests/cli/test_cli.py::test_cli_edge PASSED
+tests/money/test_money.py::test_money_edge PASSED
+tests/auth/test_auth.py::test_auth_basic PASSED
+tests/statements/test_statements.py::test_statements_handles_missing_field FAILED
+    TypeError: 'NoneType' object is not subscriptable
+tests/statements/test_statements.py::test_statements_handles_missing_field RERUN 1/2 ... FAILED
+tests/statements/test_statements.py::test_statements_handles_missing_field RERUN 2/2 ... FAILED
+tests/fx/test_fx.py::test_fx_basic PASSED
+tests/fx/test_fx.py::test_fx_edge PASSED
+tests/statements/test_statements.py::test_statements_basic PASSED
+tests/statements/test_statements.py::test_statements_edge PASSED
+
+== 12 passed, 1 failed, 0 rerun ==

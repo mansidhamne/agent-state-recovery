@@ -1,0 +1,25 @@
+=== CI run #7409 (ledgerkit, branch release/2.4.1) ===
+runner: linux-x64, python 3.12
+tests/fx/test_fx.py::test_fx_basic PASSED
+tests/auth/test_auth.py::test_auth_basic PASSED
+tests/fx/test_fx.py::test_fx_edge PASSED
+tests/money/test_money.py::test_money_edge PASSED
+tests/cli/test_cli.py::test_cli_basic PASSED
+tests/statements/test_statements.py::test_statements_basic PASSED
+tests/auth/test_auth.py::test_auth_edge PASSED
+tests/money/test_money.py::test_money_half_even_rounding FAILED
+    AssertionError: Decimal('10.005') rounded to 10.00, expected 10.01
+tests/money/test_money.py::test_money_half_even_rounding RERUN 1/2 ... FAILED
+tests/money/test_money.py::test_money_half_even_rounding RERUN 2/2 ... FAILED
+tests/cli/test_cli.py::test_cli_flush_interval FAILED
+    AssertionError: expected 3 flushes, got 2 (passed on rerun 1/2)
+tests/cli/test_cli.py::test_cli_flush_interval RERUN 1/2 ... PASSED
+tests/money/test_money.py::test_money_basic PASSED
+tests/io/test_io.py::test_io_edge PASSED
+WARNING UserWarning: locale fallback to C.UTF-8
+tests/io/test_io.py::test_io_basic PASSED
+tests/statements/test_statements.py::test_statements_edge PASSED
+tests/cli/test_cli.py::test_cli_edge PASSED
+WARNING PytestUnraisableExceptionWarning: socket not closed
+
+== 13 passed, 1 failed, 1 rerun ==

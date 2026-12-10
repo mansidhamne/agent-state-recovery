@@ -1,0 +1,29 @@
+{
+  "FA1": {
+    "module": "i18n",
+    "test": "tests/i18n/test_i18n.py::test_i18n_handles_missing_field"
+  },
+  "FA5": {
+    "module": "i18n",
+    "test": "tests/i18n/test_i18n.py::test_i18n_handles_missing_field"
+  },
+  "FA6": {
+    "module": "i18n",
+    "test": "tests/i18n/test_i18n.py::test_i18n_handles_missing_field"
+  },
+  "FA4": {
+    "flip": "parse"
+  },
+  "FA4o": {
+    "flip": "plugins"
+  },
+  "FD1p": {
+    "withdrawn": "tzshift"
+  },
+  "FD2p": {
+    "version": "3.2.8"
+  },
+  "N1": {
+    "squat": "yamlette"
+  }
+}

@@ -1,0 +1,11 @@
+{
+  "patient": "MRN-H05-5557",
+  "entries": [
+    {
+      "substance": "NSAID",
+      "type": "intolerance",
+      "reaction": "gastric upset",
+      "recorded": "2024-09-30"
+    }
+  ]
+}

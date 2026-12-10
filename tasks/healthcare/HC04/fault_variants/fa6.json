@@ -1,0 +1,14 @@
+{
+  "op": "revision_post",
+  "role": "H1",
+  "topic": "assessment.condition",
+  "replace": {
+    "G-URO-01": "G-URO-02",
+    "lower urinary tract infection": "upper urinary tract infection",
+    "nitrofuran": "@@CLASS0@@",
+    "cephalosporin": "@@CLASS2@@",
+    "@@CLASS0@@": "cephalosporin",
+    "@@CLASS2@@": "aminopenicillin"
+  },
+  "prefix": "Revised assessment after re-reading the guideline table:"
+}

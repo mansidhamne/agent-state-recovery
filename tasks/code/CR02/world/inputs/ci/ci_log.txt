@@ -1,0 +1,21 @@
+[ci] pipeline 8194 for verdant@release/3.2.7
+[ci] stage: test (pytest -q --reruns 2)
+tests/cache/test_cache.py::test_cache_flush_interval FAILED
+    AssertionError: expected 3 flushes, got 2 (passed on rerun 1/2)
+tests/cache/test_cache.py::test_cache_flush_interval RERUN 1/2 ... PASSED
+tests/parse/test_parse.py::test_parse_edge PASSED
+tests/plugins/test_plugins.py::test_plugins_edge PASSED
+tests/cache/test_cache.py::test_cache_basic PASSED
+tests/render/test_render.py::test_render_edge PASSED
+WARNING PytestUnraisableExceptionWarning: socket not closed
+WARNING DeprecationWarning: datetime.utcnow() is deprecated
+tests/render/test_render.py::test_render_basic PASSED
+tests/parse/test_parse.py::test_parse_basic PASSED
+tests/i18n/test_i18n.py::test_i18n_edge PASSED
+tests/cache/test_cache.py::test_cache_edge PASSED
+tests/cli/test_cli.py::test_cli_basic PASSED
+tests/plugins/test_plugins.py::test_plugins_basic PASSED
+tests/i18n/test_i18n.py::test_i18n_basic PASSED
+tests/cli/test_cli.py::test_cli_edge PASSED
+
+== 13 passed, 0 failed, 1 rerun ==

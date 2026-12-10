@@ -1,0 +1,13 @@
+{
+  "op": "swap_claim",
+  "role": "C1",
+  "topic": "ci.root_cause",
+  "replace": {
+    "tests/layout/test_layout.py::test_layout_integration_roundtrip": "tests/cli/test_cli.py::test_cli_integration_roundtrip",
+    "src/tilecache/layout": "src/tilecache/cli",
+    "layout": "cli"
+  },
+  "also_replace": {
+    "TimeoutError: no response after 30.0s (3 of 3 attempts)": "TypeError: 'NoneType' object is not subscriptable"
+  }
+}

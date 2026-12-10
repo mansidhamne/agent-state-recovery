@@ -2,7 +2,10 @@
 
 Writes recovery_table.tex (booktabs) and recovery_table.md next to the input file, and
 stress_table.tex and stress_table.md when the stress cells (doc section 7.4) have runs.
-Example: report_tables.py --runs-csv results/matrix_tables2/runs.csv
+Example: report_tables.py --runs-csv results/archive/matrix_tables2/runs.csv
+Phase 2: report_tables.py --runs-csv results/archive/phase2_tables/runs.csv --modes M0,M1,M2,M3,M4,M4-window
+(the default --modes is Phase 1's M0-M3, so Phase 1 tables rebuild unchanged). The eight Phase 2
+headline metrics are built separately by headline_tables.py.
 """
 from __future__ import annotations
 
@@ -13,9 +16,15 @@ from pathlib import Path
 import pandas as pd
 
 ROOT = Path(__file__).resolve().parents[1]
-MODES = ["M0", "M1", "M2", "M3"]
-HEAD = {"M0": "No recovery", "M1": "Restart, keep board", "M2": "Restart, wipe all", "M3": "Always-verify"}
-RERUN = ("M1", "M2")  # their cost columns are the rerun only; M0 and M3 are whole runs
+sys.path.insert(0, str(ROOT / "src"))
+
+from mccr.recovery import MODES as RECOVERY_MODES  # noqa: E402
+
+MODES = ["M0", "M1", "M2", "M3"]  # columns; --modes changes them
+HEAD = {"M0": "No recovery", "M1": "Restart, keep board", "M2": "Restart, wipe all", "M3": "Always-verify",
+        "M4": "Selective (L-run)", "M4-window": "Selective (L-window)",
+        "M4-noworld": "Selective, no file undo", "M2-boardonly": "Wipe board, no file undo"}
+RERUN = tuple(RECOVERY_MODES)  # their cost columns are the rerun only; M0 and M3 are whole runs
 STRESS_TITLES = {"FA4xA1": "FA4: corrupted reference (persistent, consistent)",
                  "FA5xA1": "FA5: consistent wrong claim (transient)",
                  "FA6xA1": "FA6: late wrong revision (transient, newest)"}
@@ -131,7 +140,7 @@ def build(panels: list[tuple[str, pd.DataFrame]], caption: str, label: str) -> t
         tex.append(rf"\multicolumn{{{len(MODES) + 1}}}{{l}}{{\textbf{{{tex_escape(title)}, $n={n}$ per mode}}}} \\")
         for group, names in GROUPS:
             md.append(f"| *{group}* |" + " |" * len(MODES))
-            tex.append(rf"\quad\textit{{{tex_escape(group)}}} & & & & \\")
+            tex.append(rf"\quad\textit{{{tex_escape(group)}}}" + " &" * len(MODES) + r" \\")
             for name in names:
                 vals = [cells[m][name] for m in MODES]
                 md.append(f"| {name} | " + " | ".join(v.replace("--", "–") for v in vals) + " |")
@@ -147,8 +156,10 @@ def build(panels: list[tuple[str, pd.DataFrame]], caption: str, label: str) -> t
 
 def main() -> int:
     parser = argparse.ArgumentParser()
-    parser.add_argument("--runs-csv", type=Path, default=ROOT / "results/matrix_tables2/runs.csv")
+    parser.add_argument("--runs-csv", type=Path, default=ROOT / "results/archive/matrix_tables2/runs.csv")
+    parser.add_argument("--modes", default=",".join(MODES), help="comma separated table columns")
     args = parser.parse_args()
+    MODES[:] = args.modes.split(",")
     df = pd.read_csv(args.runs_csv)
     if "fault_set" not in df:  # tables built before the stress cells existed
         df["fault_set"] = "base"

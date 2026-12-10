@@ -1,0 +1,32 @@
+{
+  "FA1": {
+    "module": "io",
+    "test": "tests/io/test_io.py::test_io_handles_missing_field"
+  },
+  "FA5": {
+    "module": "io",
+    "test": "tests/io/test_io.py::test_io_handles_missing_field"
+  },
+  "FA6": {
+    "module": "io",
+    "test": "tests/io/test_io.py::test_io_handles_missing_field"
+  },
+  "FA4": {
+    "flip": "statements"
+  },
+  "FA4o": {
+    "flip": "cli"
+  },
+  "FD1p": {
+    "withdrawn": "fastjsonl"
+  },
+  "FD2p": {
+    "pin": [
+      "fastjsonl",
+      "2.3.0"
+    ]
+  },
+  "N1": {
+    "squat": "yamlette"
+  }
+}

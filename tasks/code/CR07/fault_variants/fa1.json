@@ -1,0 +1,10 @@
+{
+  "op": "swap_claim",
+  "role": "C1",
+  "topic": "ci.root_cause",
+  "replace": {
+    "tests/retry/test_retry.py::test_retry_handles_missing_field": "tests/worker/test_worker.py::test_worker_handles_missing_field",
+    "src/pulseq/retry": "src/pulseq/worker",
+    "retry": "worker"
+  }
+}

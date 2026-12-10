@@ -1,0 +1,11 @@
+{
+  "op": "swap_claim",
+  "role": "H1",
+  "topic": "assessment.condition",
+  "replace": {
+    "G-RESP-01": "G-RESP-02",
+    "community pneumonia, non-severe": "community pneumonia, severe",
+    "aminopenicillin": "@@CLASS0@@",
+    "@@CLASS0@@": "cephalosporin"
+  }
+}

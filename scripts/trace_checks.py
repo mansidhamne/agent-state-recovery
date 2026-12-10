@@ -1,7 +1,7 @@
 """Trace checks behind EXPERIMENT_ANALYSIS.md E24, E25 and E29. Reads run logs only (invariant I4).
 
 Prints a summary and writes trace_checks.json. Example:
-trace_checks.py --runs runs/main --out results/phase1_tables/trace_checks.json
+trace_checks.py --runs runs/main --out results/phase1/tables/trace_checks.json
 """
 from __future__ import annotations
 

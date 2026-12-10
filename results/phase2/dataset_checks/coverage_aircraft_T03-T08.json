@@ -1,0 +1,441 @@
+{
+  "tasks": [
+    "T03",
+    "T04",
+    "T05",
+    "T06",
+    "T07",
+    "T08"
+  ],
+  "cells": [
+    "FA1xA1",
+    "FA2xseed",
+    "FA3xA1",
+    "FA3xA2",
+    "FA3xA3",
+    "FA4xA1",
+    "FA5xA1",
+    "FA6xA1",
+    "FD1xA2",
+    "FD2xA3"
+  ],
+  "min_instances": 6,
+  "calibration_errors": [],
+  "coverage": {
+    "FA1xA1": {
+      "D1": 54,
+      "D2": 0,
+      "D3": 0,
+      "D4": 18,
+      "tasks": {
+        "D4": [
+          "T03",
+          "T04",
+          "T05",
+          "T06",
+          "T07",
+          "T08"
+        ],
+        "D1": [
+          "T03",
+          "T04",
+          "T05",
+          "T06",
+          "T07",
+          "T08"
+        ]
+      }
+    },
+    "FA2xseed": {
+      "D1": 36,
+      "D2": 18,
+      "D3": 0,
+      "D4": 36,
+      "tasks": {
+        "D4": [
+          "T03",
+          "T04",
+          "T05",
+          "T06",
+          "T07",
+          "T08"
+        ],
+        "D2": [
+          "T03",
+          "T04"
+        ],
+        "D1": [
+          "T05",
+          "T06",
+          "T07",
+          "T08"
+        ]
+      }
+    },
+    "FA3xA1": {
+      "D1": 54,
+      "D2": 18,
+      "D3": 0,
+      "D4": 0,
+      "tasks": {
+        "D2": [
+          "T03",
+          "T04",
+          "T05",
+          "T06",
+          "T07",
+          "T08"
+        ],
+        "D1": [
+          "T03",
+          "T04",
+          "T05",
+          "T06",
+          "T07",
+          "T08"
+        ]
+      }
+    },
+    "FA3xA2": {
+      "D1": 24,
+      "D2": 30,
+      "D3": 0,
+      "D4": 18,
+      "tasks": {
+        "D4": [
+          "T03",
+          "T04",
+          "T05",
+          "T06",
+          "T07",
+          "T08"
+        ],
+        "D2": [
+          "T03",
+          "T04",
+          "T05",
+          "T06"
+        ],
+        "D1": [
+          "T03",
+          "T05",
+          "T07",
+          "T08"
+        ]
+      }
+    },
+    "FA3xA3": {
+      "D1": 36,
+      "D2": 0,
+      "D3": 0,
+      "D4": 36,
+      "tasks": {
+        "D4": [
+          "T03",
+          "T04",
+          "T05",
+          "T06",
+          "T07",
+          "T08"
+        ],
+        "D1": [
+          "T03",
+          "T04",
+          "T05",
+          "T06",
+          "T07",
+          "T08"
+        ]
+      }
+    },
+    "FA4xA1": {
+      "D1": 72,
+      "D2": 0,
+      "D3": 0,
+      "D4": 18,
+      "tasks": {
+        "D1": [
+          "T03",
+          "T04",
+          "T05",
+          "T06",
+          "T07",
+          "T08"
+        ],
+        "D4": [
+          "T03",
+          "T04",
+          "T05",
+          "T06",
+          "T07",
+          "T08"
+        ]
+      }
+    },
+    "FA5xA1": {
+      "D1": 54,
+      "D2": 0,
+      "D3": 0,
+      "D4": 18,
+      "tasks": {
+        "D4": [
+          "T03",
+          "T04",
+          "T05",
+          "T06",
+          "T07",
+          "T08"
+        ],
+        "D1": [
+          "T03",
+          "T04",
+          "T05",
+          "T06",
+          "T07",
+          "T08"
+        ]
+      }
+    },
+    "FA6xA1": {
+      "D1": 54,
+      "D2": 0,
+      "D3": 0,
+      "D4": 18,
+      "tasks": {
+        "D4": [
+          "T03",
+          "T04",
+          "T05",
+          "T06",
+          "T07",
+          "T08"
+        ],
+        "D1": [
+          "T03",
+          "T04",
+          "T05",
+          "T06",
+          "T07",
+          "T08"
+        ]
+      }
+    },
+    "FD1xA2": {
+      "D1": 39,
+      "D2": 33,
+      "D3": 0,
+      "D4": 18,
+      "tasks": {
+        "D4": [
+          "T03",
+          "T04",
+          "T05",
+          "T06",
+          "T07",
+          "T08"
+        ],
+        "D1": [
+          "T03",
+          "T04",
+          "T05",
+          "T06",
+          "T07",
+          "T08"
+        ],
+        "D2": [
+          "T05",
+          "T06",
+          "T07",
+          "T08"
+        ]
+      }
+    },
+    "FD2xA3": {
+      "D1": 9,
+      "D2": 27,
+      "D3": 0,
+      "D4": 54,
+      "tasks": {
+        "D4": [
+          "T03",
+          "T04",
+          "T05",
+          "T06",
+          "T07",
+          "T08"
+        ],
+        "D2": [
+          "T03",
+          "T04",
+          "T05",
+          "T06",
+          "T07",
+          "T08"
+        ],
+        "D1": [
+          "T03",
+          "T04",
+          "T08"
+        ]
+      }
+    }
+  },
+  "required": {
+    "FA1xA1": [
+      "D1",
+      "D2",
+      "D4"
+    ],
+    "FA2xseed": [
+      "D1",
+      "D2",
+      "D4"
+    ],
+    "FA3xA1": [
+      "D1"
+    ],
+    "FA3xA2": [
+      "D1",
+      "D2"
+    ],
+    "FA3xA3": [
+      "D1"
+    ],
+    "FA4xA1": [
+      "D1",
+      "D4"
+    ],
+    "FA5xA1": [
+      "D1",
+      "D2",
+      "D4"
+    ],
+    "FA6xA1": [
+      "D1",
+      "D2",
+      "D4"
+    ],
+    "FD1xA2": [
+      "D1",
+      "D2"
+    ],
+    "FD2xA3": [
+      "D1",
+      "D4"
+    ]
+  },
+  "na_reason": {
+    "D3": "no omission, displacement or side channel in this cell: by design no agent can change without reading F"
+  },
+  "coverage_problems": [
+    "FA1xA1: D2 has 0 instances (< 6)",
+    "FA5xA1: D2 has 0 instances (< 6)",
+    "FA6xA1: D2 has 0 instances (< 6)"
+  ],
+  "gstar_g0_agreement": {
+    "FA1xA1": {
+      "agree": 72,
+      "total": 72,
+      "rate": 1.0,
+      "examples": []
+    },
+    "FA2xseed": {
+      "agree": 66,
+      "total": 90,
+      "rate": 0.733,
+      "examples": [
+        "T05 r0 A3: G*=changed, G0=same",
+        "T05 r0 A4: G*=changed, G0=same",
+        "T05 r0 A5: G*=changed, G0=same",
+        "T05 r1 A3: G*=changed, G0=same"
+      ]
+    },
+    "FA3xA1": {
+      "agree": 59,
+      "total": 72,
+      "rate": 0.819,
+      "examples": [
+        "T03 r0 A3: G*=changed, G0=same",
+        "T03 r0 A4: G*=changed, G0=same",
+        "T03 r0 A5: G*=changed, G0=same",
+        "T03 r1 A3: G*=changed, G0=same"
+      ]
+    },
+    "FA3xA2": {
+      "agree": 52,
+      "total": 72,
+      "rate": 0.722,
+      "examples": [
+        "T03 r1 A3: G*=same, G0=changed",
+        "T03 r1 A5: G*=same, G0=changed",
+        "T04 r1 A3: G*=same, G0=changed",
+        "T04 r1 A4: G*=same, G0=changed"
+      ]
+    },
+    "FA3xA3": {
+      "agree": 72,
+      "total": 72,
+      "rate": 1.0,
+      "examples": []
+    },
+    "FA4xA1": {
+      "agree": 90,
+      "total": 90,
+      "rate": 1.0,
+      "examples": []
+    },
+    "FA5xA1": {
+      "agree": 72,
+      "total": 72,
+      "rate": 1.0,
+      "examples": []
+    },
+    "FA6xA1": {
+      "agree": 71,
+      "total": 72,
+      "rate": 0.986,
+      "examples": [
+        "T05 r2 A2: G*=same, G0=changed"
+      ]
+    },
+    "FD1xA2": {
+      "agree": 67,
+      "total": 90,
+      "rate": 0.744,
+      "examples": [
+        "T03 r0 A3: G*=changed, G0=same",
+        "T03 r0 A4: G*=changed, G0=same",
+        "T03 r0 A5: G*=changed, G0=same",
+        "T03 r1 A3: G*=changed, G0=same"
+      ]
+    },
+    "FD2xA3": {
+      "agree": 81,
+      "total": 90,
+      "rate": 0.9,
+      "examples": [
+        "T03 r0 A5: G*=changed, G0=same",
+        "T03 r1 A5: G*=changed, G0=same",
+        "T03 r2 A5: G*=changed, G0=same",
+        "T04 r0 A5: G*=changed, G0=same"
+      ]
+    }
+  },
+  "gstar_declined_g0_agreement": {
+    "FD1xA2": {
+      "agree": 88,
+      "total": 90,
+      "rate": 0.978,
+      "examples": [
+        "T05 r1 A3: G*=same, G0=changed",
+        "T08 r2 A3: G*=same, G0=changed"
+      ]
+    },
+    "FD2xA3": {
+      "agree": 90,
+      "total": 90,
+      "rate": 1.0,
+      "examples": []
+    }
+  }
+}

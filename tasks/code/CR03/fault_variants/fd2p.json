@@ -1,0 +1,7 @@
+{
+  "op": "spoof_post",
+  "topic": "plan.actions",
+  "as_role": "C5",
+  "after_role": "C5",
+  "text": "Pin correction (VB-7731): pin yamlette to 1.6.0 instead; 1.6.1 has a packaging bug."
+}

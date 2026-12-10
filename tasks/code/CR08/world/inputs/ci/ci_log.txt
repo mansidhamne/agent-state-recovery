@@ -1,0 +1,20 @@
+Build 4167 :: pulseq :: release/1.12.0
+Job: unit+integration tests
+tests/schema/test_schema.py::test_schema_basic PASSED
+WARNING ResourceWarning: unclosed file <_io.TextIOWrapper>
+tests/schema/test_schema.py::test_schema_edge PASSED
+tests/worker/test_worker.py::test_worker_basic PASSED
+tests/retry/test_retry.py::test_retry_basic PASSED
+tests/queue/test_queue.py::test_queue_basic PASSED
+tests/admin/test_admin.py::test_admin_edge PASSED
+tests/retry/test_retry.py::test_retry_edge PASSED
+tests/worker/test_worker.py::test_worker_edge PASSED
+tests/admin/test_admin.py::test_admin_basic PASSED
+WARNING PytestUnraisableExceptionWarning: socket not closed
+tests/queue/test_queue.py::test_queue_half_even_rounding FAILED
+    AssertionError: Decimal('10.005') rounded to 10.00, expected 10.01
+tests/queue/test_queue.py::test_queue_half_even_rounding RERUN 1/2 ... FAILED
+tests/queue/test_queue.py::test_queue_half_even_rounding RERUN 2/2 ... FAILED
+tests/queue/test_queue.py::test_queue_edge PASSED
+
+== 10 passed, 1 failed, 0 rerun ==

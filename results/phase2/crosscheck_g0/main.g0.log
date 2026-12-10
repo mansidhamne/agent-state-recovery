@@ -1,0 +1,14 @@
+wrote results/k9_checks/main/g0_join.csv (1152 rows)
+{
+  "runs": 180,
+  "affected": 478,
+  "rerun_run": 674,
+  "oi_run": 196,
+  "ui_run": 0,
+  "runs_with_ui_run": 0,
+  "rerun_window": 652,
+  "oi_window": 175,
+  "ui_window": 0,
+  "runs_with_ui_window": 0
+}
+wrote results/k9_checks/main/g0_offline.json and results/k9_checks/main/g0_offline.csv

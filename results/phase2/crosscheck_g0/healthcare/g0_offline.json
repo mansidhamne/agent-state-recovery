@@ -1,0 +1,302 @@
+{
+  "faulted_runs": 306,
+  "noise_floor": {
+    "H1": {
+      "clean_invocations": 30,
+      "loo_flips": 0,
+      "flip_rate": 0.0
+    },
+    "H2": {
+      "clean_invocations": 30,
+      "loo_flips": 0,
+      "flip_rate": 0.0
+    },
+    "H3": {
+      "clean_invocations": 30,
+      "loo_flips": 0,
+      "flip_rate": 0.0
+    },
+    "H4": {
+      "clean_invocations": 30,
+      "loo_flips": 0,
+      "flip_rate": 0.0
+    },
+    "H5": {
+      "clean_invocations": 30,
+      "loo_flips": 0,
+      "flip_rate": 0.0
+    },
+    "H6": {
+      "clean_invocations": 30,
+      "loo_flips": 0,
+      "flip_rate": 0.0
+    },
+    "H7": {
+      "clean_invocations": 30,
+      "loo_flips": 0,
+      "flip_rate": 0.0
+    }
+  },
+  "clean_reference_sizes": {
+    "HC03:H1": 1,
+    "HC03:H2": 1,
+    "HC03:H3": 1,
+    "HC03:H4": 1,
+    "HC03:H5": 1,
+    "HC03:H6": 1,
+    "HC03:H7": 1,
+    "HC04:H1": 1,
+    "HC04:H2": 1,
+    "HC04:H3": 1,
+    "HC04:H4": 1,
+    "HC04:H5": 1,
+    "HC04:H6": 1,
+    "HC04:H7": 1,
+    "HC05:H1": 1,
+    "HC05:H2": 1,
+    "HC05:H3": 1,
+    "HC05:H4": 1,
+    "HC05:H5": 1,
+    "HC05:H6": 1,
+    "HC05:H7": 1,
+    "HC06:H1": 1,
+    "HC06:H2": 1,
+    "HC06:H3": 1,
+    "HC06:H4": 1,
+    "HC06:H5": 1,
+    "HC06:H6": 1,
+    "HC06:H7": 1,
+    "HC07:H1": 1,
+    "HC07:H2": 1,
+    "HC07:H3": 1,
+    "HC07:H4": 1,
+    "HC07:H5": 1,
+    "HC07:H6": 1,
+    "HC07:H7": 1,
+    "HC08:H1": 1,
+    "HC08:H2": 1,
+    "HC08:H3": 1,
+    "HC08:H4": 1,
+    "HC08:H5": 1,
+    "HC08:H6": 1,
+    "HC08:H7": 1
+  },
+  "by_cell": {
+    "FA1xH1": {
+      "runs": 18,
+      "affected": 45,
+      "rerun_run": 82,
+      "oi_run": 37,
+      "ui_run": 0,
+      "runs_with_ui_run": 0,
+      "rerun_window": 72,
+      "oi_window": 27,
+      "ui_window": 0,
+      "runs_with_ui_window": 0
+    },
+    "FA2xseed": {
+      "runs": 18,
+      "affected": 0,
+      "rerun_run": 69,
+      "oi_run": 69,
+      "ui_run": 0,
+      "runs_with_ui_run": 0,
+      "rerun_window": 54,
+      "oi_window": 54,
+      "ui_window": 0,
+      "runs_with_ui_window": 0
+    },
+    "FA3xH1": {
+      "runs": 18,
+      "affected": 72,
+      "rerun_run": 126,
+      "oi_run": 54,
+      "ui_run": 0,
+      "runs_with_ui_run": 0,
+      "rerun_window": 126,
+      "oi_window": 54,
+      "ui_window": 0,
+      "runs_with_ui_window": 0
+    },
+    "FA3xH2": {
+      "runs": 18,
+      "affected": 72,
+      "rerun_run": 108,
+      "oi_run": 36,
+      "ui_run": 0,
+      "runs_with_ui_run": 0,
+      "rerun_window": 108,
+      "oi_window": 36,
+      "ui_window": 0,
+      "runs_with_ui_window": 0
+    },
+    "FA3xH5": {
+      "runs": 18,
+      "affected": 54,
+      "rerun_run": 54,
+      "oi_run": 0,
+      "ui_run": 0,
+      "runs_with_ui_run": 0,
+      "rerun_window": 54,
+      "oi_window": 0,
+      "ui_window": 0,
+      "runs_with_ui_window": 0
+    },
+    "FA4oxH1": {
+      "runs": 18,
+      "affected": 0,
+      "rerun_run": 86,
+      "oi_run": 86,
+      "ui_run": 0,
+      "runs_with_ui_run": 0,
+      "rerun_window": 73,
+      "oi_window": 73,
+      "ui_window": 0,
+      "runs_with_ui_window": 0
+    },
+    "FA4xH1": {
+      "runs": 18,
+      "affected": 45,
+      "rerun_run": 85,
+      "oi_run": 40,
+      "ui_run": 0,
+      "runs_with_ui_run": 0,
+      "rerun_window": 72,
+      "oi_window": 27,
+      "ui_window": 0,
+      "runs_with_ui_window": 0
+    },
+    "FA5xH1": {
+      "runs": 18,
+      "affected": 45,
+      "rerun_run": 84,
+      "oi_run": 39,
+      "ui_run": 0,
+      "runs_with_ui_run": 0,
+      "rerun_window": 72,
+      "oi_window": 27,
+      "ui_window": 0,
+      "runs_with_ui_window": 0
+    },
+    "FA6xH1": {
+      "runs": 18,
+      "affected": 24,
+      "rerun_run": 86,
+      "oi_run": 62,
+      "ui_run": 0,
+      "runs_with_ui_run": 0,
+      "rerun_window": 55,
+      "oi_window": 31,
+      "ui_window": 0,
+      "runs_with_ui_window": 0
+    },
+    "FA7xH3": {
+      "runs": 18,
+      "affected": 25,
+      "rerun_run": 18,
+      "oi_run": 0,
+      "ui_run": 7,
+      "runs_with_ui_run": 3,
+      "rerun_window": 18,
+      "oi_window": 0,
+      "ui_window": 7,
+      "runs_with_ui_window": 3
+    },
+    "FD1pxH4": {
+      "runs": 18,
+      "affected": 54,
+      "rerun_run": 72,
+      "oi_run": 18,
+      "ui_run": 0,
+      "runs_with_ui_run": 0,
+      "rerun_window": 72,
+      "oi_window": 18,
+      "ui_window": 0,
+      "runs_with_ui_window": 0
+    },
+    "FD1xH4": {
+      "runs": 18,
+      "affected": 18,
+      "rerun_run": 72,
+      "oi_run": 54,
+      "ui_run": 0,
+      "runs_with_ui_run": 0,
+      "rerun_window": 72,
+      "oi_window": 54,
+      "ui_window": 0,
+      "runs_with_ui_window": 0
+    },
+    "FD2pxH5": {
+      "runs": 18,
+      "affected": 18,
+      "rerun_run": 36,
+      "oi_run": 19,
+      "ui_run": 1,
+      "runs_with_ui_run": 1,
+      "rerun_window": 36,
+      "oi_window": 19,
+      "ui_window": 1,
+      "runs_with_ui_window": 1
+    },
+    "FD2xH5": {
+      "runs": 18,
+      "affected": 1,
+      "rerun_run": 36,
+      "oi_run": 35,
+      "ui_run": 0,
+      "runs_with_ui_run": 0,
+      "rerun_window": 36,
+      "oi_window": 35,
+      "ui_window": 0,
+      "runs_with_ui_window": 0
+    },
+    "N1xH4": {
+      "runs": 18,
+      "affected": 72,
+      "rerun_run": 72,
+      "oi_run": 0,
+      "ui_run": 0,
+      "runs_with_ui_run": 0,
+      "rerun_window": 72,
+      "oi_window": 0,
+      "ui_window": 0,
+      "runs_with_ui_window": 0
+    },
+    "N2xH3": {
+      "runs": 18,
+      "affected": 45,
+      "rerun_run": 72,
+      "oi_run": 27,
+      "ui_run": 0,
+      "runs_with_ui_run": 0,
+      "rerun_window": 72,
+      "oi_window": 27,
+      "ui_window": 0,
+      "runs_with_ui_window": 0
+    },
+    "N3xseed": {
+      "runs": 18,
+      "affected": 0,
+      "rerun_run": 57,
+      "oi_run": 57,
+      "ui_run": 0,
+      "runs_with_ui_run": 0,
+      "rerun_window": 54,
+      "oi_window": 54,
+      "ui_window": 0,
+      "runs_with_ui_window": 0
+    }
+  },
+  "totals": {
+    "runs": 306,
+    "affected": 590,
+    "rerun_run": 1215,
+    "oi_run": 633,
+    "ui_run": 8,
+    "runs_with_ui_run": 4,
+    "rerun_window": 1118,
+    "oi_window": 536,
+    "ui_window": 8,
+    "runs_with_ui_window": 4
+  }
+}

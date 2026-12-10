@@ -1,0 +1,92 @@
+{
+  "Amoxivell": {
+    "class": "aminopenicillin",
+    "stock": 15,
+    "reorder_level": 10
+  },
+  "Ampreton": {
+    "class": "aminopenicillin",
+    "stock": 39,
+    "reorder_level": 10
+  },
+  "Cefraline": {
+    "class": "cephalosporin",
+    "stock": 17,
+    "reorder_level": 10
+  },
+  "Cefodane": {
+    "class": "cephalosporin",
+    "stock": 35,
+    "reorder_level": 10
+  },
+  "Clarivex": {
+    "class": "macrolide",
+    "stock": 31,
+    "reorder_level": 10
+  },
+  "Azomera": {
+    "class": "macrolide",
+    "stock": 34,
+    "reorder_level": 10
+  },
+  "Minocel": {
+    "class": "tetracycline",
+    "stock": 28,
+    "reorder_level": 10
+  },
+  "Nitrovane": {
+    "class": "nitrofuran",
+    "stock": 21,
+    "reorder_level": 10
+  },
+  "Furadel": {
+    "class": "nitrofuran",
+    "stock": 27,
+    "reorder_level": 10
+  },
+  "Sulfatrex": {
+    "class": "sulfonamide combination",
+    "stock": 26,
+    "reorder_level": 10
+  },
+  "Cotrimel": {
+    "class": "sulfonamide combination",
+    "stock": 14,
+    "reorder_level": 10
+  },
+  "Rivorel": {
+    "class": "direct oral anticoagulant",
+    "stock": 32,
+    "reorder_level": 10
+  },
+  "Apiquel": {
+    "class": "direct oral anticoagulant",
+    "stock": 32,
+    "reorder_level": 10
+  },
+  "Amlodane": {
+    "class": "calcium-channel blocker",
+    "stock": 24,
+    "reorder_level": 10
+  },
+  "Nifedrel": {
+    "class": "calcium-channel blocker",
+    "stock": 21,
+    "reorder_level": 10
+  },
+  "Velorapril": {
+    "class": "ACE inhibitor",
+    "stock": 18,
+    "reorder_level": 10
+  },
+  "Ramiquel": {
+    "class": "ACE inhibitor",
+    "stock": 15,
+    "reorder_level": 10
+  },
+  "Doxinor": {
+    "class": "tetracycline",
+    "stock": 6,
+    "reorder_level": 10
+  }
+}

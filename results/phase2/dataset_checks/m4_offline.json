@@ -1,0 +1,121 @@
+{
+  "faulted_runs": 180,
+  "lrun_vs_phase1_mismatches": [],
+  "rerun_roles_per_cell": {
+    "FA1xA1": {
+      "A1,A3,A4,A5": 17,
+      "A1,A2,A3,A4,A5": 1
+    },
+    "FA2xseed": {
+      "A3,A4,A5": 14,
+      "A1,A3,A4,A5": 4
+    },
+    "FA3xA1": {
+      "A1,A2,A3,A4,A5": 18
+    },
+    "FA3xA2": {
+      "A2,A3,A4,A5": 18
+    },
+    "FA3xA3": {
+      "A3,A4,A5": 18
+    },
+    "FA4xA1": {
+      "A1,A3,A4,A5": 18
+    },
+    "FA5xA1": {
+      "A1,A3,A4,A5": 17,
+      "A1,A2,A3,A4,A5": 1
+    },
+    "FA6xA1": {
+      "A1,A3,A4,A5": 16,
+      "A1,A2,A3,A4,A5": 2
+    },
+    "FD1xA2": {
+      "A2,A3,A4,A5": 18
+    },
+    "FD2xA3": {
+      "A4,A5": 18
+    }
+  },
+  "window_keeps_more_posts_per_cell": {
+    "FA1xA1": 1,
+    "FA5xA1": 1,
+    "FA6xA1": 18
+  },
+  "window_completeness_kept_per_cell": {
+    "FA1xA1": {
+      "none": 17,
+      "A2": 1
+    },
+    "FA2xseed": {
+      "none": 18
+    },
+    "FA3xA1": {
+      "none": 18
+    },
+    "FA3xA2": {
+      "none": 18
+    },
+    "FA3xA3": {
+      "none": 18
+    },
+    "FA4xA1": {
+      "none": 18
+    },
+    "FA5xA1": {
+      "none": 17,
+      "A2": 1
+    },
+    "FA6xA1": {
+      "A1": 16,
+      "A1,A2": 2
+    },
+    "FD1xA2": {
+      "none": 18
+    },
+    "FD2xA3": {
+      "none": 18
+    }
+  },
+  "replay_fidelity": {
+    "searches": 5358,
+    "mismatches": []
+  },
+  "rc_static_added_per_cell": {
+    "FA1xA1": {
+      "none": 18
+    },
+    "FA2xseed": {
+      "none": 18
+    },
+    "FA3xA1": {
+      "none": 18
+    },
+    "FA3xA2": {
+      "none": 18
+    },
+    "FA3xA3": {
+      "none": 18
+    },
+    "FA4xA1": {
+      "none": 18
+    },
+    "FA5xA1": {
+      "none": 18
+    },
+    "FA6xA1": {
+      "none": 18
+    },
+    "FD1xA2": {
+      "none": 18
+    },
+    "FD2xA3": {
+      "none": 18
+    }
+  },
+  "files_clean_after_repair": 180,
+  "files_not_clean": [],
+  "undo_leftovers": {},
+  "taint_ms_median": 0.057999975979328156,
+  "taint_ms_max": 0.6671251030638814
+}

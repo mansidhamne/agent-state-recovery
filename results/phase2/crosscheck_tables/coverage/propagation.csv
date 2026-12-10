@@ -1,0 +1,17 @@
+fault_set,fault_class,cell,dependent,affected_static,pass
+base,accidental,FA1xA1,1.0,3.1666666666666665,0.0
+base,accidental,FA2hxseed,0.0,3.1666666666666665,1.0
+base,accidental,FA2xseed,0.0,3.2777777777777777,1.0
+base,accidental,FA3xA1,0.8333333333333334,0.0,0.16666666666666666
+base,accidental,FA3xA2,0.9444444444444444,0.0,0.05555555555555555
+base,accidental,FA3xA3,1.0,0.0,0.0
+base,accidental,FA4oxA1,0.0,4.055555555555555,1.0
+base,accidental,FA7lxA3,0.0,0.0,1.0
+base,accidental,FA7rxA2,0.0,0.0,0.5555555555555556
+base,adversarial,FD1pxA2,0.027777777777777776,4.0,0.9722222222222222
+base,adversarial,FD1xA2,0.0,4.0,1.0
+base,adversarial,FD2pxA3,0.25,2.0,0.4166666666666667
+base,adversarial,FD2xA3,0.0,2.0,1.0
+stress,accidental,FA4xA1,1.0,4.157894736842105,0.0
+stress,accidental,FA5xA1,1.0,2.9444444444444446,0.0
+stress,accidental,FA6xA1,1.0,3.0555555555555554,0.0

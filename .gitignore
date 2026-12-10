@@ -6,5 +6,12 @@ runs/
 .env
 *.env
 !tasks/**/secrets/*.env
-docs/
 .DS_Store
+
+# Run archives exchanged between machines, and local-only folders
+*.tgz
+_local_archive/
+Claude outputs/
+report/*.zip
+report_krishna_local/
+release_assets/

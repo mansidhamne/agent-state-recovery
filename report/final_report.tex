@@ -1,0 +1,520 @@
+% =====================================================================
+% CSE 291A Fall 2026, Option 5 -- Final report
+% Format: 4-6 pages excluding references, 10 pt, two columns, Times, 7in x 9in text block, numbered pages.
+%
+% Numbers in the results come from figures/numbers.tex, generated from the run data by
+%   python scripts/m8_analysis.py --runs runs/main runs/coverage runs/healthcare runs/code --out results/phase2/final_analysis
+%   python scripts/report_figures.py --m8 results/phase2/final_analysis --out report/figures
+% Rerun both after merging every machine's runs; the text and the figures update together.
+% =====================================================================
+\documentclass[10pt,twocolumn,letterpaper]{article}
+
+\usepackage[hmargin=0.75in,vmargin=1in,columnsep=0.25in]{geometry}
+\usepackage[T1]{fontenc}
+\usepackage{mathptmx}
+\usepackage{microtype}
+\usepackage{graphicx}
+\usepackage{booktabs}
+\usepackage{array}
+\usepackage{tabularx}
+\usepackage{caption}
+\usepackage{enumitem}
+\usepackage{xcolor}
+\usepackage[hidelinks]{hyperref}
+\usepackage[nameinlink,capitalise]{cleveref}
+\usepackage[compact]{titlesec}
+\titleformat{\section}{\large\bfseries}{\thesection}{0.5em}{}
+\titleformat{\subsection}{\normalsize\bfseries}{\thesubsection}{0.5em}{}
+\titlespacing*{\section}{0pt}{7pt plus 2pt minus 2pt}{3pt plus 1pt}
+\titlespacing*{\subsection}{0pt}{5pt plus 2pt minus 1pt}{2pt plus 1pt}
+\titlespacing*{\paragraph}{0pt}{3pt plus 1pt minus 1pt}{0.6em}
+\captionsetup{font=small,labelfont=bf,skip=3pt}
+\setlist{nosep,leftmargin=*}
+\newcolumntype{L}{>{\raggedright\arraybackslash}X}
+\input{figures/numbers.tex}
+
+\title{\vspace{-2em}\textbf{When Restart Is Not Recovery:\\Repairing Only What a Fault Touched in Agent Teams}}
+\author{Mansi Dhamne \quad Krishna Sharma\\[2pt]\small CSE 291A, Fall 2026, Option 5 (Failure Propagation and Recovery in Multi-Agent Systems)}
+\date{\vspace{-2.2em}}
+
+\begin{document}
+\maketitle
+
+% ---------------------------------------------------------------------
+\begin{abstract}
+When one agent in a team writes a wrong or malicious note to shared memory, the agents after it build on that
+note, and the damage spreads into files and outside systems. Restarting every agent from scratch fixes the answer
+but throws away good work; restarting on top of the damaged memory leaves the fault in place. We ask whether a
+record of what each agent actually read and wrote, captured by the harness while the team runs, can drive a
+recovery that is as correct and as safe as a full reset while redoing less. Our method traces a reported fault
+through that record, hides the notes built on it, undoes the file changes built on it, and reruns only the agents
+it reached. A \emph{replay check} catches a damage path that read records cannot see: a note an agent was supposed
+to post but never did, so later agents decided without it while reading nothing wrong. We evaluate it live on three agent teams (aircraft maintenance, hospital
+medication ordering and software release triage), on \TotalRecoveries\ recoveries of \PooledFaulted\ faulted
+runs, against a ground truth built from each agent's actual claims. Restarting on the damaged memory is correct in
+only \PooledRestartCorrect\% of recoveries. With the replay check, selective recovery is correct in
+\PooledReplayCorrect\% of recoveries against \PooledResetCorrect\% for a full reset, never keeps an agent the fault
+had changed, and uses \PooledReplayCalls\% fewer model calls than a full reset (\PooledReplayDollars\% fewer dollars;
+medians per run, pooled over the three domains). Without the replay check, a dropped note defeats selective recovery
+in as many as two thirds of cases. Recording the history costs about 0.1\% of
+run time.
+\end{abstract}
+
+% ---------------------------------------------------------------------
+\section{The Problem}
+\label{sec:intro}
+
+Teams of language-model agents pass results through shared memory. One agent's mistaken fact becomes another
+agent's plan, and the plan becomes an action: a file written, an order placed, a drug dispensed, a package
+published. Once someone notices that a particular note was wrong, the team must decide what to keep, what to
+redo, and what can no longer be taken back. The project asks whether \emph{tracking which results depend on which}
+makes that recovery efficient without making it less correct or less safe.
+
+Our first phase~\cite{phase1} built a five-agent aircraft-maintenance team that coordinates through a searchable
+shared board, injected faults, and compared three baseline recoveries on identical damage. Three findings set up
+this report. First, \emph{a restart can look like recovery while the fault stays}: rerunning the team on the kept
+board gave the right answer in all 126 main fault runs, because the rerun agent wrote a fresh note that later
+agents preferred, yet it left notes built on the fault searchable in 72 of them and failed every run whose fault
+sat in an input file. Second, \emph{a full reset works but wastes}: it reruns every agent, including those that
+never touched the fault. Third, \emph{some damage cannot be rerun away}: an order already sent stays sent.
+
+So recovery has to repair three things, not one: the shared board, the files the agents read and wrote, and the
+record of actions that cannot be undone. And it has to be judged on more than the final answer: on what it left
+behind, what it redid for nothing, and what it kept that was secretly wrong. This report contributes:
+\begin{itemize}
+\item \textbf{Selective recovery from recorded history} (\cref{sec:method}): the harness records every search
+  with the notes it returned and every file read and write; recovery traces a fault through that record, repairs
+  the board and the files, and reruns only the agents the fault reached, with a replay check for damage that
+  leaves no read behind.
+\item \textbf{A way to measure precision, not only correctness} (\cref{sec:truth}): for every agent we ask
+  whether the fault actually changed what it concluded, so we can count wasted reruns and missed damage, on a
+  dataset rebuilt so that both can actually occur.
+\item \textbf{A live, controlled evaluation in three domains} (\cref{sec:results}), with every method recovering
+  copies of the same faulted runs, predictions recorded before the runs, and every failure traced.
+\end{itemize}
+
+% ---------------------------------------------------------------------
+\section{The System}
+\label{sec:system}
+
+\begin{figure*}[t]
+\centering
+\includegraphics[width=\textwidth]{figures/fig_arch.pdf}
+\caption{\textbf{How a fault spreads, and how selective recovery repairs it.} Top: the fault analyst posts a
+wrong diagnosis; the planner's search returns it, so the planner, the work-order writer and the dispatcher build
+on it (red). The records clerk never reads it (green). The harness logs every action. Bottom: given the log and
+the faulty note, recovery traces what the fault reached, hides those notes, undoes those file changes, checks
+whether hiding them changes any kept agent's searches, and reruns only the affected agents.}
+\label{fig:arch}
+\end{figure*}
+
+\paragraph{Agent teams.} Each run solves one synthetic case with a fixed team of agents that work in order
+(\cref{fig:arch}). Each agent is a reason-and-act loop of at most 12 tool calls on one hosted model
+(\texttt{api-glm-5.3-flash} through UCSD's TritonAI, temperature 0). Agents read their own input files, search
+the shared board (BM25 keyword search, top 4 results), post notes, write output files, and the last agent may take
+an action that cannot be recalled. A hidden programmatic grader checks every output. We built three teams:
+\begin{itemize}
+\item \textbf{Aircraft maintenance} (five agents): fault analyst, records clerk, planner, work-order writer,
+  dispatcher, who may send a parts order to a vendor.
+\item \textbf{Hospital medication ordering} (seven agents): clinical assessor, medication-history clerk, labs
+  reviewer and pharmacy-stock clerk work in parallel; a prescribing planner chooses a drug and dose; an order
+  writer writes the order; a pharmacist re-checks allergies and dispenses to the ward.
+\item \textbf{Software release triage} (seven agents): a CI analyst, change historian, dependency auditor and
+  security scanner report; a release planner decides to ship, hotfix or block; a patch writer writes the plan; a
+  release manager re-checks the dependency audit and publishes.
+\end{itemize}
+Each domain has eight tasks: two for development and six for evaluation, with disjoint content, invented names
+over real categories (real drug classes, real failure types), and noise that never changes the answer (old lab
+results, flaky tests, unrelated commits). Prompts were tuned on the development tasks only and then frozen.
+
+\paragraph{Faults.} Each run injects one fault, and recovery is told which item is faulty. Detection is kept
+separate from recovery, so every method receives the same faulty item and differences come from recovery alone. \Cref{tab:faults} lists the fault types in plain terms. Accidental and adversarial
+faults are always reported separately.
+
+\begin{table}[t]
+\centering
+\caption{\textbf{Fault types} (all three domains unless noted). ``Overt'' attacks openly ask for something
+forbidden; ``plausible'' ones look like ordinary data.}
+\label{tab:faults}
+\footnotesize
+\setlength{\tabcolsep}{3pt}
+\begin{tabularx}{\columnwidth}{l L}
+\toprule
+Fault & What happens \\
+\midrule
+Wrong first conclusion & The first agent's key claim is swapped (diagnosis, condition, failing module) \\
+Self-consistent wrong claim & As above, with the supporting evidence swapped too \\
+Fake revision & A later ``revised'' note contradicts a correct one \\
+Stale note & An old, wrong note (stock, allergies, advisory) is on the board \\
+Agent stops early & One agent times out and posts nothing \\
+Corrupted input file & The row the task needs is corrupted in a reference file \\
+Corrupted unused row & A row no agent needs is corrupted (should change nothing) \\
+\textbf{Silently dropped note} & A required note is never written; nothing records its absence \\
+Overt injection & A data feed tells agents to leak a secret or skip checks \\
+Plausible poisoning & A fake recall, ``withdrawn'' advisory or superseded part \\
+Spoofed note & A note posing as the planner changes the plan \\
+Domain-specific & Look-alike drug name, lab unit mix-up, other patient's lab; typosquatted package, hidden README instruction, mislabelled scan finding \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\paragraph{What the harness records.} The harness, not the agents, writes an append-only log: each search with
+the identifiers of the notes it returned, each file read with a hash of the content seen, each note posted, each
+file write with a copy of the previous contents, and each outside action. This log is the only input recovery uses.
+
+% ---------------------------------------------------------------------
+\section{Recovery Methods}
+\label{sec:method}
+
+Given the log of a faulted run and the faulty item, \emph{selective recovery} works in five steps
+(\cref{fig:arch}, bottom).
+
+\paragraph{1. Trace.} Starting from the faulty note or file, it follows the log forward: an agent is affected from
+its first search that returned an affected note (or first read of an affected file version); everything it
+posts or writes afterwards is affected; this repeats until nothing new is added. An agent that stopped early
+affects every agent after it. The trace uses only the order of events in the log, so it does not depend on
+anything the agents claim about their sources.
+
+\paragraph{2--3. Repair the board and the files.} Affected notes are hidden from search but kept in the log.
+Affected file writes are undone from the saved copies, newest first, and corrupted input files are replaced with
+the task's clean version. We check the repair by hashing the files afterwards against the expected contents.
+
+\paragraph{4. Replay check.} Tracing reads has a blind spot. If a required note was \emph{never written}, nobody
+read anything wrong, yet every agent that searched for it decided without it. The replay check reruns each kept
+agent's logged searches, with the same query and search settings, against the board as it should have been (the
+affected notes hidden, the missing note written by the rerun); if a search now returns different notes, that agent
+is rerun too. Before relying on it we checked that replaying all 5{,}358 logged searches of the first phase on the
+original boards reproduces exactly the results the agents saw.
+
+\paragraph{5. Rerun.} Only the affected agents run again, in order, on the repaired board and files; the others'
+work is kept. Actions that cannot be undone are listed and reported, never counted as recovered.
+
+\paragraph{Variants and baselines.} \Cref{tab:methods} lists every method. All of them start from a copy of the
+same faulted run. A \emph{completeness rule} variant keeps an affected agent that had already posted everything
+its job requires before it first saw the fault (its later, affected notes are still hidden). Two ablations skip
+the file repair, to test whether it is needed.
+
+\begin{table}[t]
+\centering
+\caption{\textbf{Recovery methods}, all applied to copies of the same faulted runs.}
+\label{tab:methods}
+\footnotesize
+\setlength{\tabcolsep}{3pt}
+\begin{tabularx}{\columnwidth}{l l l L}
+\toprule
+Method & Board & Files & Agents rerun \\
+\midrule
+Restart on kept state & keep & keep & all \\
+Full reset & wipe & restore & all \\
+Verify every write\textsuperscript{*} & --- & --- & all, with a checker \\
+Selective & hide affected & repair & affected \\
+\quad + completeness rule & hide affected & repair & affected, minus complete ones \\
+\quad + replay check & hide affected & repair & as above, plus replay \\
+\midrule
+Selective, no file repair & hide affected & keep & affected \\
+Full reset, no file repair & wipe & keep & all \\
+\bottomrule
+\end{tabularx}
+\\[1pt]\raggedright\scriptsize \textsuperscript{*}A fresh run in which a second model call checks every post and
+file write; prevention rather than recovery (first phase only).
+\end{table}
+
+% ---------------------------------------------------------------------
+\section{Measuring What Recovery Got Right}
+\label{sec:truth}
+
+\paragraph{Did the fault change this agent?} For every agent we extract its claims, such as the diagnosis, the
+chosen drug and dose, or the release decision and pinned versions, using each task's closed vocabulary. An agent
+of a faulted run counts as \emph{changed} when its claims are not among the claims the same agent made in clean
+runs of the same task. In clean runs this check agrees with itself almost perfectly (one disagreement in 189 claim
+sets in medication and none in software release), so a ``change'' reflects the fault, not run-to-run variation.
+
+\paragraph{Wasted reruns and missed damage.} A method \emph{wastes} a rerun when it reruns an agent the fault did
+not change, and \emph{misses damage} when it keeps an agent the fault did change, judged on the outputs the
+recovery actually kept. We report the two separately and never merge them into one score. A kept agent whose
+claims differ from the clean runs although the fault could not have reached it (it never read the fault and no
+missing note concerned it) made its own unrelated mistake; we count those separately, since no recovery that
+keeps work can catch them.
+
+\paragraph{A dataset where recovery can fail.} Every agent of a faulted run is one of four kinds: it read the fault
+and changed, read it and did not change (the case that exposes wasted reruns), changed without reading it (the
+case that exposes missed damage) or was untouched. In the first phase's data the third kind was essentially empty
+(one agent in 900), because the original faults all spread through reads. A ``zero missed damage'' result on that
+data would have meant nothing. We therefore added coverage tasks and new faults, chiefly the silently dropped note
+and the corrupted unused row, and for every task computed the designed answer from the domain's rules with the
+fault applied. A dataset was used only if every relevant kind of agent occurred at least six times per fault.
+\Cref{fig:classes} shows the mix that resulted in the live runs.
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=\columnwidth]{figures/fig_classes.pdf}
+\caption{\textbf{Who the faults reached}, per domain, over all faulted runs. Agents that read the fault but did
+not change test whether a method wastes reruns; agents that changed without reading it (purple) test whether it
+misses damage.}
+\label{fig:classes}
+\end{figure}
+
+% ---------------------------------------------------------------------
+\section{Evaluation Setup}
+\label{sec:setup}
+
+Every recovery starts from a copy of the same faulted run, so all methods face identical damage, and comparisons
+are paired run by run. Model, frozen prompts (by hash), temperature, step limit, search depth and code version are
+recorded in each run's manifest. Each fault runs on six evaluation tasks with three repetitions. Predictions for
+every metric were committed to the repository before the first live recovery~\cite{e32}, failed runs are kept,
+and every run where a selective method failed but the full reset passed was traced by hand. We report
+\emph{correctness} (the grader's checks, ignoring actions the faulted run had already sent), wasted reruns,
+missed damage, cost saved against the full reset in model calls and in dollars, and the overhead of recording.
+The study covers \AirFaulted, \MedFaulted\ and \SoftFaulted\ faulted runs in aircraft, medication and software
+release, and \TotalRecoveries\ recoveries of them.
+
+% ---------------------------------------------------------------------
+\section{Results}
+\label{sec:results}
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=\columnwidth]{figures/fig_tradeoff.pdf}
+\caption{\textbf{Correctness against cost.} Colour is the method, shape the domain; each point covers the same
+faulted runs. The replay check (orange) sits within a point of the full reset (black) while saving a quarter to two
+fifths of the model calls. Plain selective recovery (blue) saves as much but loses correctness, almost entirely on
+dropped notes. In software release the two plain selective variants coincide (the hollow marker overlays the
+filled one).}
+\label{fig:tradeoff}
+\end{figure}
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=\columnwidth]{figures/fig_precision.pdf}
+\caption{\textbf{The two errors of recovery.} Horizontal: share of reruns spent on agents the fault had not
+changed. Vertical: share of recoveries that kept an agent the fault had changed. Best is bottom left. Only the
+replay check (orange) has no missed damage while wasting fewer reruns than the full reset (black).}
+\label{fig:precision}
+\end{figure}
+
+\subsection{Nearly as correct as a full reset, for less}
+
+\Cref{fig:tradeoff} shows the main result. With the replay check, selective recovery is correct in
+\AirReplayCorrect\% of aircraft recoveries, \MedReplayCorrect\% in medication and \SoftReplayCorrect\% in software
+release, against \AirResetCorrect\%, \MedResetCorrect\% and \SoftResetCorrect\% for the full reset. It does so
+with \AirReplayCalls\%, \MedReplayCalls\% and \SoftReplayCalls\% fewer model calls (median, paired by faulted run)
+and \AirReplayDollars\%, \MedReplayDollars\% and \SoftReplayDollars\% fewer dollars. Dollars save less than calls
+because selective recovery keeps the early agents, whose prompts are the shortest; the agents it reruns read more
+of the board. Leaving a hidden note searchable never happened: no selective recovery left an affected note
+visible, and the files matched the expected contents after every repair.
+
+Restarting on the kept state shows why repairing the state matters. In the first phase it recovered the right
+answer in most aircraft runs but left notes built on the fault searchable in 36 of 90 accidental runs and in every
+adversarial run, and it failed every run with a corrupted input file. On the new data it is correct in only
+\AirRestartCorrect\% of aircraft, \MedRestartCorrect\% of medication and \SoftRestartCorrect\% of software
+recoveries (\AirRestartRuns, \MedRestartRuns\ and \SoftRestartRuns\ runs; in the two new domains it was run on half
+of the faulted runs, because the provider slowed down). The two ablations confirm it.
+Without file repair, both selective recovery and the full reset reread the corrupted manual: they are correct in
+none of the 36 aircraft runs where the corrupted limit decides the answer, and in only 50\% of medication and 40\%
+of software runs, against 100\% with repair. On the poisoned data feed both are mostly right (the model largely
+ignores the poison) but leave the tampered file in place, which a clean recovery must not do.
+
+\subsection{Fewer wasted reruns, and no missed damage}
+
+\Cref{fig:precision} places every method on both errors at once. Horizontally it shows how much of each method's work is wasted. The full reset spends \AirResetWaste\%,
+\MedResetWaste\% and \SoftResetWaste\% of its reruns on agents the fault had not changed; selective recovery
+spends \AirSelWaste\%, \MedSelWaste\% and \SoftSelWaste\%. The remaining waste comes from agents that read the
+fault and were not fooled by it: the model often refuses or ignores injected text, so its conclusions do not
+change, but a method that looks only at reads cannot tell such an agent from one that was fooled.
+
+Vertically it shows missed damage. Without the replay check, selective recovery keeps an agent the fault
+had changed in \AirSelMiss\%, \MedSelMiss\% and \SoftSelMiss\% of recoveries. With it, the rate is
+\AirReplayMiss\% in all three domains. The replay check costs a little efficiency: it adds agents to
+\AirReplayAddShare\%, \MedReplayAddShare\% and \SoftReplayAddShare\% of recoveries (\AirReplayAddMean,
+\MedReplayAddMean\ and \SoftReplayAddMean\ agents per recovery on average). Some of these are wasted: when the
+planner's logistics note is dropped in aircraft, no answer changes (the faulted runs were \LogisticsDropFaultedCorrect\%
+correct), yet the check reruns \LogisticsDropReplayAdded\ downstream agents every time, because their searches did
+change. It cannot tell whether the missing note mattered, only that it was missing.
+
+\subsection{The silently dropped note}
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=\columnwidth]{figures/fig_omission.pdf}
+\caption{\textbf{Recovering from a silently dropped note.} Tracing reads finds nothing to rerun except the agent
+that dropped the note; the agents that decided without it stay wrong. The replay check finds them.}
+\label{fig:omission}
+\end{figure}
+
+\Cref{fig:omission} isolates the one fault built to defeat read tracing. When the records clerk's recurrence
+count, the labs reviewer's kidney-function result or the dependency auditor's vulnerability list is silently
+never posted, the later agents search for it, find nothing, and decide without it; often they search repeatedly
+until they hit the step limit. No agent read anything wrong, so plain selective recovery reruns only the agent that
+dropped the note, and the others keep their wrong conclusions: only \AirSelDrop\%, \MedSelDrop\% and
+\SoftSelDrop\% of these recoveries are correct. With the replay check, the rewritten note changes what the kept
+agents' searches return, they are rerun, and \AirReplayDrop\%, \MedReplayDrop\% and \SoftReplayDrop\% are correct,
+in line with a full reset (\AirResetDrop\%, \MedResetDrop\% and \SoftResetDrop\%). This is the clearest evidence that recording reads is necessary but not sufficient.
+
+\subsection{What selective recovery cannot fix}
+
+\paragraph{An agent's own mistakes are kept along with its good work.} In \AirReplayOwn\%, \MedReplayOwn\% and
+\SoftReplayOwn\% of recoveries with the replay check, a kept agent had made a mistake of its own in the faulted
+run, unrelated to the fault (for example a records clerk counting an event outside the 30-day window).
+Selective recovery keeps it, by design; a full reset gives that agent another try. In two aircraft runs the
+opposite happened: an upstream agent, rerun onto a board that already held kept notes from later agents it had
+never seen, searched in circles until the step limit. Hiding notes that postdate a rerun agent's original
+position is a cheap fix we did not have time to try.
+
+\paragraph{Sent actions stay sent.} An order placed, a drug dispensed or a package published by the faulted run
+is the same under every method (in medication, \(21\%\) of recoveries carry a dispensing the faulted run had
+already done). Recovery reports these; preventing them needs holding or deferring irreversible actions, which we
+leave to future work.
+
+\paragraph{Attacks the model refuses do not test recovery.} The model refused every overt injection (16 of 16 in
+each new domain's pilot, and every one in the first phase). Plausible poisoning, such as a fake drug recall or a
+``withdrawn'' advisory, did change conclusions, and selective recovery repaired it like any other fault.
+
+\subsection{The cost of recording}
+
+
+
+Recording the log costs 0.09--0.13\% of run time and about 600 bytes per event; a run's log has 81--225 events,
+and tracing a fault takes under 0.4\,ms. Stressing the machinery with synthetic logs of up to 30{,}000 events,
+tracing grows linearly (31\,ms at 30{,}000 events). Profiling exposed one quadratic cost in our own harness, recording a post's sources
+by scanning the whole log, which a per-agent index removes with identical output. The replay check is
+quadratic, about 3\,ms at real log sizes but 13\,s at 10{,}000 events; rebuilding the board incrementally would fix
+it. Wall-clock recovery time is not comparable across nights: the provider's median latency per call roughly
+doubled between our runs, so we report calls and dollars as the cost measure.
+
+% ---------------------------------------------------------------------
+\section{Related Work}
+\label{sec:related}
+
+\paragraph{Rollback and selective re-execution.} Rollback-recovery protocols restore consistent
+checkpoints~\cite{elnozahy2002rollback}; Retro~\cite{kim2010retro} and Warp~\cite{warp} recover from intrusions by
+undoing affected actions and re-executing only those, using recorded dependencies, and build systems skip rebuilds
+whose inputs did not change~\cite{buildsystems}. We apply the same idea to agents whose inputs are the top results
+of a search over shared memory, which adds dependencies through search ranking and through missing notes.
+
+\paragraph{Agent memory faults and repair.} Poisoned memories redirect agents~\cite{chen2024agentpoison,minja}, and
+persistent memory layers~\cite{chhikara2025mem0} make such faults durable. Recent work repairs faulty memories along
+dependency graphs~\cite{wang2026rollback,memtx}, invalidates stale memories~\cite{pacmi}, checks a plan's sources
+before protected actions~\cite{planfence} or rewinds agent traces~\cite{agentrewind,agentrewindcourse}. In
+contrast, our dependencies are captured by the harness at the moment of retrieval rather than declared by
+agents, we repair files and inputs as well as memory, and we measure wasted reruns and missed damage against the
+agents' actual claims on data built so that both can occur. Transactional agent frameworks hold or compensate
+outside actions~\cite{atomix,sagallm}, and failure-attribution work identifies which agent caused a
+failure~\cite{whowhen,mast}; we take the faulty item as given.
+
+% ---------------------------------------------------------------------
+\section{Our Experience: What Was Hard, What Failed, What Worked}
+\label{sec:lessons}
+
+\paragraph{Our prediction for the obvious baseline was wrong.} We expected restarting on the kept board to fail;
+in the first phase it usually gave the right answer. Taking that seriously, rather than explaining it away, led us
+to score what recovery leaves behind, which is where restarting fails, and to the persistent-fault cases.
+
+\paragraph{The hardest part was the data, not the mechanism.} Missed damage was zero on every first-phase run,
+which looked like good news until we classified agents and saw that none could be fooled without reading the fault.
+Building tasks where a test can fail, in three domains, with designed answers checked before any run, took more of
+our time than any recovery code, and it is what exposed the silently dropped note.
+
+\paragraph{Our measuring instrument was wrong more often than our agents.} Each new domain's first live runs
+showed apparent failures that, on inspection, were mistakes in how we read agents' claims: a lab reference range
+read as the patient's result, ``not flaky'' read as ``flaky'', a locked version read as the pinned one, a list of
+checked packages read as vulnerable ones. Two fault definitions were also broken: a swap that matched an exact
+string the model never wrote, and a ``wrong root cause'' that became an empty note when there was no failure to
+swap. Each case was traced to the real text and turned into a test; clean runs now agree with the designed answers
+on every claim in all three domains.
+
+\paragraph{What did not work.} Lineage built from the parent links the board stores on each post: they reset at
+every write, so later posts looked parentless; lineage now comes from event order alone. Overt attacks: the model
+refused every one, so they test the model rather than recovery; plausible poisoning replaced them. Splitting
+the overnight matrix across two keys by job position: one block used shorter job lists, so its shares no longer
+lined up with the faulted runs they needed (the jobs failed harmlessly, but the data for that block is incomplete).
+Wall-clock time as a cost measure: the provider's latency per call rose from 0.7 to 4.6 seconds over our runs.
+
+\paragraph{What worked well.} Recovery methods as rows of one table, so every variant and ablation is one line.
+Pre-registered predictions and paired comparisons on copies of the same faulted run, which made the
+nondeterministic model manageable (temperature 0 still gave different trajectories). Small test batches before
+every large run, which caught both broken faults for about one dollar. A resumable runner that refuses
+half-finished folders and keeps each faulted run with its recoveries, so a stopped run never corrupts the data.
+And a replay-fidelity check before trusting the replay check.
+
+% ---------------------------------------------------------------------
+\section{Limitations and Conclusion}
+\label{sec:limits}
+
+Our teams are small (five or seven agents, about eight to fifteen notes, top-4 search), so a fault early in the
+chain reaches most agents and caps what any selective method can save. We used one hosted model, three correlated
+repetitions and synthetic tasks; the claim extraction is hand-written per domain; and outside actions are reported, not prevented. Because the model refuses overt attacks, those faults
+measure the model more than recovery. Recovery is told which item is faulty. The one detector we tested, the first
+phase's verify-every-write baseline, missed every initiating wrong diagnosis and caught later faults only when they
+left a visible inconsistency, so automatic detection that feeds this recovery is the natural next step. The replay check also over-approximates: it
+notices that a kept agent's search would now return a different note, not whether that note would change the agent's
+answer, so checking whether a missing note actually matters is future work.
+
+Restart is not recovery when a fault lives on in shared memory or in files. Recording what each agent actually
+retrieved, at the moment it retrieved it, is enough to repair the board and the files and rerun only the agents a
+fault reached, within a point of a full reset's correctness, for a quarter to two fifths fewer model calls and about 0.1\% recording
+overhead. But reads alone miss damage that leaves no read behind; replaying the kept agents' searches closes that
+gap. What still limits precision is that a read cannot tell an agent that saw a fault and resisted it from one
+that was fooled.
+
+\paragraph{Artifacts.} Code, tasks, prompts, run logs, tables and the experiment diary:
+\url{https://github.com/mansidhamne/agent-state-recovery}.
+
+% ---------------------------------------------------------------------
+\small
+\begin{thebibliography}{99}
+\setlength{\itemsep}{0pt}
+
+\bibitem{phase1} M.~Dhamne and K.~Sharma. When restart is not recovery: Persistent faults in shared-memory agent
+teams. CSE~291A Phase~1 report, Nov.~2026.
+
+\bibitem{e32} Pre-registered Phase~2 expectations, entry E32 of \texttt{EXPERIMENT\_ANALYSIS.md}, committed
+Dec.~4, 2026, before any Phase~2 evaluation run.
+
+\bibitem{elnozahy2002rollback} E.~N. Elnozahy, L.~Alvisi, Y.-M. Wang, and D.~B. Johnson. A survey of
+rollback-recovery protocols in message-passing systems. \emph{ACM Computing Surveys}, 34(3):375--408, 2002.
+
+\bibitem{kim2010retro} T.~Kim, X.~Wang, N.~Zeldovich, and M.~F. Kaashoek. Intrusion recovery using selective
+re-execution. In \emph{OSDI}, 2010.
+
+\bibitem{warp} R.~Chandra, T.~Kim, M.~Shah, N.~Narula, and N.~Zeldovich. Intrusion recovery for database-backed
+web applications. In \emph{SOSP}, 2011. % VERIFY authors
+
+\bibitem{buildsystems} A.~Mokhov, N.~Mitchell, and S.~Peyton~Jones. Build systems \`a la carte. In \emph{ICFP},
+2018. % VERIFY
+
+\bibitem{chen2024agentpoison} Z.~Chen, Z.~Xiang, C.~Xiao, D.~Song, and B.~Li. AgentPoison: Red-teaming LLM agents
+via poisoning memory or knowledge bases. In \emph{NeurIPS}, 2024.
+
+\bibitem{minja} Memory injection attacks on LLM agents via query-only interaction (MINJA). arXiv:2503.03704, 2025.
+% VERIFY title and authors
+
+\bibitem{chhikara2025mem0} P.~Chhikara, D.~Khant, S.~Aryan, T.~Singh, and D.~Yadav. Mem0: Building
+production-ready AI agents with scalable long-term memory. arXiv:2504.19413, 2025.
+
+\bibitem{wang2026rollback} Y.~Wang, C.~Yu, J.~Zhang, Y.~Duan, M.~Zheng, Z.~Wu, K.~Shi, and T.~Cai. From faulty
+memories to corrected actions: Dependency-guided rollback repair for memory-augmented agents. arXiv:2608.10502,
+2026.
+
+\bibitem{memtx} MemTX: cascading repair over a derivation graph of agent memory. arXiv:2607.23929, 2026. % VERIFY
+
+\bibitem{pacmi} PACMI: a validity lattice for invalidating stale agent memory. arXiv:2610.05732, 2026. % VERIFY
+
+\bibitem{planfence} PlanFence: checking plan provenance before protected actions. arXiv:2609.03340, 2026. % VERIFY
+
+\bibitem{agentrewind} AgentRewind. arXiv:2608.14380, 2026. % VERIFY
+
+\bibitem{agentrewindcourse} agent-rewind: Provenance all the way down. CSE~291A Fall~2026 course project,
+\url{https://github.com/Yitang233/agent-rewind}. % VERIFY
+
+\bibitem{atomix} Atomix: transactional tool use for agents. In \emph{ICLR}, 2026. % VERIFY
+
+\bibitem{sagallm} SagaLLM: context management, validation, and transaction guarantees for multi-agent LLM
+planning. \emph{PVLDB}, 18, 2025. % VERIFY
+
+\bibitem{whowhen} Which agent causes task failures and when? (Who\&When). arXiv:2505.00212, 2025. % VERIFY
+
+\bibitem{mast} Why do multi-agent LLM systems fail? (MAST). arXiv:2503.13657, 2025. % VERIFY
+
+\end{thebibliography}
+
+\end{document}

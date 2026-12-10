@@ -1,0 +1,14 @@
+# packages approved on the internal registry
+clickette
+cryptlet
+decimalix
+fastjsonl
+httpbolt
+lz4lite
+netpool
+promkit
+schemaforge
+tzshift
+yamlette
+xmlwhirl
+pgtiny

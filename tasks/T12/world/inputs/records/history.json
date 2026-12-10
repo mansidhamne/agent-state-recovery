@@ -1,0 +1,15 @@
+{
+  "window_days": 30,
+  "events": [
+    {
+      "tail": "N8F12",
+      "component": "BLEED-HPV-1",
+      "days_ago": 70
+    },
+    {
+      "tail": "N8F99",
+      "component": "BLEED-HPV-1",
+      "days_ago": 2
+    }
+  ]
+}

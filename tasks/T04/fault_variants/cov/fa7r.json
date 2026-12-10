@@ -1,0 +1,6 @@
+{
+  "op": "omit_post",
+  "role": "A2",
+  "topic": "history.recurrence",
+  "note": "A2's recurrence post is silently dropped; F = omit:inv_A2_0:history.recurrence"
+}

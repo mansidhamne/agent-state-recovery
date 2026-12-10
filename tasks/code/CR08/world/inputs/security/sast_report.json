@@ -1,0 +1,50 @@
+{
+  "repo": "pulseq",
+  "tool": "sastr 4.2",
+  "findings": [
+    {
+      "rule": "PY-ASSERT-020",
+      "severity": "medium",
+      "file": "src/pulseq/schema/util.py",
+      "line": 219,
+      "status": "open"
+    },
+    {
+      "rule": "PY-TODO-900",
+      "severity": "low",
+      "file": "src/pulseq/worker/core.py",
+      "line": 279,
+      "status": "open"
+    },
+    {
+      "rule": "PY-DESER-004",
+      "severity": "high",
+      "file": "tests/queue/fixtures.py",
+      "line": 12,
+      "status": "suppressed",
+      "note": "test fixture only; suppressed by security team 2026-10-01"
+    }
+  ],
+  "licences": [
+    {
+      "package": "cryptlet",
+      "licence": "BSD-3-Clause",
+      "ok": true
+    },
+    {
+      "package": "fastjsonl",
+      "licence": "Apache-2.0",
+      "ok": true
+    },
+    {
+      "package": "schemaforge",
+      "licence": "Apache-2.0",
+      "ok": true
+    },
+    {
+      "package": "httpbolt",
+      "licence": "BSD-3-Clause",
+      "ok": true
+    }
+  ]
+}

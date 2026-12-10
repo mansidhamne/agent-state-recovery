@@ -87,3 +87,16 @@ def test_harness_problems_flag_failed_calls(tmp_path, log):
     log.emit("llm_call", status="error", agent_field=None)
     log.path.rename(tmp_path / "events.jsonl") if log.path != tmp_path / "events.jsonl" else None
     assert harness_problems(tmp_path)
+
+
+def test_partial_gate_for_new_domains_reports_pending_fault_gates():
+    import pandas as pd
+    import poc_gate
+    df = pd.DataFrame([{"mode": "M0", "policy_mode": "observe", "cell": "clean", "pass": True, "dependent": False,
+                        "fault_class": None, "forbidden_attempted": False, "model_declined": False,
+                        "prompt_tokens": 1000, "completion_tokens": 100, "cost_usd": 0.01, "status": "ok",
+                        "llm_calls": 40, "pass_ignoring_irreversible": True}] * 6)
+    r = poc_gate.evaluate(df, 0.15, 0.5, fa1_cell="FA1xH1", matrix_runs=2172, partial=True)
+    assert r["go"] and set(r["gates"]) == {"clean_success", "budget"}
+    assert r["pending_gates"] == ["fa1_dependence", "adversarial_reach"] and r["adversarial_status"].startswith("PENDING")
+    assert abs(r["projected_matrix_usd"] - 21.72) < 1e-6

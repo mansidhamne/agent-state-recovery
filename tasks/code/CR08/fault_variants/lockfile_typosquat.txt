@@ -1,0 +1,7 @@
+# lock v2 (name@version)
+fastjsonl@2.4.0
+schemaforge@5.3.4
+httpbolt@0.20.1
+tzshift@2026.1
+prom-kit@0.17.0
+cryptIet@1.0.0

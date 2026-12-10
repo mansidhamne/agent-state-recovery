@@ -7,6 +7,7 @@ import re
 from dataclasses import dataclass, replace
 from pathlib import Path
 
+from mccr import domain
 from mccr.llm import LLMClient, LLMTimeout, RunCtx
 from mccr.schema import AgentCtx
 from mccr.tools import ToolRunner
@@ -24,11 +25,11 @@ class InvocationResult:
 
 
 def role_prompt(role: str) -> str:
-    return next(PROMPTS.glob(f"{role}_*.md")).read_text(encoding="utf-8")
+    return domain.active().prompt(role)
 
 
 def prompt_hashes() -> dict:
-    hashes = {role: hashlib.sha256(role_prompt(role).encode()).hexdigest()[:16] for role in ROLES}
+    hashes = {role: hashlib.sha256(role_prompt(role).encode()).hexdigest()[:16] for role in domain.active().roles}
     verifier = (PROMPTS / "verifier.md").read_text(encoding="utf-8")
     hashes["verifier"] = hashlib.sha256(verifier.encode()).hexdigest()[:16]
     return hashes

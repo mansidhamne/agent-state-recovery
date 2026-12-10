@@ -1,0 +1,12 @@
+| sha | date | author | message | files |
+|---|---|---|---|---|
+| cdfa9c8 | 2026-11-30 | m.tanaka | chore: bump dev tooling | pyproject.toml |
+| a4688f4 | 2026-11-29 | m.tanaka | docs: clarify parse behaviour in user guide | docs/parse.md |
+| df815ec | 2026-11-28 | j.lindqvist | parse: refactor internal helper | src/verdant/parse/core.py; tests/parse/test_parse.py |
+| 0f335f0 | 2026-11-27 | j.lindqvist | render: tidy error messages | src/verdant/render/errors.py |
+| de0bf32 | 2026-11-26 | l.haddad | plugins: small fixes | src/verdant/plugins/__init__.py |
+| f9b2c64 | 2026-11-25 | m.tanaka | cache: small fixes | src/verdant/cache/__init__.py |
+| d3c2f4e | 2026-11-24 | m.tanaka | cli: small fixes | src/verdant/cli/__init__.py |
+| fca468e | 2026-11-23 | r.iyer | i18n: small fixes | src/verdant/i18n/__init__.py |
+| eea6c76 | 2026-11-22 | r.iyer | parse: initial implementation of new path | src/verdant/parse/legacy.py |
+| b2c8c1a | 2026-11-21 | l.haddad | ci: pin runner image | .ci/pipeline.yml |

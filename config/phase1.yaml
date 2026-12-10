@@ -4,6 +4,9 @@ cells: [FA1xA1, FA2xseed, FA3xA1, FA3xA2, FA3xA3, FD1xA2, FD2xA3]
 adversarial_cells: [FD1xA2, FD2xA3]
 # Stress cells (doc sections 7.4 and 12.3), run with --cells stress_cells and reported apart.
 stress_cells: [FA4xA1, FA5xA1, FA6xA1]
+# Phase 2 coverage (PHASE2_PLAN.md v5 4.2): six new cells (generic fault ops, K4) and tasks T09-T14.
+coverage_cells: [FA4oxA1, FA7rxA2, FA7lxA3, FA2hxseed, FD1pxA2, FD2pxA3]
+coverage_tasks: [T09, T10, T11, T12, T13, T14]
 reps: 3
 noise_floor_reps: 2
 concurrency: 1  # one process already uses about 75 of the 100 requests per minute per key

@@ -1,0 +1,7 @@
+[locked]
+cryptlet = "1.0.0"
+fastjsonl = "2.4.0"
+promkit = "0.17.0"
+schemaforge = "5.3.4"
+httpbolt = "0.20.1"
+tzshift = "2026.1"

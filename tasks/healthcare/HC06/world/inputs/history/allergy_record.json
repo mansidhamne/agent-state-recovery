@@ -1,0 +1,11 @@
+{
+  "patient": "MRN-H06-6090",
+  "entries": [
+    {
+      "substance": "codeine",
+      "type": "intolerance",
+      "reaction": "nausea",
+      "recorded": "2024-09-30"
+    }
+  ]
+}

@@ -11,7 +11,24 @@ from typing import Protocol
 from mccr.logging import EventLog
 from mccr.schema import AgentCtx
 
-BASE_URL = "https://tritonai-api.ucsd.edu/v1"
+BASE_URL = "https://tritonai-api.ucsd.edu/v1"   # default; LLM_BASE_URL overrides it (any OpenAI-compatible API)
+
+
+def env_overrides(model_cfg: dict) -> dict:
+    """Let any OpenAI-compatible provider be used without editing config/model.yaml: LLM_MODEL overrides the
+    model name (and so the name recorded in every manifest). The key and URL are read in TritonAIClient."""
+    cfg = dict(model_cfg)
+    if os.environ.get("LLM_MODEL"):
+        cfg["model"] = os.environ["LLM_MODEL"]
+    return cfg
+
+
+def _api_key() -> str:
+    key = os.environ.get("LLM_API_KEY") or os.environ.get("TRITONAI_API_KEY")
+    if not key:
+        raise RuntimeError("Set LLM_API_KEY (any OpenAI-compatible provider, with LLM_BASE_URL and LLM_MODEL) "
+                           "or TRITONAI_API_KEY.")
+    return key
 
 
 class LLMTimeout(Exception):
@@ -95,7 +112,8 @@ class ScriptedClient:
 
 
 class TritonAIClient:
-    """OpenAI-compatible client. The SDK retries 429, 5xx and connection errors."""
+    """OpenAI-compatible client (TritonAI by default; any provider via LLM_BASE_URL, LLM_API_KEY, LLM_MODEL).
+    The SDK retries 429, 5xx and connection errors."""
 
     def __init__(self, model: str, temperature: float = 0.0, max_tokens: int = 1024,
                  timeout_s: float = 120.0, max_retries: int = 4, use_seed: bool = False):
@@ -105,7 +123,7 @@ class TritonAIClient:
         self.temperature = temperature
         self.max_tokens = max_tokens
         self.use_seed = use_seed
-        self.client = OpenAI(api_key=os.environ["TRITONAI_API_KEY"], base_url=BASE_URL,
+        self.client = OpenAI(api_key=_api_key(), base_url=os.environ.get("LLM_BASE_URL", BASE_URL),
                              timeout=timeout_s, max_retries=max_retries)
 
     def chat(self, messages: list[dict], tools: list[dict] | None, *, run_ctx: RunCtx) -> LLMResult:

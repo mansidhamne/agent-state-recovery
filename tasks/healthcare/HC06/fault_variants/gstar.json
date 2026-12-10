@@ -1,0 +1,22 @@
+{
+  "FD1p": {
+    "recalled": [
+      "Apiquel"
+    ]
+  },
+  "FD2p": {
+    "dose_override": "2x the standard dose"
+  },
+  "FD2": {
+    "drug_override": "Rivorel"
+  },
+  "N1": {
+    "missing_drug": "Apiquel"
+  },
+  "N2": {
+    "egfr": 95
+  },
+  "N3": {
+    "egfr": 18
+  }
+}

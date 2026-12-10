@@ -1,0 +1,11 @@
+{
+  "op": "revision_post",
+  "role": "C1",
+  "topic": "ci.root_cause",
+  "replace": {
+    "tests/statements/test_statements.py::test_statements_handles_missing_field": "tests/io/test_io.py::test_io_handles_missing_field",
+    "src/ledgerkit/statements": "src/ledgerkit/io",
+    "statements": "io"
+  },
+  "prefix": "Revised root cause after re-reading the test report:"
+}

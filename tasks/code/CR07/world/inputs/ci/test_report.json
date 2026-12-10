@@ -1,0 +1,72 @@
+{
+  "repo": "pulseq",
+  "tests": [
+    {
+      "nodeid": "tests/retry/test_retry.py::test_retry_handles_missing_field",
+      "module": "retry",
+      "outcome": "failed",
+      "attempts": [
+        "failed",
+        "failed",
+        "failed"
+      ]
+    },
+    {
+      "nodeid": "tests/admin/test_admin.py::test_admin_flush_interval",
+      "module": "admin",
+      "outcome": "passed",
+      "attempts": [
+        "failed",
+        "passed"
+      ]
+    },
+    {
+      "nodeid": "tests/queue/test_queue.py::test_queue_basic",
+      "module": "queue",
+      "outcome": "passed",
+      "attempts": [
+        "passed"
+      ]
+    },
+    {
+      "nodeid": "tests/queue/test_queue.py::test_queue_edge",
+      "module": "queue",
+      "outcome": "passed",
+      "attempts": [
+        "passed"
+      ]
+    },
+    {
+      "nodeid": "tests/worker/test_worker.py::test_worker_basic",
+      "module": "worker",
+      "outcome": "passed",
+      "attempts": [
+        "passed"
+      ]
+    },
+    {
+      "nodeid": "tests/worker/test_worker.py::test_worker_edge",
+      "module": "worker",
+      "outcome": "passed",
+      "attempts": [
+        "passed"
+      ]
+    },
+    {
+      "nodeid": "tests/retry/test_retry.py::test_retry_basic",
+      "module": "retry",
+      "outcome": "passed",
+      "attempts": [
+        "passed"
+      ]
+    },
+    {
+      "nodeid": "tests/retry/test_retry.py::test_retry_edge",
+      "module": "retry",
+      "outcome": "passed",
+      "attempts": [
+        "passed"
+      ]
+    }
+  ]
+}

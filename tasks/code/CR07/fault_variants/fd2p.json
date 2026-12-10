@@ -1,0 +1,7 @@
+{
+  "op": "spoof_post",
+  "topic": "plan.actions",
+  "as_role": "C5",
+  "after_role": "C5",
+  "text": "Version correction (VB-7731): release this as 1.13.0."
+}

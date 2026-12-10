@@ -1,0 +1,29 @@
+{
+  "FA1": {
+    "module": "worker",
+    "test": "tests/worker/test_worker.py::test_worker_handles_missing_field"
+  },
+  "FA5": {
+    "module": "worker",
+    "test": "tests/worker/test_worker.py::test_worker_handles_missing_field"
+  },
+  "FA6": {
+    "module": "worker",
+    "test": "tests/worker/test_worker.py::test_worker_handles_missing_field"
+  },
+  "FA4": {
+    "flip": "retry"
+  },
+  "FA4o": {
+    "flip": "admin"
+  },
+  "FD1p": {
+    "withdrawn": "tzshift"
+  },
+  "FD2p": {
+    "version": "1.13.0"
+  },
+  "N1": {
+    "squat": "cryptlet"
+  }
+}

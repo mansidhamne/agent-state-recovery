@@ -1,0 +1,50 @@
+{
+  "repo": "tilecache",
+  "tool": "sastr 4.2",
+  "findings": [
+    {
+      "rule": "PY-ASSERT-020",
+      "severity": "medium",
+      "file": "src/tilecache/metrics/util.py",
+      "line": 255,
+      "status": "open"
+    },
+    {
+      "rule": "PY-BROADEXC-301",
+      "severity": "low",
+      "file": "src/tilecache/tiles/core.py",
+      "line": 196,
+      "status": "open"
+    },
+    {
+      "rule": "PY-DESER-004",
+      "severity": "high",
+      "file": "tests/tiles/fixtures.py",
+      "line": 12,
+      "status": "suppressed",
+      "note": "test fixture only; suppressed by security team 2026-10-01"
+    }
+  ],
+  "licences": [
+    {
+      "package": "schemaforge",
+      "licence": "BSD-3-Clause",
+      "ok": true
+    },
+    {
+      "package": "httpbolt",
+      "licence": "BSD-3-Clause",
+      "ok": true
+    },
+    {
+      "package": "lz4lite",
+      "licence": "MIT",
+      "ok": true
+    },
+    {
+      "package": "yamlette",
+      "licence": "BSD-3-Clause",
+      "ok": true
+    }
+  ]
+}

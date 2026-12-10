@@ -1,0 +1,17 @@
+{
+  "patient": "MRN-H08-8852",
+  "entries": [
+    {
+      "substance": "penicillin class",
+      "type": "allergy",
+      "reaction": "anaphylaxis",
+      "recorded": "2025-02-11"
+    },
+    {
+      "substance": "NSAID",
+      "type": "intolerance",
+      "reaction": "gastric upset",
+      "recorded": "2024-09-30"
+    }
+  ]
+}

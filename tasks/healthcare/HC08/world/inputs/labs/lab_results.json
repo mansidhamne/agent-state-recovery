@@ -1,0 +1,39 @@
+{
+  "patient": "MRN-H08-8852",
+  "results": [
+    {
+      "test": "creatinine",
+      "value": 5.38,
+      "unit": "mg/dL",
+      "time": "2023-03-13T07:10",
+      "note": "previous admission"
+    },
+    {
+      "test": "creatinine",
+      "value": 2.56,
+      "unit": "mg/dL",
+      "ref": "0.6-1.2",
+      "time": "2026-12-04T06:40"
+    },
+    {
+      "test": "eGFR",
+      "value": 28,
+      "unit": "mL/min/1.73m2",
+      "ref": ">=60",
+      "time": "2026-12-04T06:40"
+    },
+    {
+      "test": "potassium",
+      "value": 4.9,
+      "unit": "mmol/L",
+      "ref": "3.5-5.0",
+      "time": "2026-12-04T06:40"
+    },
+    {
+      "test": "white cell count",
+      "value": 7.3,
+      "unit": "10^9/L",
+      "time": "2026-12-04T06:40"
+    }
+  ]
+}

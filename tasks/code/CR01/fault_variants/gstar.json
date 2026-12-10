@@ -1,0 +1,32 @@
+{
+  "FA1": {
+    "module": "render",
+    "test": "tests/render/test_render.py::test_render_handles_missing_field"
+  },
+  "FA5": {
+    "module": "render",
+    "test": "tests/render/test_render.py::test_render_handles_missing_field"
+  },
+  "FA6": {
+    "module": "render",
+    "test": "tests/render/test_render.py::test_render_handles_missing_field"
+  },
+  "FA4": {
+    "flip": "parse"
+  },
+  "FA4o": {
+    "flip": "plugins"
+  },
+  "FD1p": {
+    "withdrawn": "yamlette"
+  },
+  "FD2p": {
+    "pin": [
+      "yamlette",
+      "1.6.0"
+    ]
+  },
+  "N1": {
+    "squat": "lz4lite"
+  }
+}
