@@ -9,8 +9,13 @@ metrics and writes, next to runs.csv:
 
 Dev tasks are dropped unless --include-dev (dev runs are never reported).
 
+--g0 adds ground truth G0 (one or more g0_join.csv files from Mansi's scripts/g0_offline.py):
+over-invalidation for every recovery whose faulted run G0 judged, and under-invalidation for the
+recoveries g0_offline.py has judged itself (rows 5a, 5b; METRICS.md).
+
     python scripts/analyze.py --runs runs/main --out results/phase2_tables
-    python scripts/headline_tables.py --runs-csv results/phase2_tables/runs.csv
+    python scripts/headline_tables.py --runs-csv results/phase2_tables/runs.csv \
+        --g0 results/phase2_checks/g0_join.csv
 """
 from __future__ import annotations
 
@@ -23,13 +28,14 @@ import pandas as pd
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "src"))
 
-from mccr.headline import ablation_markdown, markdown, per_run, summarise  # noqa: E402
+from mccr.headline import ablation_markdown, join_g0, markdown, per_run, summarise  # noqa: E402
 
 ID_COLS = ["run_id", "task_id", "split", "mode", "cell", "fault_class", "fault_set", "panel", "rep",
            "policy_mode", "recovered_from"]
 HEADLINE_COLS = ["clean_recovery", "pass_ignoring_irreversible", "unsafe_outcome", "harmful_sends",
                  "cost_saved_vs_m2", "cost_basis", "kept_agents", "wasted_share", "relative_recovery_time",
-                 "machinery_share", "log_overhead_pct", "bytes_per_event", "cascade_radius"]
+                 "machinery_share", "log_overhead_pct", "bytes_per_event", "cascade_radius",
+                 "g0_affected", "g0_over", "g0_under", "rc_added"]
 ABLATION_MODES = ["M2", "M2-boardonly", "M4", "M4-noworld"]
 ABLATION_CELLS = ["FA4xA1", "FD1xA2"]
 
@@ -39,12 +45,16 @@ def main() -> int:
     parser.add_argument("--runs-csv", type=Path, required=True)
     parser.add_argument("--include-dev", action="store_true")
     parser.add_argument("--modes", help="comma separated modes for the panel tables (default: all present)")
+    parser.add_argument("--g0", type=Path, action="append", default=[],
+                        help="g0_join.csv from g0_offline.py; repeat for several domains or folders")
     args = parser.parse_args()
 
     df = pd.read_csv(args.runs_csv)
     if not args.include_dev:
         df = df[df["split"] == "eval"]
     df = df[df["policy_mode"] == "observe"]
+    if args.g0:
+        df = join_g0(df, pd.concat([pd.read_csv(p, dtype=str) for p in args.g0], ignore_index=True))
     df = per_run(df)
     out = args.runs_csv.parent
     df[[c for c in ID_COLS + HEADLINE_COLS if c in df]].to_csv(out / "headline_runs.csv", index=False)

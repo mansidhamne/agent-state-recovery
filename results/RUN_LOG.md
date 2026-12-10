@@ -58,3 +58,32 @@ Template:
   1,025 ms), so wall-time comparisons with M2 are confounded by the provider (E33).
 - Tables: `results/phase2_tables/` (`analyze.py --runs runs/main --out results/phase2_tables`, then
   `headline_tables.py --runs-csv results/phase2_tables/runs.csv`). Analysis: EXPERIMENT_ANALYSIS E33.
+
+## 2026-12-09 (Pacific) K9 live matrix, Krishna's shares 0/4 and 1/4 (Krishna's laptop) and the merge with Mansi's half
+- Chain: `scripts/k9_chain.sh i/4` (blocks A–H), started Dec 8 evening on both keys; M3 (block H) cut at ~12:50 Dec 9
+  (plan.md). Provider `api-glm-5.3-flash` slowed through Dec 9 (60 calls/min overnight, ~0.4 at 14:40) and recovered
+  by ~16:40 (about 1 run a minute).
+- Krishna's shares ended 16:45 Dec 9 after code M1: share 0/4 done 1,658 (20 failed), share 1/4 done 1,630 (48
+  failed). All 68 failures are block F FileNotFoundError (slicing; nothing written). Logs: `runs/k9_s0.log`,
+  `runs/k9_s1.log`.
+- 17:10 Mansi's archive `runs_k9_mansi.tgz` (2,976 finished runs, every one with `oracle.json`; her logs
+  `runs/k9_s2.log`, `k9_s3.log`; snapshot taken while her shares were finishing block F code, before G).
+  - 195 of her folder names already existed here as different runs: her runs at code commit db0aad8 (made Dec 8–9
+    before the K9 chain, on names K9 gives to Krishna's shares). db0aad8 and e7b6f20 differ only in docs and
+    `k9_chain.sh`, so both copies are valid; Krishna's were kept (`tar -k`), hers stay only in her archive.
+  - 18 of her ablation recoveries (`runs/coverage/T09–T14__FD1pxA2__M0__observe__r2__recovered_{M2-boardonly,
+    M4-noworld}` etc.) recover from one of those 195 M0s; they were left out so every recovery sits with its own M0.
+    The block F catch-up remakes them here.
+  - Unpacked 2,763 folders plus her two logs into `runs/` (`tar -xzkf runs_k9_mansi.tgz -T <list>`); no local file
+    changed; runs/ went from 4,536 to 7,299 folders.
+- Against the full K9 list (blocks A–G, 6,678 folders): **blocks A–E complete**. Missing: 125 block F ablations
+  (60 coverage, 30 healthcare, 35 code; 8 of the code ones were still queued on Mansi's share 3 at archive time) and
+  502 M1 recoveries on Mansi's shares 2/4 and 3/4.
+- 2026-12-09 17:18–~18:00 Pacific, **block F catch-up (coverage and healthcare)** on Krishna's key, `--slice 0/1`, log
+  `runs/k9_f_catchup.log`: 90 done, 0 failed (`failed jobs: 0` for all three commands). Code F (35 runs) not run:
+  Mansi says 21 per mode is enough.
+  - 18 of the 90 recover from 9 M0 names that exist on both machines with different content (Krishna's kept here):
+    T09–T14 `FD1pxA2` r2, `HC05__FD1xH4` r0, `HC06__FA4xH1` r0, `HC06__FD1xH4` r1. Packed apart so Mansi uses them
+    only if her copy holds Krishna's version of those M0s.
+  - Archives for Mansi (18:29): `runs_k9_krishna_F.tgz` (72 folders plus the log, 1.7 MB) and
+    `runs_k9_krishna_F_clash.tgz` (the 18, 445 KB). Every folder has `oracle.json`.

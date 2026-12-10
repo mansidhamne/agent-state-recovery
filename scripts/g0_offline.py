@@ -13,6 +13,12 @@ clean runs of its task (leave-one-out), i.e. how often G0 would call clean work 
 
 Usage:
   python scripts/g0_offline.py --runs runs/main --out results/phase2_checks/g0_offline.json
+  python scripts/g0_offline.py --domain healthcare --runs runs/healthcare --out .../g0_healthcare.json
+  python scripts/g0_offline.py --runs runs/coverage --clean-runs runs/main --out .../g0_coverage.json
+
+--domain picks the crew, the task folder and the fingerprint extractors (default aircraft, as before).
+--clean-runs adds clean runs from other folders to the clean reference set (K9 made the T03-T08
+coverage-cell runs in runs/coverage; their clean runs are in runs/main). Added for K11 (2026-12-09).
 
 Outputs: g0_offline.json (summary), g0_offline.csv (per faulted run, L-run and L-window OI/UI) and
 g0_join.csv (per run_id, for headline_tables.py: g0_affected_roles, over_invalidated, under_invalidated
@@ -30,6 +36,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "src"))
 
+from mccr import domain  # noqa: E402
 from mccr.fingerprint import (CREW, clean_reference, is_clean_run, key,  # noqa: E402
                               run_events, run_fingerprints)
 from mccr.provenance import taint_closure  # noqa: E402
@@ -41,12 +48,14 @@ def is_faulted_m0(name: str) -> bool:
     return "__M0__" in name and "__clean__" not in name and "__recovered_" not in name
 
 
-def noise_floor(runs_root: Path, tasks_root: Path) -> dict:
+def noise_floor(runs_root: Path, tasks_root: Path, dom: str = "aircraft") -> dict:
     per_run = defaultdict(list)
     for run in sorted(runs_root.iterdir()):
         if run.is_dir() and is_clean_run(run.name):
             task = json.loads((run / "manifest.json").read_text())["task_id"]
-            per_run[task].append(run_fingerprints(run, tasks_root))
+            if not (tasks_root / task).is_dir():   # a run of another domain
+                continue
+            per_run[task].append(run_fingerprints(run, tasks_root, dom))
     flips, total = Counter(), Counter()
     for task, runs in per_run.items():
         for i, fps in enumerate(runs):
@@ -63,17 +72,28 @@ def noise_floor(runs_root: Path, tasks_root: Path) -> dict:
 def main() -> int:
     ap = argparse.ArgumentParser()
     ap.add_argument("--runs", type=Path, default=ROOT / "runs/main")
-    ap.add_argument("--tasks", type=Path, default=ROOT / "tasks")
+    ap.add_argument("--tasks", type=Path, default=None, help="default: the domain's task folder")
+    ap.add_argument("--domain", default="aircraft", choices=["aircraft", "healthcare", "code"])
+    ap.add_argument("--clean-runs", type=Path, action="append", default=[],
+                    help="more folders whose clean runs join the reference set; repeatable")
     ap.add_argument("--out", type=Path, default=ROOT / "results/phase2_checks/g0_offline.json")
     args = ap.parse_args()
+    global CREW
+    dom = domain.set_active(args.domain)   # the taint closure's completeness rule reads the active domain
+    CREW = dom.roles
+    args.tasks = args.tasks or dom.task_root
 
-    ref = clean_reference(args.runs, args.tasks)
+    ref = clean_reference(args.runs, args.tasks, args.domain)
+    for extra in args.clean_runs:
+        for k, bucket in clean_reference(extra, args.tasks, args.domain).items():
+            for fp, c in bucket.items():
+                ref.setdefault(k, {})[fp] = ref.setdefault(k, {}).get(fp, 0) + c
     rows = []
     for run in sorted(args.runs.iterdir()):
         if not (run.is_dir() and is_faulted_m0(run.name) and (run / "oracle.json").exists()):
             continue
         m = json.loads((run / "manifest.json").read_text())
-        fps = run_fingerprints(run, args.tasks)
+        fps = run_fingerprints(run, args.tasks, args.domain)
         events = [e for e in run_events(run) if e.get("phase", "main") == "main"]
         truly = {f"inv_{r}_0" for r in CREW
                  if f"inv_{r}_0" not in fps or key(fps[f"inv_{r}_0"]["claims"]) not in ref.get((m["task_id"], r), {})}
@@ -87,7 +107,7 @@ def main() -> int:
             rerun = set(taint.rerun)
             # Reuse validation judges a kept invocation on the outputs recovery keeps: posts the
             # closure tombstones (e.g. a later post an agent wrote after reading F) are excluded.
-            kept_fps = run_fingerprints(run, args.tasks, exclude_posts=frozenset(taint.posts))
+            kept_fps = run_fingerprints(run, args.tasks, args.domain, exclude_posts=frozenset(taint.posts))
             unsafe_keep = {f"inv_{r}_0" for r in CREW if f"inv_{r}_0" not in rerun and (
                 f"inv_{r}_0" not in kept_fps
                 or key(kept_fps[f"inv_{r}_0"]["claims"]) not in ref.get((m["task_id"], r), {}))}
@@ -110,7 +130,7 @@ def main() -> int:
             c[f"ui_{g}"] += n(r[f"ui_{g}"])
             c[f"runs_with_ui_{g}"] += bool(r[f"ui_{g}"])
     summary = {"faulted_runs": len(rows),
-               "noise_floor": noise_floor(args.runs, args.tasks),
+               "noise_floor": noise_floor(args.runs, args.tasks, args.domain),
                "clean_reference_sizes": {f"{t}:{r}": len(b) for (t, r), b in sorted(ref.items())},
                "by_cell": {cell: dict(c) for cell, c in sorted(by_cell.items())},
                "totals": {k: sum(c[k] for c in by_cell.values())
@@ -141,7 +161,7 @@ def main() -> int:
         plan = next((e for e in run_events(run) if e["type"] == "m4_plan"), None)
         hidden = frozenset(plan.get("posts", [])) if plan else frozenset()
         src_task = json.loads((args.runs / src / "manifest.json").read_text())["task_id"]
-        kept_fps = run_fingerprints(args.runs / src, args.tasks, exclude_posts=hidden)
+        kept_fps = run_fingerprints(args.runs / src, args.tasks, args.domain, exclude_posts=hidden)
         under = sorted(r for r in CREW if r not in rerun and (
             f"inv_{r}_0" not in kept_fps
             or key(kept_fps[f"inv_{r}_0"]["claims"]) not in ref.get((src_task, r), {})))

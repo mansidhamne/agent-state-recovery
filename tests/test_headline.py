@@ -100,3 +100,62 @@ def test_wilson_interval():
     lo, hi = wilson(0, 18)
     assert lo == 0.0 and 0.17 < hi < 0.19
     assert all(math.isnan(x) for x in wilson(0, 0))
+
+
+# G0 join (rows 5a-5c): over-invalidation from rerun_roles vs the faulted run's G0 roles; under-invalidation
+# only where g0_offline.py judged the recovery; rc_added for M4-rc.
+
+def g0_frames():
+    import pandas as pd
+    runs = pd.DataFrame([
+        {"run_id": "T__F__M0__r0", "mode": "M0", "recovered_from": None, "rerun_roles": None, "rc_added": None},
+        {"run_id": "T__F__M0__r0__recovered_M2", "mode": "M2", "recovered_from": "T__F__M0__r0",
+         "rerun_roles": "A1,A2,A3,A4,A5", "rc_added": None},
+        {"run_id": "T__F__M0__r0__recovered_M4", "mode": "M4", "recovered_from": "T__F__M0__r0",
+         "rerun_roles": "A1,A3,A4,A5", "rc_added": None},
+        {"run_id": "T__F__M0__r0__recovered_M4-rc", "mode": "M4-rc", "recovered_from": "T__F__M0__r0",
+         "rerun_roles": "A1,A3,A4,A5", "rc_added": 1},
+        {"run_id": "T__G__M0__r0__recovered_M4", "mode": "M4", "recovered_from": "T__G__M0__r0",
+         "rerun_roles": "A3,A4,A5", "rc_added": None},   # its faulted run has no G0 row
+    ])
+    join = pd.DataFrame([
+        {"run_id": "T__F__M0__r0", "g0_affected_roles": "A1,A3", "over_invalidated": None, "under_invalidated": None},
+        {"run_id": "T__F__M0__r0__recovered_M2", "g0_affected_roles": "A1,A3", "over_invalidated": "A2,A4,A5",
+         "under_invalidated": None},
+        {"run_id": "T__F__M0__r0__recovered_M4", "g0_affected_roles": "A1,A3", "over_invalidated": "A4,A5",
+         "under_invalidated": "A2"},
+    ], dtype=str)
+    return runs, join
+
+
+def test_join_g0_over_from_rerun_roles_and_under_only_when_judged():
+    import pandas as pd
+    from mccr.headline import join_g0
+    runs, join = g0_frames()
+    df = join_g0(runs, join).set_index("run_id")
+    assert df.loc["T__F__M0__r0", "g0_affected"] == "A1,A3"
+    assert df.loc["T__F__M0__r0__recovered_M2", "g0_over"] == "A2,A4,A5"
+    assert df.loc["T__F__M0__r0__recovered_M4", "g0_over"] == "A4,A5"
+    assert df.loc["T__F__M0__r0__recovered_M4-rc", "g0_over"] == "A4,A5"     # computed, not in the join
+    assert df.loc["T__F__M0__r0__recovered_M2", "g0_under"] == ""            # judged, nothing unsafe
+    assert df.loc["T__F__M0__r0__recovered_M4", "g0_under"] == "A2"
+    assert pd.isna(df.loc["T__F__M0__r0__recovered_M4-rc", "g0_under"])      # not judged by g0_offline.py
+    assert df.loc["T__G__M0__r0__recovered_M4", ["g0_over", "g0_under"]].isna().all()
+
+
+def test_g0_aggregate_pools_counts_and_reports_rc_added():
+    from mccr.headline import _g0_aggregate, join_g0
+    import numpy as np
+    runs, join = g0_frames()
+    df = join_g0(runs, join)
+    known = df["g0_over"].notna()
+    df["g0_rerun_n"] = np.where(known, df["rerun_roles"].map(lambda x: len(str(x).split(","))), np.nan)
+    df["g0_over_n"] = np.where(known, df["g0_over"].map(lambda x: len([r for r in str(x).split(",") if r])), np.nan)
+    judged = df["g0_under"].notna()
+    df["g0_affected_n"] = np.where(judged, 2, np.nan)
+    df["g0_under_n"] = np.where(judged, df["g0_under"].map(lambda x: len([r for r in str(x).split(",") if r])), np.nan)
+    m4 = _g0_aggregate(df[df["mode"] == "M4"])
+    assert (m4["oi_k"], m4["oi_n"], m4["oi_runs"]) == (2, 4, 1)              # the unjudged-G0 run is left out
+    assert (m4["ui_k"], m4["ui_n"], m4["ui_runs"], m4["ui_judged"]) == (1, 2, 1, 1)
+    rc = _g0_aggregate(df[df["mode"] == "M4-rc"])
+    assert rc["rc_n"] == 1 and rc["rc_added_runs"] == 1 and rc["ui_judged"] == 0

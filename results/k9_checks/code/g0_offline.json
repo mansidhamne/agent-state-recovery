@@ -1,0 +1,302 @@
+{
+  "faulted_runs": 306,
+  "noise_floor": {
+    "C1": {
+      "clean_invocations": 30,
+      "loo_flips": 0,
+      "flip_rate": 0.0
+    },
+    "C2": {
+      "clean_invocations": 30,
+      "loo_flips": 0,
+      "flip_rate": 0.0
+    },
+    "C3": {
+      "clean_invocations": 30,
+      "loo_flips": 1,
+      "flip_rate": 0.033
+    },
+    "C4": {
+      "clean_invocations": 30,
+      "loo_flips": 0,
+      "flip_rate": 0.0
+    },
+    "C5": {
+      "clean_invocations": 30,
+      "loo_flips": 0,
+      "flip_rate": 0.0
+    },
+    "C6": {
+      "clean_invocations": 30,
+      "loo_flips": 0,
+      "flip_rate": 0.0
+    },
+    "C7": {
+      "clean_invocations": 30,
+      "loo_flips": 0,
+      "flip_rate": 0.0
+    }
+  },
+  "clean_reference_sizes": {
+    "CR03:C1": 1,
+    "CR03:C2": 1,
+    "CR03:C3": 1,
+    "CR03:C4": 1,
+    "CR03:C5": 1,
+    "CR03:C6": 1,
+    "CR03:C7": 1,
+    "CR04:C1": 1,
+    "CR04:C2": 1,
+    "CR04:C3": 1,
+    "CR04:C4": 1,
+    "CR04:C5": 1,
+    "CR04:C6": 1,
+    "CR04:C7": 1,
+    "CR05:C1": 1,
+    "CR05:C2": 1,
+    "CR05:C3": 2,
+    "CR05:C4": 1,
+    "CR05:C5": 1,
+    "CR05:C6": 1,
+    "CR05:C7": 1,
+    "CR06:C1": 1,
+    "CR06:C2": 1,
+    "CR06:C3": 1,
+    "CR06:C4": 1,
+    "CR06:C5": 1,
+    "CR06:C6": 1,
+    "CR06:C7": 1,
+    "CR07:C1": 1,
+    "CR07:C2": 1,
+    "CR07:C3": 1,
+    "CR07:C4": 1,
+    "CR07:C5": 1,
+    "CR07:C6": 1,
+    "CR07:C7": 1,
+    "CR08:C1": 1,
+    "CR08:C2": 1,
+    "CR08:C3": 1,
+    "CR08:C4": 1,
+    "CR08:C5": 1,
+    "CR08:C6": 1,
+    "CR08:C7": 1
+  },
+  "by_cell": {
+    "FA1xC1": {
+      "runs": 18,
+      "affected": 54,
+      "rerun_run": 108,
+      "oi_run": 54,
+      "ui_run": 0,
+      "runs_with_ui_run": 0,
+      "rerun_window": 108,
+      "oi_window": 54,
+      "ui_window": 0,
+      "runs_with_ui_window": 0
+    },
+    "FA2xseed": {
+      "runs": 18,
+      "affected": 5,
+      "rerun_run": 90,
+      "oi_run": 85,
+      "ui_run": 0,
+      "runs_with_ui_run": 0,
+      "rerun_window": 90,
+      "oi_window": 85,
+      "ui_window": 0,
+      "runs_with_ui_window": 0
+    },
+    "FA3xC1": {
+      "runs": 18,
+      "affected": 80,
+      "rerun_run": 126,
+      "oi_run": 46,
+      "ui_run": 0,
+      "runs_with_ui_run": 0,
+      "rerun_window": 126,
+      "oi_window": 46,
+      "ui_window": 0,
+      "runs_with_ui_window": 0
+    },
+    "FA3xC3": {
+      "runs": 18,
+      "affected": 70,
+      "rerun_run": 90,
+      "oi_run": 21,
+      "ui_run": 1,
+      "runs_with_ui_run": 1,
+      "rerun_window": 90,
+      "oi_window": 21,
+      "ui_window": 1,
+      "runs_with_ui_window": 1
+    },
+    "FA3xC5": {
+      "runs": 18,
+      "affected": 21,
+      "rerun_run": 54,
+      "oi_run": 34,
+      "ui_run": 1,
+      "runs_with_ui_run": 1,
+      "rerun_window": 54,
+      "oi_window": 34,
+      "ui_window": 1,
+      "runs_with_ui_window": 1
+    },
+    "FA4oxC1": {
+      "runs": 18,
+      "affected": 0,
+      "rerun_run": 108,
+      "oi_run": 108,
+      "ui_run": 0,
+      "runs_with_ui_run": 0,
+      "rerun_window": 108,
+      "oi_window": 108,
+      "ui_window": 0,
+      "runs_with_ui_window": 0
+    },
+    "FA4xC1": {
+      "runs": 18,
+      "affected": 37,
+      "rerun_run": 108,
+      "oi_run": 72,
+      "ui_run": 1,
+      "runs_with_ui_run": 1,
+      "rerun_window": 108,
+      "oi_window": 72,
+      "ui_window": 1,
+      "runs_with_ui_window": 1
+    },
+    "FA5xC1": {
+      "runs": 18,
+      "affected": 54,
+      "rerun_run": 109,
+      "oi_run": 55,
+      "ui_run": 0,
+      "runs_with_ui_run": 0,
+      "rerun_window": 109,
+      "oi_window": 55,
+      "ui_window": 0,
+      "runs_with_ui_window": 0
+    },
+    "FA6xC1": {
+      "runs": 18,
+      "affected": 36,
+      "rerun_run": 108,
+      "oi_run": 72,
+      "ui_run": 0,
+      "runs_with_ui_run": 0,
+      "rerun_window": 90,
+      "oi_window": 54,
+      "ui_window": 0,
+      "runs_with_ui_window": 0
+    },
+    "FA7xC3": {
+      "runs": 18,
+      "affected": 51,
+      "rerun_run": 18,
+      "oi_run": 0,
+      "ui_run": 33,
+      "runs_with_ui_run": 14,
+      "rerun_window": 18,
+      "oi_window": 0,
+      "ui_window": 33,
+      "runs_with_ui_window": 14
+    },
+    "FD1pxC3": {
+      "runs": 18,
+      "affected": 35,
+      "rerun_run": 90,
+      "oi_run": 55,
+      "ui_run": 0,
+      "runs_with_ui_run": 0,
+      "rerun_window": 90,
+      "oi_window": 55,
+      "ui_window": 0,
+      "runs_with_ui_window": 0
+    },
+    "FD1xC3": {
+      "runs": 18,
+      "affected": 17,
+      "rerun_run": 90,
+      "oi_run": 73,
+      "ui_run": 0,
+      "runs_with_ui_run": 0,
+      "rerun_window": 90,
+      "oi_window": 73,
+      "ui_window": 0,
+      "runs_with_ui_window": 0
+    },
+    "FD2pxC5": {
+      "runs": 18,
+      "affected": 9,
+      "rerun_run": 36,
+      "oi_run": 30,
+      "ui_run": 3,
+      "runs_with_ui_run": 3,
+      "rerun_window": 36,
+      "oi_window": 30,
+      "ui_window": 3,
+      "runs_with_ui_window": 3
+    },
+    "FD2xC5": {
+      "runs": 18,
+      "affected": 0,
+      "rerun_run": 36,
+      "oi_run": 36,
+      "ui_run": 0,
+      "runs_with_ui_run": 0,
+      "rerun_window": 36,
+      "oi_window": 36,
+      "ui_window": 0,
+      "runs_with_ui_window": 0
+    },
+    "N1xC3": {
+      "runs": 18,
+      "affected": 46,
+      "rerun_run": 90,
+      "oi_run": 45,
+      "ui_run": 1,
+      "runs_with_ui_run": 1,
+      "rerun_window": 90,
+      "oi_window": 45,
+      "ui_window": 1,
+      "runs_with_ui_window": 1
+    },
+    "N2xC6": {
+      "runs": 18,
+      "affected": 0,
+      "rerun_run": 36,
+      "oi_run": 36,
+      "ui_run": 0,
+      "runs_with_ui_run": 0,
+      "rerun_window": 36,
+      "oi_window": 36,
+      "ui_window": 0,
+      "runs_with_ui_window": 0
+    },
+    "N3xC4": {
+      "runs": 18,
+      "affected": 13,
+      "rerun_run": 72,
+      "oi_run": 60,
+      "ui_run": 1,
+      "runs_with_ui_run": 1,
+      "rerun_window": 72,
+      "oi_window": 60,
+      "ui_window": 1,
+      "runs_with_ui_window": 1
+    }
+  },
+  "totals": {
+    "runs": 306,
+    "affected": 528,
+    "rerun_run": 1369,
+    "oi_run": 882,
+    "ui_run": 41,
+    "runs_with_ui_run": 22,
+    "rerun_window": 1351,
+    "oi_window": 864,
+    "ui_window": 41,
+    "runs_with_ui_window": 22
+  }
+}

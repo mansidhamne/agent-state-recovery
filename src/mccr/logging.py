@@ -21,6 +21,11 @@ class EventLog:
         self.run_id = run_id
         self.phase = phase
         self.events: list[dict] = read_events(self.path) if self.path.exists() else []
+        # Events per invocation, kept in step with `events` (only this class appends to it), so
+        # Board._parents reads one invocation's events instead of scanning the whole log (K10).
+        self._by_invocation: dict[str | None, list[dict]] = {}
+        for event in self.events:
+            self._by_invocation.setdefault(event.get("invocation"), []).append(event)
         self.overhead_ns = 0  # time spent logging, for the tracking overhead metric
         self.path.parent.mkdir(parents=True, exist_ok=True)
 
@@ -45,8 +50,14 @@ class EventLog:
         with self.path.open("a", encoding="utf-8") as f:
             f.write(json.dumps(event) + "\n")
         self.events.append(event)
+        self._by_invocation.setdefault(event["invocation"], []).append(event)
         self.overhead_ns += time.perf_counter_ns() - start
         return event
+
+
+    def events_of(self, invocation: str | None) -> list[dict]:
+        """This log's events of one invocation, in log order."""
+        return self._by_invocation.get(invocation, [])
 
 
 def read_events(path: Path) -> list[dict]:

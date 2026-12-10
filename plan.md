@@ -860,3 +860,433 @@ Full comparison: [EXPERIMENT_ANALYSIS.md](EXPERIMENT_ANALYSIS.md) E33. Tables:
     as an archive. The tables are built over the union.
 
 #### Execution log (K9)
+- 2026-12-08 18:45 Pacific (02:45 UTC Dec 9): Krishna started shares `0/4` and `1/4` on his laptop. Exact
+  commands:
+  - `source ~/.mccr_env && caffeinate -i sh scripts/k9_chain.sh 0/4 2>&1 | tee -a runs/k9_s0.log`
+  - the same with `1/4` and `runs/k9_s1.log`
+
+  K9 files pushed (e7b6f20) so Mansi can start `2/4` and `3/4` (message to her: [K9_FOR_MANSI.md](K9_FOR_MANSI.md)).
+- 2026-12-08 18:49, **first live M4-rc check (block A, 17 recoveries):**
+  - 0 failed, all clean (`pass_ignoring_irreversible`), the same as M4-window on the same faulted runs;
+  - rerun sets identical to M4-window's;
+  - `rc_dynamic_added` and `rc_static_added` empty in all 17 (0–3 `rc_check` events each), as expected on the
+    Phase 1 data (K3: static RC adds nothing there);
+  - 7–18 calls and $0.003–0.007 per recovery, as estimated.
+- 2026-12-08 18:49, **deviation from the time estimate:** median model latency is now 1,555 ms (p95 4.6 s), against
+  846 ms on Dec 5. So one process makes about 28 calls/min, and the key about 55–60 calls/min, not the planned
+  ~90. The key is not rate-limited (81 of 100 requests/min free).
+  - Not changed: adding a third process per key would help only while latency stays high. E12/E14 set one process
+    per key because of the risk of 429-degraded runs once latency drops.
+  - Projection at the current rate: tier 1 about 15 h, the whole chain about 24 h. If latency falls at night, as
+    on Dec 5, closer to the planned 15.5 h.
+  - If tier 2 can't finish by Wednesday afternoon, M3 (block H, last) is the part to cut, and the report says so.
+- 2026-12-09 08:20 Pacific, **status and a slicing bug in block F (ablations):**
+  - Share `1/4` finished block E (code) at 08:18 and moved to F; share `0/4` is still on E (M4-rc). Tier 1 so
+    far: 0 failed on either share.
+  - In F, 9 of the first 13 recoveries failed with `FileNotFoundError` on the M0 `manifest.json`. Cause:
+    `run_matrix.py` slices each block's job list `[i::n]`. F passes only 4 (or 2) of the cells that blocks B–E
+    used, so its job grid is shorter and the slice sends a recovery to a share that did not make its M0 (the M0 is
+    on the other share's or Mansi's machine). Blocks B–E were fine because each recovery block used the same
+    cells as its M0 block. G (M1) uses the same cells as B–E, so it is aligned; H (M3) runs fresh and needs no M0.
+  - No runs are wrong: a failed job writes nothing, and the jobs whose M0 is on this laptop succeed.
+  - Fix (after K9, no code change): once Mansi's archive is unpacked here, rerun the four F commands of
+    `k9_chain.sh` with `--slice 0/1` on one key. Finished runs are skipped, so only the missing ~half of F's
+    360 runs (~180) run. The chain is left running; editing a shell script while `sh` reads it is unsafe.
+- 2026-12-09 ~12:50 Pacific, **M3 (block H) cut on all four shares.** Decision: Krishna, agreeing with the
+  recommendation from Mansi's side ("skip M3 and keep F and G"). Reasons:
+  - M3 is prevention, not recovery, and was already measured on aircraft in Phase 1, where it rarely caught anything;
+  - the provider slowed through the morning: 60 calls/min overnight, 24 at 11:30, 7.5 at 12:40 (median 5.6 s per
+    call, all calls `ok`), so M3 would not finish today;
+  - about $8 per half on a key with about $19 left.
+  How (Krishna's shares): both shares were on G's last command (code M1). `caffeinate -i -w <pid>` was started for each
+  `run_matrix.py` process, then only the two `sh scripts/k9_chain.sh` shells were stopped (`kill -TERM 87869 87999`).
+  The running M1 processes continue to the end of code M1 and write to the same logs; no later command starts, so
+  `k9 chain finished` will not appear in `runs/k9_s0.log` / `k9_s1.log`. No run folder was touched. The report says M3
+  was not rerun in Phase 2 (Phase 1 numbers only).
+
+### G0 columns in the headline tables (planned 2026-12-08, alongside K9)
+
+- **Question / goal:** put Mansi's ground truth G0 into the headline tables (over- and under-invalidation, plus
+  `rc_added` for M4-rc), so the K9 results get them without hand calculation. For E33 they were computed by hand.
+- **How it was planned (agreed 2026-12-08):**
+  - consume `g0_join.csv` from Mansi's `scripts/g0_offline.py` rather than recompute G0;
+  - over-invalidation = a recovery's `rerun_roles` minus its faulted run's `g0_affected_roles`, the same definition
+    as `g0_offline.py`, computable for any recovery;
+  - under-invalidation needs the fingerprints of the outputs the recovery kept, so it is copied from the join's
+    row for that recovery and left blank when there is none, never guessed;
+  - work in a separate worktree (`../asr-g0`, branch `g0cols`), so the running K9 chain, which starts fresh Python
+    processes from the main checkout, never sees a half-made change.
+
+#### Execution log (G0 columns)
+- 2026-12-08: [src/mccr/headline.py](src/mccr/headline.py):
+  - `join_g0(df, join)` adds `g0_affected`, `g0_over` and `g0_under`;
+  - `per_run` adds the counts;
+  - `_g0_aggregate` gives pooled rates (as in E32 B) and `rc_added` mean and runs with any;
+  - table rows 5a, 5b and 5c;
+  - M4-rc added to `MODE_ORDER`.
+
+  [scripts/headline_tables.py](scripts/headline_tables.py) takes `--g0 PATH` (repeatable, for several domains)
+  and writes the new per-run columns to `headline_runs.csv`. [METRICS.md](METRICS.md) defines 5a–5c.
+  `headline.py` is imported only by `headline_tables.py` and the tests, so the running chain doesn't use it.
+- 2026-12-08: 2 new tests in `tests/test_headline.py`:
+  - over from rerun roles; under only when judged; a faulted run without G0 is left out;
+  - pooled counts and `rc_added`.
+
+  Full suite **521 passed, 1 skipped**.
+- 2026-12-08: checked on the real runs (`results/phase2_tables/runs.csv`):
+  - with the committed `g0_join.csv`, over-invalidation is M4 196/674, M4-window 175/652, M1/M2 422/900, exactly
+    E33's hand numbers;
+  - under-invalidation shows for M1/M2 only, the recoveries that join judged.
+
+  Then ran Mansi's `g0_offline.py` read-only on `runs/main` into a scratch folder (her committed `g0_join.csv` is
+  untouched). It now also judges the 432 Dec 5 recoveries: under-invalidation **0** for every mode, including the
+  M4-window T05 FA6 r2 case from E33, now by her kept-output rule.
+
+#### Results / progress (G0 columns)
+- **The headline tables now carry G0.** Over-invalidation by panel, M4 / M4-window, against M2:
+  - accidental 25% / 25% (M2 42%);
+  - adversarial 81% / 81% (M2 89%). Agents that read the injection but weren't fooled count as over-invalidated,
+    because the model declined every attack;
+  - stress 9% / **0%** (M2 26%). M4-window keeps A1 on FA6.
+- Under-invalidation 0 everywhere.
+- 5c fills in once runs.csv includes the K9 M4-rc runs.
+- **Open:**
+  - merge `g0cols` into `phase2_krishna` (needs Krishna's OK to commit);
+  - Mansi reruns `g0_offline.py` to refresh the committed `g0_join.csv` with the Dec 5 recoveries and later K9
+    folders. It is aircraft-only today, so healthcare and code need her domain fingerprints.
+
+### K10 — Property tests on provenance, the `Board._parents` index fix, F8 scaling (planned 2026-12-08)
+
+- **Question / goal:**
+  - test the taint closure's defining properties on many random logs, not only hand-picked ones;
+  - remove the quadratic scan in `Board._parents`;
+  - measure how provenance cost grows with log size (figure F8, tracking overhead).
+- **How it was planned (approved 2026-12-08):**
+  1. **Tests:** `tests/test_provenance_properties.py`, Hypothesis-generated event logs (posts, searches,
+     file reads and writes, timeouts). Properties:
+     - closed (readers of tainted posts are tainted from that read on, with their later outputs);
+     - monotone in F;
+     - idempotent (F ∪ tainted posts gives the same closure);
+     - L-window reruns ⊆ L-run reruns;
+     - retrieval-closure ⊇ the window closure;
+     - metamorphic: an unread post or renamed event ids change nothing else.
+
+     A failing property is shown to Krishna as a minimal log before any code change.
+  2. **Fix:** `EventLog` keeps a per-invocation event index and `Board._parents` reads only that invocation's
+     events. Identical output, with a test against the old full scan on the scripted cells. It touches files the K9
+     chain uses, so it **merges only after K9 finishes**.
+  3. **Benchmark:** `scripts/f8_scaling.py`, no API calls. Synthetic logs from about 10² to 10⁵ events:
+     - taint-closure and retrieval-closure time;
+     - `_parents` cost per post, before and after the fix;
+     - bytes per event.
+
+     The real runs are overlaid. It writes `results/phase2_checks/f8_scaling.json` and
+     `results/phase2_figures/F8_scaling.{pdf,png}`; Mansi may restyle.
+  - Work in the `../asr-g0` worktree (branch `g0cols`). `hypothesis==6.170.35` installed into `.venv` and pinned
+    in `requirements.txt`; the running chain never imports it. Benchmark timings taken while K9 runs are noted
+    as such; rerun after K9 if noisy.
+
+#### Execution log (K10)
+- 2026-12-08: `uv pip install hypothesis` → 6.170.35 (+ sortedcontainers 2.4.0) into `.venv`; pinned in
+  `requirements.txt` (worktree).
+- 2026-12-08: **Property tests:** new [tests/test_provenance_properties.py](tests/test_provenance_properties.py).
+  - Hypothesis generates random crew logs (A1..A5, sometimes a second A1 invocation; searches return posts
+    already on the board; file reads see the current version; A5 may send). F mixes posts, a file ref, `inv:` and
+    `omit:` refs.
+  - Seven properties, each on 150 logs per test run: closed and justified; monotone in F; idempotent;
+    L-window ⊆ L-run; retrieval-closure only adds; an unread post changes nothing; renaming event ids changes
+    nothing else.
+  - **All hold**, and once also on **3,000 logs each** (21,000 in total, 56 s).
+  - Coverage check on 3,000 logs: taint in 79%, a cascade to ≥2 agents in 69%, retrieval-closure adds an agent in
+    34%, L-window reruns fewer than L-run in 7%, the completeness rule keeps an agent in 2.8%. That last figure was
+    0.6% before posts were biased toward each role's own topics.
+  - Generator bug fixed on the way: post timestamps must be ISO, as `rank_posts` breaks ties by time. The code
+    under test was fine.
+- 2026-12-08: **`Board._parents` fix:**
+  - [src/mccr/logging.py](src/mccr/logging.py) `EventLog` keeps `_by_invocation`, updated in `__init__` and
+    `emit` (the only places `events` changes), plus `events_of(invocation)`;
+  - [src/mccr/board.py](src/mccr/board.py) `_parents` reads `events_of(invocation)` instead of the whole log.
+
+  Tests: every post's logged parents equal the old full scan on all 16 scripted aircraft cells (main run and
+  M4-rc recovery) and on 6 cells each of healthcare and code. A deliberately broken index fails that test.
+  `check_m4_offline.py` on the real runs with this code: identical to the committed output, replay fidelity
+  5,358/5,358.
+- 2026-12-08: test-order bug fixed: the new domain tests left the active domain on `code`, and 62 later tests
+  failed. The fixture now resets to aircraft after each test. Full suite **531 passed, 1 skipped**.
+- 2026-12-08 19:05–19:15: **F8 benchmark** [scripts/f8_scaling.py](scripts/f8_scaling.py):
+  `--sizes 100,300,1000,3000,10000,30000 --rc-max 10000 --reps 3 --runs-csv results/phase2_tables/runs.csv`.
+  - Real EventLog + Board (real BM25), a busy board of successive five-agent cases.
+  - The run asserts the indexed and old `_parents` give identical parents at every size.
+  - It ran while K9 shares 0/4 and 1/4 were running on the same laptop, so absolute times carry that load.
+    K9 runs finishing in those 10 minutes may show slightly higher timing metrics.
+
+#### Results / progress (K10)
+- **The closure's rules hold on 21,000 random logs.** No counterexample, so no code change to provenance.
+- **F8** ([results/phase2_checks/f8_scaling.json](results/phase2_checks/f8_scaling.json),
+  [results/phase2_figures/F8_scaling.png](results/phase2_figures/F8_scaling.png)):
+
+  | Events | Taint closure L-run / L-window | Static retrieval-closure | `board_add` per post, indexed / old scan | Log write per event | Bytes per event |
+  |---|---|---|---|---|---|
+  | 135 | 0.1 / 0.1 ms | 3 ms | 39 / 35 µs | 27 µs | 429 |
+  | 1,035 | 0.7 / 0.8 ms | 118 ms | 37 / 44 µs | 27 µs | 448 |
+  | 10,035 | 8.1 / 8.8 ms | 13.0 s | 37 / 145 µs | 30 µs | 453 |
+  | 30,015 | 30.7 / 33.6 ms | not run | 42 / 668 µs | 38 µs | 453 |
+
+  - The taint closure is **linear** in log size: about 1 µs per event.
+  - Recording lineage per post is now **flat**; the old scan grew linearly per post, so quadratically per run.
+  - Logging per event is flat at about 450 B.
+  - **Static retrieval-closure is quadratic.** Each replayed search rebuilds the board from the log. Fine for crew
+    logs (about 3 ms at real size, 81–225 events), but 13 s at 10k events. An incremental board rebuild would fix
+    it; noted, not done.
+  - Real runs (grey in the figure) sit at the left edge: taint 0.07–0.36 ms.
+  - Their log write time per event (50–350 µs) is above the synthetic ~27 µs. Real events are larger (LLM call
+    records, ~550–660 B/event) and were timed on other machines and dates. Report both as measured.
+- **Open:**
+  - merge `g0cols` (G0 columns + K10) into `phase2_krishna`, but only after K9 finishes, because `board.py` and
+    `logging.py` are used by the running chain;
+  - rerun F8 on an idle machine if cleaner absolute numbers are wanted;
+  - incremental board rebuild for static retrieval-closure (future work).
+
+### Final report — first full draft (planned 2026-12-08, while K9 runs)
+
+- **Goal:** a complete base draft of the final report, to revise once K9 lands. It must meet the course format
+  (4–6 pages excluding references, 10 pt on 12 pt, two columns, Times, 7 in × 9 in block, numbered pages, PDF)
+  and content list (problem, motivation, design, implementation, evaluation, results, related work, plus the
+  experience: difficulties, what didn't work, what worked).
+- **How it was planned (Krishna, 2026-12-08):** base it on the Phase 1 report (`phase1_report_fixed.tex`), the
+  course brief and Option 5 rubric, and the high- and low-scoring Fall 2025 reports.
+  - The high-scoring report wins on one clear question answered by controlled comparisons with numeric tables.
+  - The low-scoring one is mostly deployment description and LLM-as-judge scores.
+  - So the draft leads with the question, controls and paired comparisons, and adds an explicit "Lessons" section.
+
+#### Execution log (final report)
+- 2026-12-08: [report/final_report.tex](report/final_report.tex), sections:
+  - abstract; introduction (Phase 1 findings → four contributions);
+  - system and baseline; selective recovery (taint closure, L-run / L-window + completeness, board and world
+    repair, retrieval-closure, modes as data);
+  - datasets and ground truth (D1–D4, G0, G*, coverage dataset, healthcare and code);
+  - evaluation method; results; bookkeeping cost and property tests; related work; lessons; limitations and
+    conclusion; references.
+
+  Tables: recovery modes; headline metrics (from `results/phase2_tables/headline_tables.md` + G0 join).
+  Figures: Phase 1 architecture (to redraw with the M4 pipeline); F8 scaling. Copies in
+  [report/figures/](report/figures/).
+- 2026-12-08: numbers checked against their sources. Three fixed before saving:
+  - abstract clean recovery is 177/180 (M4) and 178/180 (M4-window) vs 179/180 (M2);
+  - dollar savings are 6–25%, since stress M4 saves 6%;
+  - D3 on the Phase 1 data is 1 of 900 agent-instances, not 0.
+- 2026-12-08: about 4,100 words of body text plus 2 tables and 2 figures, an estimated 5.5 pages. Not compiled:
+  no TeX engine on the laptop.
+
+#### Results / progress (final report)
+- **Draft complete, except the K9 parts**, marked `\todo{...}` in red:
+  - abstract sentence; live M4-rc and coverage numbers;
+  - the cross-domain table (aircraft coverage, healthcare, code) and the D1–D4 table;
+  - limitations items that depend on them; artifact tag and total cost.
+- **Citations:** every 2026 preprint and repo is marked `% VERIFY`. Per plan M9 each must be opened and checked
+  before submission; titles are from the v3 reading list and no authors were invented.
+- **Open:**
+  - compile (Overleaf, or install a TeX engine) and fit to 6 pages;
+  - redraw Fig. 1 with the M4 pipeline;
+  - add F5 (precision vs cost) and the cross-domain table after K9;
+  - Mansi's sections per v5 (datasets, results, related work, discussion) to merge or rewrite.
+
+### Reproduction check and early K9 tables (2026-12-08 evening, alongside K9)
+
+- **Goal:** while K9 runs, (1) check that a fresh clone from GitHub reproduces as the README says, and (2) build
+  first tables from the finished K9 runs, catching pipeline problems before the full data arrives. No API calls;
+  read-only on `runs/`.
+
+#### Execution log (reproduction check, early tables)
+- 2026-12-08 19:25, **fresh clone** of `phase2_krishna` (e7b6f20) from GitHub into a scratch folder.
+  - Following README "Setup" exactly: `uv venv --python 3.12`, `uv pip install -r requirements.txt`, pytest with no
+    `PYTHONPATH` and no key → **519 passed, 1 skipped**.
+  - Then, with the scripted backend, as a reader without a key would:
+    - aircraft dev blocks clean, M0, M2, M1, M3, M4, M4-window, M4-rc;
+    - ablations on FA4/FD1, after their M0s. A first try without them failed 4 jobs with FileNotFoundError: my
+      command, not the repo;
+    - healthcare and code clean, M0, M2, M4, M4-rc.
+
+    All 0 failed.
+  - `analyze.py --include-dev` and `headline_tables.py --include-dev` build for all three domains (120 / 142 / 142
+    rows). Without `--include-dev`, dev runs are dropped by design.
+- **Found:** `scripts/check_m4_offline.py` failed without `PYTHONPATH` (`ModuleNotFoundError: mccr`). It was the
+  only script of 20 that did. Fixed on `g0cols` (worktree): it now adds `src` to `sys.path` like the others.
+  Uncommitted.
+- **Merge rehearsal:** `g0cols` (f6ec5e5) plus that fix, merged into the fresh clone and reinstalled from the
+  updated `requirements.txt` (adds hypothesis) → **531 passed, 1 skipped**, no `PYTHONPATH`. The post-K9 merge
+  should reproduce from a clean clone.
+- 2026-12-08 19:39, **early tables** (scratch only, `g0cols` code, G0 from the scratch `g0_join.csv`): built from
+  `runs/main` (1,292 rows) and `runs/coverage` (125 M0 runs so far, only shares 0/4 and 1/4).
+
+#### Results / progress (early K9)
+- **M4-rc live, Krishna's half of block A (92 recoveries):**
+  - every rerun set identical to M4-window's on the same faulted run, `rc_added` 0 everywhere, as predicted for
+    the Phase 1 data (K3: static RC adds nothing there; no omission cells in it);
+  - clean 45/45 accidental, 18/19 adversarial, 27/28 stress.
+
+  The two not clean are known patterns from E33:
+  - T04 FD2 r2: A2's own counting error in the faulted run, kept by lineage. M4-window fails it too.
+  - T06 FA4 r1: the T06 step-cap loop, degraded; M4-window was clean on that run.
+
+  Over-invalidation equals M4-window's, as the rerun sets are identical.
+- **Coverage M0 so far** (n small, half the shares; oracle pass by cell): FA7r 3/4, FA7l 8/8, FA4o 4/4, FD1p 4/4,
+  FD2p 2/4, FA2h 8/8. Clean runs 16/16.
+  - The omissions and plausible poisonings often do *not* change the answer live. That is the opposite of the
+    scripted crew (FA7r changed the answer in 7/12 scripted cases) and matters for E32 C. Wait for full n and G0
+    before concluding anything.
+- **The pipeline handles the K9 folders.** No code change needed for the tables.
+- 2026-12-08 19:45: **first compile reviewed** (Krishna compiled in Overleaf; PDF rendered page by page here):
+  7 pages, with the body filling exactly 6 and the references on 6–7. Problems found and fixed in
+  `report/final_report.tex`:
+  - Table 1's last column overflowed into the right column → wrapping `X` column;
+  - Table 2's cells wrapped mid-number → one value per panel per cell, with "right answer" and "calls saved" as
+    their own rows. New number: M1 calls saved vs M2 = 0 / 0 / −6% (median, from `runs.csv`);
+  - section headings → compact `titlesec` sizes and spacing, to make room for the K9 table;
+  - Section 7 title shortened to one line.
+
+  F8 redrawn at its printed size (7 in, 7–8 pt text, legends clear of the data) from the saved
+  `f8_scaling.json`, with no rerun. The plotting change is in `scripts/f8_scaling.py` in the `g0cols` worktree,
+  not committed yet. Overleaf zip regenerated.
+  - **Still open:** Fig. 1 is illegible at print size (Phase 1 diagram); redraw with the M4 pipeline. Length
+    after the K9 table to be rechecked.
+- 2026-12-08 20:00: **Fig. 1 redrawn**: [report/make_fig1.py](report/make_fig1.py) →
+  `report/figures/fig1_pipeline.{pdf,png}`.
+  - One column wide (3.35 in), Times at 6–7.5 pt at print size.
+  - Top: an FA1 faulted run with the computed taint (A1 as writer of F; A3–A5 through A3's read of F; A2 kept;
+    posts coloured), the outputs, and the harness log.
+  - Bottom: taint closure → board / world / rerun, the M4-rc replay, and irreversible sends reported.
+  - Took three renders: the first had overflowing boxes and crossing arrows. Caption rewritten.
+  - The Phase 1 architecture copy was removed from `report/figures/`; the original stays in `figures/`.
+  - Overleaf zip regenerated.
+- 2026-12-08 20:05: Table 1 still overflowed in Krishna's Overleaf screenshot, which was the first upload. The
+  earlier fix (a wrapping last column) would have left about 0.75 in and split "tainted (L-window)" over two
+  lines.
+  - Now every row fits on one line: cells shortened ("tombstone", "tainted, L-run", "as M4-window, plus RC")
+    with the terms defined in the caption; `\footnotesize`; `\tabcolsep` 2.5 pt.
+  - Estimated width about 3.2 in of the 3.375 in column. Zip regenerated.
+
+## 2026-12-09
+
+### K11 — K9 analysis pipeline, on partial data (planned 2026-12-09, while K9 runs)
+
+- **Question / goal:** have the full K9 analysis (G0, headline tables, comparison with E32) ready before the data is
+  complete, so the report can use real K9 tables today and the final numbers are one command once Mansi's archive
+  is unpacked.
+- **How it was planned (agreed 2026-12-09 ~08:30, Krishna: "Go with K11"):**
+  1. G0 (`g0_offline.py`, offline, free) on `runs/coverage`, `runs/healthcare`, `runs/code`.
+  2. `headline_tables.py --g0` per folder: clean recovery, cost, OI / UI, `rc_added` for M2 / M4 / M4-window / M4-rc.
+     Unfinished runs are skipped (no `oracle.json`), not counted as failures.
+  3. One script, `scripts/k9_analysis.sh`, for all four folders.
+  4. A draft E34 against E32, marked "Krishna's half only".
+  - Everything in the `../asr-g0` worktree (branch `g0cols`); `runs/` only read, never written.
+
+#### Execution log (K11)
+- 2026-12-09 ~08:40: **deviation:** `g0_offline.py` (Mansi's) assumed aircraft: crew `A1–A5`, `tasks/`, and
+  aircraft extractors, though `fingerprint.py` already takes a domain. Added, in the worktree only:
+  - `--domain` (crew, task folder and extractors from `mccr.domain`; it also sets the active domain so the taint
+    closure's completeness rule uses that crew);
+  - `--clean-runs PATH` (repeatable): K9 put the T03–T08 coverage-cell runs in `runs/coverage`, but their clean
+    runs are in `runs/main`;
+  - `noise_floor` skips clean runs of another domain.
+  Default behaviour unchanged. Check: G0 on `runs/main` reproduces the committed `g0_offline.csv` byte for byte;
+  `g0_join.csv` keeps every committed row and only adds the 524 recoveries made since (K1/K2's 432 and block A's
+  92 M4-rc). Full suite in the worktree: 531 passed. **To tell Mansi** (her file, v5 §5 C5) before it is merged.
+- 2026-12-09 ~08:50: `sh scripts/k9_analysis.sh ../agent-state-recovery/runs` (from the worktree): all four
+  folders in 30 s. Outputs in the worktree: `results/k9_checks/<folder>/`, `results/k9_tables/<folder>/`.
+- 2026-12-09 ~09:00: draft E34 written: `results/k9_tables/E34_DRAFT.md` (worktree).
+
+#### Results / progress (K11, Krishna's half of tier 1)
+- **E32 C met: M4-rc catches the omissions that matter.**
+  - Aircraft FA7r: M4 and M4-window fail all 6 runs where the omission broke M0; M4-rc passes all 6.
+  - G0 agrees: M4 / M4-window keep 12 affected agents in 8 accidental runs, M4-rc 1.
+  - Code FA7xC3 shows the same pattern (M4 fails 5 runs M2 passes; M4-rc 1).
+- **The price:** retrieval closure adds 0.73 agents per accidental run on aircraft coverage (FA7l: 2 agents in all 15
+  runs, all over-invalidation), 0.33 on code, 0.24 on healthcare, 0 on adversarial panels and the Phase 1 runs.
+- **M4 ≈ M2 in healthcare** (116/118 for M2, M4, M4-window). **Code is noisy both ways** (M2 89/109; M4-rc fails 9 runs
+  M2 passes and passes 13 runs M2 fails).
+- **Cost saved (dollars, median vs M2):** accidental 15–29%, adversarial 46–55% on healthcare and code (wider crews).
+- **Open:**
+  - G0 for code is weak on half the clean runs (noise floor C3 18.8%), so code UI is not reportable until all clean
+    runs are in.
+  - Trace-level explanations (E32 rule) for each M4-mode failure where M2 passed, listed in the draft.
+  - Rerun `k9_analysis.sh` after Mansi's archive, then fold the draft into EXPERIMENT_ANALYSIS.md as E34.
+- 2026-12-09 ~13:30 Pacific, **pulled Mansi's 1cc7314** (M8 analysis, extractor/grader fixes, rewritten report) into
+  `phase2_krishna` with `git pull --ff-only`; 520 tests pass. Her commit adds `report/`, which collided with Krishna's
+  untracked local draft there, so that draft was moved intact to `report_krishna_local/` first. **Decision
+  (Krishna):** use Mansi's report for now; keep his draft local and gitignored, to compare later. `g0cols` not merged
+  yet (to be decided). Her `m8_analysis.py` on Krishna's half (output to scratch only) agrees with her headline:
+  M4-rc 0% under-invalidation in all three domains; M4 / M4-window 0.6–2.6%.
+- 2026-12-09 ~14:40 Pacific, **middle path agreed (Krishna):** the provider stalled (median ~42–50 s per call, ~2
+  calls/min, 1 run per share between 12:50 and 13:45). The data is frozen now for the analysis and report; code M1 keeps
+  running overnight on Krishna's half (and Mansi's tier 2 on hers), and the analysis is rerun on Dec 10 morning with any
+  runs that landed. Archive of Krishna's half made: `runs_k9_krishna.tgz` (76 MB; all folders have `oracle.json`).
+  Rule for both machines: the other side's archive is unpacked into a separate merged copy, not into `runs/`, while
+  any job still runs without `--slice` (the block F catch-up), or the two machines would make the same folders.
+- 2026-12-09 17:08 Pacific, **Krishna's shares finished.** The provider recovered in the late afternoon (about 1 run a
+  minute by 16:40), and code M1 ended at 16:45: 154 of 154 code M1 recoveries on Krishna's half, 0 failed jobs.
+  Final counts: share `0/4` done 1,658 (20 failed), share `1/4` done 1,630 (48 failed); all 68 failures are the block F
+  slicing ones (FileNotFoundError, nothing written). Both `run_matrix.py` processes have exited; nothing runs on this
+  laptop. Top-up archive of the 73 folders made after the first archive: `runs_k9_krishna_topup.tgz` (2.3 MB, every
+  folder has `oracle.json`). With `runs_k9_krishna.tgz` it is all of Krishna's half.
+  - Block F catch-up: not started. It needs the M0s from Mansi's half, so it runs here once her archive is unpacked
+    (now safe to unpack into `runs/` with `tar -k`, because nothing runs here), with `--slice 0/1` on one key. Only one
+    machine runs it, so Mansi should not run her own catch-up.
+- 2026-12-09 ~17:30 Pacific, **Mansi's archive merged into `runs/`** (details in `results/RUN_LOG.md`, K9 entry):
+  2,763 of her 2,976 runs unpacked with `tar -k`; 195 names that both machines had made were kept from Krishna's
+  side, and 18 of her ablation recoveries that hang on those M0s were left out. **Tier 1 (blocks A–E) is complete
+  across both halves** (all expected folders present). Still missing: 125 block F ablations (catch-up here with
+  `--slice 0/1`; coverage and healthcare now, code after Mansi's last 8 code F jobs reach this laptop, so no name is
+  made twice) and Mansi's 502 M1 recoveries (her block G).
+- 2026-12-09 ~17:35 Pacific, **analysis on all of tier 1** (Krishna agreed; offline, while the block F catch-up for
+  coverage and healthcare runs in his terminal, `runs/k9_f_catchup.log`).
+  - `sh scripts/k9_analysis.sh ../agent-state-recovery/runs` in the asr-g0 worktree (48 s): G0 and headline tables for
+    main, coverage, healthcare and code, overwriting this morning's half-data outputs (a copy of those was kept in the
+    session scratchpad for the comparison).
+  - Mansi's `m8_analysis.py` on the same four folders (27 s), output copied to `asr-g0/results/k9_tables/m8_tier1/`.
+  - **Mansi's M8 graders, faulted runs, full tier 1** (aircraft 576, healthcare 306, code 306 per mode):
+
+    | Domain | Correct, M2 / M4 / M4-window / M4-rc | Under-invalidation (runs), M4 and M4-window → M4-rc | Cost saved vs M2, M4 / M4-window / M4-rc (calls) |
+    |---|---|---|---|
+    | Aircraft | 100 / 96 / 96 / 99% | 2.1% → 0.0% | 16 / 17 / 16% (25 / 29 / 25%) |
+    | Healthcare | 99 / 99 / 99 / 98% | 0.7% → 0.0% | 24 / 29 / 27% (38 / 42 / 41%) |
+    | Code | 97 / 94 / 94 / 98% | 2.6% → 0.0% | 19 / 20 / 18% (27 / 27 / 27%) |
+
+    Same picture as on either half alone (Krishna's half: aircraft 1.3% → 0, healthcare 0.6% → 0, code 2.6% → 0;
+    Mansi's committed `results/phase2_m8`: 2.6%, 1.3%, 2.6% → 0). The headline holds on the full data: M4-rc keeps no
+    affected agent in any domain, M4 / M4-window miss in 0.7–2.6% of runs, all three save 16–29% of the dollars vs M2.
+  - **K11 tables (g0cols graders), accidental panel, clean recovery M2 / M4 / M4-window / M4-rc:** main 89/89/90/90 of 90;
+    coverage 234/218/216/233 of 234; healthcare 230/231/230/228 of 234; code 186/177/177/186 of 216. G0
+    under-invalidation (affected agents) M4 → M4-rc: coverage 8% → 0.3%, healthcare 1% → 0, code 12% → 5%. Code
+    differs from Mansi's 0% because g0cols lacks her 1cc7314 fingerprint fixes for code and healthcare; her numbers are
+    the ones to report until g0cols is merged on top of 1cc7314.
+  - Not final: M1 is only Krishna's half (Mansi's 502 M1 runs pending), block F ablations are partial (catch-up
+    running). Rerun both analyses once those are in.
+- 2026-12-09 ~17:45 Pacific, **`g0cols` rebased onto Mansi's 1cc7314** (Krishna's go-ahead; in the asr-g0 worktree,
+  nothing merged or pushed). No file was changed on both sides, so the rebase had no conflicts. Steps: backup branch
+  `backup/g0cols-pre-rebase` (old tip d006c9f); the regenerated K9 outputs set aside in a temporary commit; `git rebase
+  origin/phase2_krishna`; temporary commit undone (`git reset HEAD~1`), so the outputs are uncommitted again. New
+  `g0cols` commits: bc69037 (G0 columns, K10), ca75d75 (check_m4_offline), 8ea0cf9 (K11), 884a694 (F8). Full suite
+  on the rebased branch: **532 passed, 1 skipped** (`tests/test_domain_loader.py:88`, skipped by design now that the
+  K4 generic fault ops exist).
+  - `k9_analysis.sh` rerun on the rebased code (now with Mansi's code and healthcare fingerprint fixes). Changes only
+    in code: G0 under-invalidation for M4 / M4-window 12% → 8% of affected agents (19 of 216 accidental runs), M4-rc
+    5% → 1% (5 of 216 runs). Aircraft and healthcare unchanged.
+  - The 8 code M4-rc runs my G0 still flags (5 accidental, 3 adversarial) all have `under` empty in Mansi's M8
+    output, which counts a miss only as a run with an unsafe keep; the rest of the gap is that difference in
+    definition. 6 of the 8 are correct by her grader. The report uses her definition, so the headline (M4-rc 0% in
+    every domain) stands.
+- 2026-12-09 ~18:30 Pacific, **block F catch-up done and sent; final dataset decided (Mansi, agreed).** 90 coverage and
+  healthcare ablations, 0 failed (`results/RUN_LOG.md`). Mansi stopped block G (M1) early: restart on kept state is
+  final at aircraft 549, medication 158, software 152 runs, and the report states these counts. Code F stays at 21
+  runs per mode (15 short; Mansi: enough for the claim). **Mansi's merged copy plus Krishna's F folders is the final
+  dataset for every number in the report**; she reruns the analysis on it. Krishna's F folders go in two archives
+  because 18 of them recover from M0 names both machines made differently: `runs_k9_krishna_F.tgz` (72, safe) and
+  `runs_k9_krishna_F_clash.tgz` (18, only if her copy has Krishna's version of those 9 M0s).
+- 2026-12-09 ~18:45 Pacific, **`g0cols` merged into `phase2_krishna` and pushed** (Krishna). In the worktree, one more
+  commit a5c0c32: the K9 tables and G0 checks rerun on all of tier 1 on the rebased code, plus Mansi's `m8_analysis`
+  output on the same runs (`results/k9_tables/m8_tier1/`). Then in the main checkout, with no job running,
+  `git merge --ff-only g0cols` (1cc7314 → a5c0c32; `g0cols` changes neither `plan.md` nor `INDEX.md`). Full suite
+  after the merge: 532 passed, 1 skipped. Then this log, `INDEX.md`, `results/RUN_LOG.md` and `.gitignore` committed,
+  `git pull --rebase`, push (no force). The asr-g0 worktree and `backup/g0cols-pre-rebase` are kept for now; remove
+  them after the report is in.
