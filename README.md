@@ -1,11 +1,9 @@
 <div align="center">
 
-# When Restart Is Not Recovery
-
-### Repairing only what a fault touched in teams of LLM agents
-
-**Mansi Dhamne · Krishna Sharma**
-CSE 291A: Systems for LLMs and AI Agents · UC San Diego · Fall 2026
+<h1>When Restart Is Not Recovery</h1>
+<h3>Repairing only what a fault touched in teams of LLM agents</h3>
+<p><b>Mansi Dhamne · Krishna Sharma</b><br>
+CSE 291A: Systems for LLMs and AI Agents · UC San Diego · Fall 2026</p>
 
 
 <img src="report/figures/fig_arch.png" width="900" alt="How a fault spreads through an agent team, and how selective recovery repairs it">
@@ -253,9 +251,17 @@ PYTHONPATH=src .venv/bin/python scripts/run_matrix.py --backend tritonai --domai
 (`--backend tritonai` means "a real model through the OpenAI-compatible client". Our results are for GLM-5.3 flash
 only, and dollar figures use TritonAI's prices.)
 
-**See a run.** [`replay/replay.html`](replay/replay.html) is a self-contained page that steps through a run's trace:
-the agents, the notes on the board, where the fault enters and what recovery redoes. Download it and open it in a
-browser.
+**See a run.** [**Open the replay**](https://mansidhamne.github.io/agent-state-recovery/replay/final_replay.html) in your browser (nothing to install). It plays eight real runs
+from our experiments step by step: the agents, the notes on the shared board, where the fault enters, and what each
+recovery method redoes, played one method after another from the same faulted run. Each scene first states the case,
+the fault and the right answer. Good places to start: [a dropped note](https://mansidhamne.github.io/agent-state-recovery/replay/final_replay.html#scene=4) (selective recovery alone fails,
+the replay check fixes it), [the source file is wrong](https://mansidhamne.github.io/agent-state-recovery/replay/final_replay.html#scene=5), and
+[medication: an order that cannot be recalled](https://mansidhamne.github.io/agent-state-recovery/replay/final_replay.html#scene=7). The page is one self-contained file,
+[`replay/final_replay.html`](replay/final_replay.html), built from the run logs by
+[`scripts/export_final_replay.py`](scripts/export_final_replay.py); the Phase 1 version is
+[`replay/replay.html`](replay/replay.html).
+
+<p align="center"><a href="https://mansidhamne.github.io/agent-state-recovery/replay/final_replay.html#scene=4"><img src="replay/final_replay.png" width="900" alt="The replay, scene 4 (a dropped note): no recovery and selective recovery end wrong, selective recovery with the replay check and the full reset end correct"></a></p>
 
 ---
 
@@ -347,7 +353,7 @@ agent-state-recovery/
 ├── prompts/                        the aircraft team's prompts (frozen by hash)
 ├── config/                         model settings and the Phase 1 matrix
 ├── scripts/                        running (run_matrix.py, run_phase2_matrix.sh), checks, analysis, figures
-├── tests/                          534 offline tests
+├── tests/                          537 offline tests
 ├── results/
 │   ├── phase2/final_analysis/      every number in the final report
 │   ├── phase2/dataset_checks/      coverage checks for every dataset
@@ -359,7 +365,7 @@ agent-state-recovery/
 │   ├── design.md  metrics.md  datasets.md  course_requirements.md
 │   ├── phase1_guide/               interactive Phase 1 project guide
 │   └── archive/                    the full working design documents
-└── replay/                         trace replay player
+└── replay/                         replay players: final_replay.html (Phase 2), replay.html (Phase 1)
 ```
 
 ---
