@@ -133,7 +133,7 @@ These are enforced by tests:
 | `board.py` | the shared board: notes, BM25 search, sources, hiding, rebuilding from a log |
 | `tools.py` | the only path from agents to files and the board; access rules, logging, undo copies |
 | `world.py` | the run's file tree: snapshots, undo log, tree hash |
-| `llm.py` | model backends (TritonAI, scripted) and call logging |
+| `llm.py` | model backends (any OpenAI-compatible API via `LLM_API_KEY`, `LLM_BASE_URL`, `LLM_MODEL`, TritonAI by default; scripted) and call logging |
 | `logging.py` | the append-only event log |
 | `orchestrator.py` | the life of a run |
 | `faults.py` | fault injection (the only component that knows a fault exists) |

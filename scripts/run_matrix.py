@@ -32,7 +32,7 @@ sys.path.insert(0, str(ROOT))  # domains/<d>/scripted_crew.py
 
 from mccr import domain  # noqa: E402
 from mccr.faults import CELLS_BY_NAME, COVERAGE_CELLS, FaultCell, Injector  # noqa: E402
-from mccr.llm import ScriptedClient, TritonAIClient  # noqa: E402
+from mccr.llm import ScriptedClient, TritonAIClient, env_overrides  # noqa: E402
 from mccr.orchestrator import RunConfig, run_task  # noqa: E402
 from mccr.recovery import MODES, recover  # noqa: E402
 from mccr.scripted_crew import SCRIPT  # noqa: E402
@@ -148,7 +148,7 @@ def main() -> int:
         unknown = [c for c in cfg["cells"] if c not in known]
         if unknown:
             parser.error(f"unknown cells: {unknown}")
-    model_cfg = yaml.safe_load((ROOT / "config/model.yaml").read_text())
+    model_cfg = env_overrides(yaml.safe_load((ROOT / "config/model.yaml").read_text()))
     tasks = cfg[f"{args.tasks}_tasks"]
     reps = args.reps or cfg["reps"]
     model = "scripted" if args.backend == "scripted" else model_cfg["model"]

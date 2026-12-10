@@ -18,7 +18,10 @@ import pandas as pd  # noqa: E402
 DOMAINS = [("aircraft", "Aircraft"), ("healthcare", "Medication"), ("code", "Software release")]
 METHODS = [("M2", "Full reset"), ("M4", "Selective"), ("M4-window", "Selective +\ncompleteness rule"),
            ("M4-rc", "Selective +\nreplay check")]
-COLORS = {"M1": "#9e9e9e", "M2": "#4a4a4a", "M4": "#7fb3d5", "M4-window": "#2e86c1", "M4-rc": "#c0392b"}
+# method = colour (full reset is the neutral baseline; the three selective variants take categorical slots in a
+# fixed order, checked for colour-blind separation), domain = marker shape
+COLORS = {"M1": "#9e9e9e", "M2": "#3a3a3a", "M4": "#257de0", "M4-rc": "#f47230", "M4-window": "#00b894"}
+MARKERS = {"aircraft": "o", "healthcare": "s", "code": "^"}
 # dropped-note faults where the note mattered; the aircraft logistics-note variant (FA7lxA3) never changed an
 # answer (faulted runs all correct), so it is reported separately, as the price of the replay check
 OMISSION = {"FA7rxA2", "FA7xH3", "FA7xC3"}
@@ -39,55 +42,71 @@ def legend_handles(methods=METHODS):
     return [Patch(color=COLORS[c], label=l.replace("\n", " ")) for c, l in methods]
 
 
+def _two_legends(fig, ax):
+    """Methods by colour and domains by shape, above the plot."""
+    from matplotlib.lines import Line2D
+    meth = [Line2D([], [], marker="o", linestyle="", markersize=6,
+                   markerfacecolor="none" if c == "M4-window" else COLORS[c],
+                   markeredgecolor=COLORS[c] if c == "M4-window" else "white",
+                   markeredgewidth=1.3 if c == "M4-window" else 0.8, label=l.replace("\n", " ")) for c, l in METHODS]
+    dom = [Line2D([], [], marker=MARKERS[d], linestyle="", markersize=6, markerfacecolor="#9e9e9e",
+                  markeredgecolor="white", label=t) for d, t in DOMAINS]
+    l1 = fig.legend(handles=meth, ncol=2, frameon=False, loc="upper center", bbox_to_anchor=(0.5, 1.0),
+                    handletextpad=0.2, columnspacing=1.0)
+    fig.legend(handles=dom, ncol=3, frameon=False, loc="upper center", bbox_to_anchor=(0.5, 0.86),
+               handletextpad=0.2, columnspacing=1.2)
+    fig.add_artist(l1)
+
+
+def _scatter(ax, x, y, code, d):
+    if code == "M4-window":   # hollow, drawn on top: in software release it coincides with plain selective
+        ax.scatter(x, y, s=62, marker=MARKERS[d], facecolor="none", edgecolor=COLORS[code], linewidth=1.4, zorder=4)
+    else:
+        ax.scatter(x, y, s=42, marker=MARKERS[d], color=COLORS[code], edgecolor="white", linewidth=0.8, zorder=3)
+
+
 def fig_tradeoff(df, out):
-    fig, axes = plt.subplots(1, 3, figsize=(7.0, 2.35), sharey=True)
-    for ax, (d, title) in zip(axes, DOMAINS):
+    """Correctness against cost: one point per method and domain."""
+    fig, ax = plt.subplots(figsize=(3.35, 2.75))
+    for d, _ in DOMAINS:
         p = paired(df, d)
-        n = p.source.nunique()
-        for code, label in METHODS:
+        for code, _ in METHODS:
             g = p[p["mode"] == code]
             x = 100 * g["calls_saved_vs_m2"].median() if code != "M2" else 0.0
-            y = 100 * g["correct"].mean()
-            ax.scatter(x, y, s=55, color=COLORS[code], zorder=3, edgecolor="white", linewidth=0.7)
-        ax.set_title(f"{title} ({n} faulted runs)")
-        ax.set_xlabel("Model calls saved vs. full reset (%)")
-        ax.set_xlim(-5, 50)
-        ax.set_ylim(90, 101)
-        ax.grid(alpha=0.25, linewidth=0.5)
-    axes[0].set_ylabel("Recoveries correct (%)")
-    fig.legend(handles=legend_handles(), ncol=4, frameon=False, loc="upper center", bbox_to_anchor=(0.5, 1.02))
-    fig.tight_layout(rect=(0, 0, 1, 0.9), w_pad=0.8)
+            _scatter(ax, x, 100 * g["correct"].mean(), code, d)
+    ax.set_xlabel("Model calls saved vs. full reset (%)")
+    ax.set_ylabel("Recoveries correct (%)")
+    ax.set_xlim(-3, 46)
+    ax.set_ylim(93, 100.6)
+    ax.grid(alpha=0.25, linewidth=0.5)
+    ax.annotate("better", xy=(45, 100.4), xytext=(37.5, 96.2), fontsize=6.5, color="#555555",
+                arrowprops=dict(arrowstyle="->", color="#777777", linewidth=0.7))
+    _two_legends(fig, ax)
+    fig.tight_layout(rect=(0, 0, 1, 0.76))
     fig.savefig(out / "fig_tradeoff.pdf")
     fig.savefig(out / "fig_tradeoff.png", dpi=200)   # for the README
     plt.close(fig)
 
 
 def fig_precision(df, out):
-    fig, axes = plt.subplots(1, 2, figsize=(7.0, 2.3))
-    width = 0.2
-    for k, (code, label) in enumerate(METHODS):
-        over, under = [], []
-        for d, _ in DOMAINS:
-            g = paired(df, d)
-            g = g[g["mode"] == code]
-            over.append(100 * g["n_over"].sum() / max(1, g["n_rerun"].sum()))
-            under.append(100 * (g["n_under"] > 0).mean())
-        xs = [i + (k - 1.5) * width for i in range(3)]
-        axes[0].bar(xs, over, width, color=COLORS[code])
-        axes[1].bar(xs, under, width, color=COLORS[code])
-        for x, v in zip(xs, under):
-            axes[1].text(x, v + 0.06, f"{v:.1f}", ha="center", va="bottom", fontsize=5.8)
-    for ax, t, yl in ((axes[0], "(a) Wasted reruns: agents rerun that the fault had not changed", "% of agents rerun"),
-                      (axes[1], "(b) Missed damage: a changed agent was kept", "% of recoveries")):
-        ax.set_xticks(range(3))
-        ax.set_xticklabels([t for _, t in DOMAINS])
-        ax.set_title(t, fontsize=7.8)
-        ax.set_ylabel(yl)
-        ax.grid(axis="y", alpha=0.25, linewidth=0.5)
-    axes[0].set_ylim(0, 85)
-    axes[1].set_ylim(0, 4.2)
-    fig.legend(handles=legend_handles(), ncol=4, frameon=False, loc="upper center", bbox_to_anchor=(0.5, 1.02))
-    fig.tight_layout(rect=(0, 0, 1, 0.9), w_pad=1.5)
+    """The two errors of recovery on one plane: wasted reruns against missed damage (best is bottom left)."""
+    fig, ax = plt.subplots(figsize=(3.35, 2.75))
+    for d, _ in DOMAINS:
+        p = paired(df, d)
+        for code, _ in METHODS:
+            g = p[p["mode"] == code]
+            over = 100 * g["n_over"].sum() / max(1, g["n_rerun"].sum())
+            under = 100 * (g["n_under"] > 0).mean()
+            _scatter(ax, over, under, code, d)
+    ax.set_xlabel("Wasted reruns (% of agents rerun)")
+    ax.set_ylabel("Missed damage (% of recoveries)")
+    ax.set_xlim(35, 80)
+    ax.set_ylim(-0.25, 3.2)
+    ax.grid(alpha=0.25, linewidth=0.5)
+    ax.annotate("better", xy=(37, -0.05), xytext=(43, 0.9), fontsize=6.5, color="#555555",
+                arrowprops=dict(arrowstyle="->", color="#777777", linewidth=0.7))
+    _two_legends(fig, ax)
+    fig.tight_layout(rect=(0, 0, 1, 0.76))
     fig.savefig(out / "fig_precision.pdf")
     fig.savefig(out / "fig_precision.png", dpi=200)   # for the README
     plt.close(fig)
@@ -212,6 +231,19 @@ def main() -> int:
     fa7l = df[(df.cell == "FA7lxA3")]
     lines.append(f"\\newcommand{{\\LogisticsDropFaultedCorrect}}{{{100 * fa7l[fa7l['mode'] == 'M0']['correct'].mean():.0f}}}")
     lines.append(f"\\newcommand{{\\LogisticsDropReplayAdded}}{{{j[j.index.str.contains('FA7lxA3')]['added'].mean():.1f}}}")
+    # pooled over all three domains (paired faulted runs), for the abstract and the README summary
+    pp = pd.concat([paired(df, d) for d, _ in DOMAINS])
+    lines.append(f"\\newcommand{{\\PooledFaulted}}{{{pp.source.nunique():,}}}")
+    for code, tag in (("M2", "Reset"), ("M4", "Sel"), ("M4-rc", "Replay")):
+        g = pp[pp["mode"] == code]
+        lines.append(f"\\newcommand{{\\Pooled{tag}Correct}}{{{100 * g['correct'].mean():.1f}}}")
+        lines.append(f"\\newcommand{{\\Pooled{tag}Miss}}{{{100 * (g['n_under'] > 0).mean():.1f}}}")
+        if code != "M2":
+            lines.append(f"\\newcommand{{\\Pooled{tag}Calls}}{{{100 * g['calls_saved_vs_m2'].median():.0f}}}")
+            lines.append(f"\\newcommand{{\\Pooled{tag}Dollars}}{{{100 * g['cost_saved_vs_m2'].median():.0f}}}")
+    m1 = df[df["mode"] == "M1"]
+    lines.append(f"\\newcommand{{\\PooledRestartCorrect}}{{{100 * m1['correct'].mean():.0f}}}")
+    lines.append(f"\\newcommand{{\\PooledRestartRuns}}{{{len(m1)}}}")
     (a.out / "numbers.tex").write_text("\n".join(lines) + "\n")
     print(pd.DataFrame(rows).to_string(index=False))
     return 0

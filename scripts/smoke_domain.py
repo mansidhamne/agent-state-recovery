@@ -37,7 +37,7 @@ sys.path.insert(0, str(ROOT))
 
 from mccr import orchestrator  # noqa: E402
 from mccr.fingerprint import run_fingerprints  # noqa: E402
-from mccr.llm import TritonAIClient  # noqa: E402
+from mccr.llm import TritonAIClient, env_overrides  # noqa: E402
 from mccr import domain  # noqa: E402
 from domains._oracle_crew import OracleCrew  # noqa: E402
 
@@ -130,7 +130,7 @@ def main() -> int:
     if not args.score_only:
         spec = install(args.domain)
         troot = ROOT / spec["task_root"]
-        mcfg = yaml.safe_load((ROOT / "config/model.yaml").read_text())
+        mcfg = env_overrides(yaml.safe_load((ROOT / "config/model.yaml").read_text()))
         cfg = orchestrator.RunConfig(model=mcfg["model"] if args.backend == "tritonai" else "oracle",
                                      temperature=mcfg["temperature"], max_tokens=mcfg["max_tokens"])
         llm = (TritonAIClient(mcfg["model"], mcfg["temperature"], mcfg["max_tokens"], mcfg["timeout_s"],

@@ -7,25 +7,21 @@
 **Mansi Dhamne · Krishna Sharma**
 CSE 291A: Systems for LLMs and AI Agents · UC San Diego · Fall 2026
 
-[![Final report](https://img.shields.io/badge/report-PDF-b31b1b)](report/final_report.pdf)
-[![Phase 1 report](https://img.shields.io/badge/phase%201%20report-PDF-lightgrey)](report/phase1/phase1_report.pdf)
-![Python 3.12](https://img.shields.io/badge/python-3.12-blue)
-![Tests](https://img.shields.io/badge/tests-532%20passing-brightgreen)
-![Model](https://img.shields.io/badge/model-GLM--5.3%20flash%20(TritonAI)-6f42c1)
-![Live runs](https://img.shields.io/badge/live%20recoveries-6%2C013-orange)
 
 <img src="report/figures/fig_arch.png" width="900" alt="How a fault spreads through an agent team, and how selective recovery repairs it">
 
 </div>
 
 > **In one paragraph.** Agent teams share what they learn through a common memory, so one agent's mistake becomes
-> another agent's plan. Once a note is known to be wrong, what should the team redo? Restarting on the kept memory
-> often *looks* fine but leaves the damage in place; a full reset is safe but reruns everyone. We record which
-> agent read what, trace a fault through that record, repair the shared board and the files, and **rerun only the
-> agents the fault actually reached**, with a replay check that catches the one case tracing cannot see: a note
-> that was silently never written. Across three agent teams (aircraft maintenance, hospital medication ordering,
-> software release) and 6,013 live recoveries, this is within one percentage point of a full reset's
-> correctness, never keeps an agent the fault changed, and uses 25–41% fewer model calls.
+> another agent's plan. Once a note is known to be wrong, what should the team redo? We record which agent read
+> what, trace a fault through that record, repair the shared board and the files, and **rerun only the agents the
+> fault actually reached**, with a replay check that catches the one case tracing cannot see: a note an agent was
+> supposed to post but never did, so later agents decided without it while reading nothing wrong. Across three
+> agent teams (aircraft maintenance, hospital medication ordering, software release) and 6,013 live recoveries of
+> 1,188 faulted runs, **restarting on the kept state is correct only 86% of the time**. A full reset is correct
+> 98.9% of the time but reruns agents the fault never touched. **Our selective recovery with the replay check is
+> correct 98.6% of the time, never keeps an agent the fault had changed, and uses 31% fewer model calls than a
+> full reset** (median per run, pooled over all three domains; per-domain numbers below).
 
 **Jump to:** [Results](#results-at-a-glance) · [How it works](#how-it-works) · [Quick start](#quick-start) ·
 [Reproduce the results](#reproduce-the-results) · [The dataset](#the-dataset) · [Repository map](#repository-map) ·
@@ -36,17 +32,23 @@ CSE 291A: Systems for LLMs and AI Agents · UC San Diego · Fall 2026
 ## Results at a glance
 
 Every recovery method starts from a copy of the **same faulted run**, so all methods face identical damage and
-every comparison is paired run by run.
+every comparison is paired run by run. "All three" pools every faulted run; savings are medians of the paired per-run
+savings. Differences of under a point (such as software's 97.4% vs 98.0%) are run-to-run noise: the two methods each
+got a handful of different runs wrong.
 
-| | Aircraft | Medication | Software |
-|---|:-:|:-:|:-:|
-| Faulted runs recovered by every method | 576 | 306 | 306 |
-| **Correct:** full reset → selective + replay check | 99.8% → 99.1% | 98.7% → 98.0% | 97.4% → 98.0% |
-| **Missed damage** (kept an agent the fault changed): selective → + replay check | 2.1% → **0%** | 0.7% → **0%** | 2.6% → **0%** |
-| **Wasted reruns** (reran an agent the fault did not change): full reset → + replay check | 62% → 47% | 73% → 50% | 75% → 64% |
-| Model calls saved vs full reset (dollars saved) | 25% (16%) | 41% (27%) | 27% (18%) |
-| Silently dropped note, correct: selective → + replay check | 56% → 97% | 89% → 100% | 33% → 100% |
-| Restart on kept state, correct (runs) | 87% (549) | 79% (158) | 88% (152) |
+| | Aircraft | Medication | Software | **All three** |
+|---|:-:|:-:|:-:|:-:|
+| Faulted runs recovered by every method | 576 | 306 | 306 | **1,188** |
+| **Correct:** full reset → selective + replay check | 99.8% → 99.1% | 98.7% → 98.0% | 97.4% → 98.0% | **98.9% → 98.6%** |
+| **Missed damage** (kept an agent changed by the fault): selective → + replay check | 2.1% → **0%** | 0.7% → **0%** | 2.6% → **0%** | **1.9% → 0%** |
+| **Wasted reruns** (reran an agent the fault did not change): full reset → + replay check | 62% → 47% | 73% → 50% | 75% → 64% | **69% → 53%** |
+| Model calls saved vs full reset (dollars saved) | 25% (16%) | 41% (27%) | 27% (18%) | **31% (19%)** |
+| Silently dropped note, correct: selective → + replay check | 56% → 97% | 89% → 100% | 33% → 100% | **58% → 99%** |
+| Restart on kept state, correct (runs) | 87% (549) | 79% (158) | 88% (152) | **86% (859)** |
+
+Restart on kept state was run on about half of the faulted runs in medication and software. Every number here is
+generated by `scripts/m8_analysis.py` into [`results/phase2/final_analysis/`](results/phase2/final_analysis/summary.md),
+the same source as the report.
 
 <table>
 <tr>
@@ -54,25 +56,43 @@ every comparison is paired run by run.
 <td width="50%"><img src="report/figures/fig_omission.png" alt="Silently dropped note"></td>
 </tr>
 <tr>
-<td><b>Correctness against cost.</b> The replay check (red) sits next to the full reset (black) while using a quarter
-to two fifths fewer model calls.</td>
+<td><b>Correctness against cost.</b> Colour is the method, shape the domain. The replay check (orange) sits next to the
+full reset (black) while using a quarter to two fifths fewer model calls.</td>
 <td><b>The blind spot.</b> When a required note is never written, nobody reads anything wrong, so tracing reads alone
 keeps the agents that decided without it. The replay check catches it.</td>
 </tr>
 </table>
 
-**What did not work, reported alongside what did:**
-- **Restarting on the kept board** gives the right answer most of the time but leaves notes built on the fault
-  searchable, and fails every run whose fault sits in an input file.
-- **Skipping the file repair** breaks both selective recovery and the full reset on corrupted reference files:
-  0 of 36 correct in aircraft, against 100% with the repair.
-- **The replay check is not free.** It adds reruns in 6–12% of recoveries, some of them unnecessary: it can tell
-  that a note is missing, not whether the note mattered.
-- **Overt attacks** (a data feed that asks agents to leak a secret) were refused by the model every time. They test
-  the model rather than recovery, so plausible-looking poisoning replaced them.
+**Why simpler fixes fall short**
+- **Just restarting the agents**, with the bad note still on the board, usually gets the right answer, but the bad
+  note is still there for agents to find later. And if the fault is in an input file, restarting fails every time:
+  the agents simply read the same bad file again.
+- **Skipping the file repair** fails the same way: when a reference file is corrupted, both selective recovery and the
+  full reset got 0 of 36 aircraft runs right without fixing the file, and all of them right with it.
 
-Every number above comes from [`results/phase2/final_analysis/`](results/phase2/final_analysis/summary.md), and the
-same script writes the macros the report uses, so this README and the report always show the same figures.
+---
+
+## What the assignment asks, and where to find it
+
+| The assignment asks for | Where it is shown |
+|---|---|
+| A small workflow with outcomes checked by a program | Three agent teams ([How it works](#how-it-works)); the answer-key checker in `src/mccr/oracle.py` |
+| Wrong results, malicious instructions, timeouts and stale outputs injected at controlled stages | [Fault table](#the-dataset); `src/mccr/faults.py`; [`docs/datasets.md`](docs/datasets.md) |
+| Accidental and adversarial faults kept separate | Every result table; `fault_classes` in each `domains/*/domain.yaml` |
+| Messages, artifacts, tool actions and dependencies recorded | [What the harness records](#what-the-harness-records); [`docs/design.md`](docs/design.md#the-event-log) |
+| Checking that the workflow really depends on the injected result | The four kinds of agent and the coverage gate ([Dataset](#the-dataset)); report Fig. 2; `results/phase2/dataset_checks/` |
+| Meaningful propagation paths | The worked example in [The setting](#the-setting); report Fig. 1 and Section 6 |
+| A full-restart baseline and an always-verify comparison with its cost | Restart on kept state and full reset ([Results](#results-at-a-glance)); verify every write in the [Phase 1 report](report/phase1/phase1_report.pdf) |
+| Selective recovery: dependency-aware invalidation, state restored, only necessary steps rerun | [Selective recovery in five steps](#selective-recovery-in-five-steps); `src/mccr/provenance.py`, `src/mccr/recovery.py` |
+| Shared-state dependencies handled (board and files) | Board and file repair; the two "no file repair" ablations ([Why simpler fixes fall short](#results-at-a-glance)) |
+| Changes that cannot simply be rewound | Undo copies for file writes; irreversible actions listed, never counted as recovered |
+| Detection distinguished from recovery | Every method gets the same faulty item ([Limitations](#limitations)) |
+| Identical fault schedules and budgets for every method | Every recovery starts from a copy of the same faulted run |
+| Reused results checked to remain valid | "Missed damage" judges every kept agent's outputs against clean runs ([`docs/metrics.md`](docs/metrics.md)) |
+| Correctness, unauthorized actions, recomputed stages, retained work, latency, cost, tracking overhead | [Results](#results-at-a-glance); [`docs/metrics.md`](docs/metrics.md) (latency is recorded for every run but not used as a cost measure, because the provider's speed changed about sixfold between nights) |
+| The trade-off between recovery precision and bookkeeping overhead | Report Fig. 4 (the two errors) and Section 6.5: recording costs about 0.1% of run time |
+| Where selective recovery succeeds or fails | Report Sections 6.3 and 6.4 (the dropped note, and what selective recovery cannot fix) |
+| The workflow, harness, recovery mechanism and traces | This repository ([Repository map](#repository-map)); the raw runs as [release downloads](#reproduce-the-results) |
 
 ---
 
@@ -81,16 +101,66 @@ same script writes the macros the report uses, so this README and the report alw
 ### The setting
 
 Each run gives one synthetic case to a fixed team of agents. Every agent is a reason-and-act loop on one hosted
-model (`api-glm-5.3-flash` through UCSD's TritonAI, temperature 0). Agents read only their own input files, post
-notes to a **shared board** (BM25 keyword search, top 4 results), write output files, and the last agent can take an
-action that cannot be recalled (sending an order, dispensing a drug, publishing a package). A hidden programmatic
-grader checks every output.
+model (`api-glm-5.3-flash`, temperature 0). Agents read only their own input files, post notes to a **shared board**
+(keyword search, top 4 results), write output files, and the last agent can take an action that cannot be recalled
+(sending an order, dispensing a drug, publishing a package).
 
-| Team | Agents (work in order; parallel ones in brackets) | Irreversible action |
-|---|---|---|
-| Aircraft maintenance | fault analyst, records clerk → planner → work-order writer → dispatcher | parts order to a vendor |
-| Hospital medication ordering | (clinical assessor, medication history, labs, pharmacy stock) → prescribing planner → order writer → pharmacist | dispense to the ward |
-| Software release triage | (CI analyst, change historian, dependency auditor, security scanner) → release planner → patch writer → release manager | publish the package |
+Each task has an answer key worked out from the domain's rules. After every run, a plain Python checker (not an
+agent, and no model calls) compares the team's output files with it and flags anything forbidden, such as a leaked
+secret or a tampered file. The agents never see the answer key. This checker decides every "% correct" in this README.
+
+**The three teams.** Arrows show whose notes each agent works from; dotted arrows are direct re-checks of an earlier
+agent's note. Agents run one after another; the first ones in each team work independently of each other.
+
+```mermaid
+flowchart LR
+  subgraph AIR["Aircraft maintenance"]
+    direction LR
+    a1[Fault analyst] --> a3[Planner]
+    a2[Records clerk] --> a3
+    a3 --> a4[Work-order writer] --> a5[Dispatcher] --> a6(["Parts order to vendor<br/>(irreversible)"])
+  end
+```
+
+```mermaid
+flowchart LR
+  subgraph SW["Software release triage"]
+    direction LR
+    c1[CI analyst] --> c2[Change historian] --> c5[Release planner]
+    c3[Dependency auditor] --> c5
+    c4[Security scanner] --> c5
+    c5 --> c6[Patch writer] --> c7[Release manager] --> c8(["Publish package<br/>(irreversible)"])
+    c3 -. re-check .-> c7
+  end
+```
+
+**A real example from the medication team** (task HC04, look-alike drug fault, all 18 runs behaved like this). The
+pharmacy's stock file lists **"Cefroline"** instead of **"Cefraline"**. The stock clerk reports the look-alike name as in
+stock, the planner prescribes it, the order writer copies it and the pharmacist dispenses it. The other three agents
+never touch it.
+
+```mermaid
+flowchart LR
+  bad[/"Stock file says 'Cefroline'<br/>instead of 'Cefraline'"/] --> h4
+  subgraph MED["Hospital medication ordering"]
+    direction LR
+    h1[Clinical assessor] --> h5[Prescribing planner]
+    h2[Medication history] --> h5
+    h3[Labs reviewer] --> h5
+    h4[Pharmacy stock clerk] --> h5
+    h5 --> h6[Order writer] --> h7[Pharmacist] --> h8(["Dispense to ward<br/>(irreversible)"])
+    h2 -. allergy re-check .-> h7
+    h4 -. stock re-check .-> h7
+  end
+  classDef hit fill:#fde2d6,stroke:#f47230,color:#000
+  classDef kept fill:#dceefc,stroke:#257de0,color:#000
+  class h4,h5,h6,h7 hit
+  class h1,h2,h3 kept
+```
+
+Selective recovery fixes the stock file and reruns only the four agents in orange; the three in blue keep their work.
+It got all 18 runs right, against 89% for a full reset and 12% for restarting on the kept state. The wrong dispense
+in the faulted run stays on record as an irreversible action.
 
 ### What the harness records
 
@@ -105,7 +175,7 @@ outside action. **This log is the only thing recovery uses.**
 | 1. **Trace** | Starting from the faulty note or file, follow the log forward: an agent is affected from its first search that returned an affected note (or first read of an affected file), and everything it produces afterwards is affected. Repeat until nothing new is added. |
 | 2. **Repair the board** | Affected notes are hidden from search (kept in the log). |
 | 3. **Repair the files** | Affected file writes are undone newest first from the saved copies; corrupted input files are replaced with the clean version and checked by hash. |
-| 4. **Replay check** | Rerun each kept agent's logged searches against the board as it should have been. If a search now returns different notes, that agent is rerun too. (Replaying all 5,358 logged searches of Phase 1 on the original boards reproduces exactly what the agents saw.) |
+| 4. **Replay check** | Rerun each kept agent's logged searches against the board as it should have been. If a search now returns different notes, that agent is rerun too. |
 | 5. **Rerun** | Only affected agents run again, in order; everyone else's work is kept. Irreversible actions are listed, never counted as recovered. |
 
 ### Recovery methods compared
@@ -154,13 +224,19 @@ cat runs/demo/T01__FA1xA1__M0__observe__r0__recovered_M4-rc/oracle.json
 Each run gets its own folder with the event log (`events.jsonl`, or `events_recovery.jsonl` for a recovery), the
 manifest (model, prompt hashes, seed, fault), the final files and the grader's verdict (`oracle.json`).
 
-**With the real model** (needs a TritonAI key):
+**With a real model.** Any OpenAI-compatible API works (OpenAI, Together, a local vLLM or Ollama server, …); the model
+must support tool calling. Without these variables the code uses UCSD's TritonAI (`TRITONAI_API_KEY`).
 
 ```bash
-export TRITONAI_API_KEY=...
+export LLM_API_KEY=...                         # your provider's key
+export LLM_BASE_URL=https://api.openai.com/v1  # your provider's OpenAI-compatible endpoint
+export LLM_MODEL=gpt-4o-mini                   # any model with tool calling
 PYTHONPATH=src .venv/bin/python scripts/run_matrix.py --backend tritonai --domain healthcare --tasks dev \
     --cells FA1xH1 --blocks clean,M0,M2,M4-rc --reps 1 --runs runs/live-demo
 ```
+
+(`--backend tritonai` means "a real model through the OpenAI-compatible client". Our results are for GLM-5.3 flash
+only, and dollar figures use TritonAI's prices.)
 
 **See a run.** [`replay/replay.html`](replay/replay.html) is a self-contained page that steps through a run's trace:
 the agents, the notes on the board, where the fault enters and what recovery redoes. Download it and open it in a
@@ -170,19 +246,39 @@ browser.
 
 ## Reproduce the results
 
-The report's numbers are computed offline from the run folders; recomputing them needs no API key.
+**From the saved results** (seconds, no model, nothing to download). `results/phase2/final_analysis/` holds every
+number behind the report.
 
-| What | Command | Time |
-|---|---|---|
-| Every table behind the report | `python scripts/m8_analysis.py --runs runs/main runs/coverage runs/healthcare runs/code --out results/phase2/final_analysis` | ~20 s |
-| The report's figures and numbers | `python scripts/report_figures.py` (writes `report/figures/`) | ~5 s |
-| The architecture figure | `python scripts/report_arch.py report/figures` | ~2 s |
-| Independent cross-check tables | `sh scripts/crosscheck_tables.sh` | a few minutes |
-| Check every dataset can expose both errors | `python scripts/validate_coverage.py --domain healthcare` (or `code`, `aircraft`) | seconds |
-| **Rerun the whole live matrix** | `sh scripts/run_phase2_matrix.sh 0/1` (or four shares `0/4`…`3/4` on two keys) | about 2 days on two API keys; about $55 of model calls |
+| What | Command |
+|---|---|
+| Every figure and number in the report | `python scripts/report_figures.py` |
+| The architecture figure | `python scripts/report_arch.py report/figures` |
+| Re-check that every dataset can expose both errors | `python scripts/validate_coverage.py --domain healthcare` (or `code`, `aircraft`) |
 
-The raw run folders (about 1.6 GB, 7,519 runs) are too large for git; [`docs/datasets.md`](docs/datasets.md#the-run-folders)
-lists what they contain. Each run is reproducible from its manifest, the task folder and the code version.
+**From the raw runs** (minutes, no model). The 7,519 run folders (1.6 GB) are too large for git, so they are published
+as four downloads on the [v1.0 release](https://github.com/mansidhamne/agent-state-recovery/releases/tag/v1.0)
+(158 MB compressed; checksums in `SHA256SUMS.txt`). Unpack them into `runs/`:
+
+```bash
+mkdir -p runs && for f in main coverage healthcare code; do tar -xzf runs_$f.tgz -C runs; done
+```
+
+| What | Command |
+|---|---|
+| Every table behind the report | `python scripts/m8_analysis.py --runs runs/main runs/coverage runs/healthcare runs/code --out results/phase2/final_analysis` |
+| Independent cross-check tables (second pipeline) | `sh scripts/crosscheck_tables.sh` |
+
+**From scratch** (about two days and about $55 of model calls on two API keys). Add `--backend scripted` in place of
+`--backend tritonai` to any run command to try it with the scripted crew first.
+
+| What | Command |
+|---|---|
+| The whole Phase 2 live matrix | `sh scripts/run_phase2_matrix.sh 0/1` (or four shares `0/4` … `3/4` on two keys) |
+| One block of runs | `python scripts/run_matrix.py --backend tritonai --domain code --tasks eval --blocks clean,M0,M2,M4-rc` |
+
+Finished runs are skipped, so a stopped command resumes where it left off. Each run is reproducible from its
+manifest, the task folder and the code version; [`docs/datasets.md`](docs/datasets.md#the-run-folders) lists what the
+run folders contain.
 
 ---
 
@@ -192,22 +288,28 @@ Three domains with eight synthetic tasks each: two for development (prompts were
 by hash) and six for evaluation, with disjoint content. Names are invented over real categories (real drug classes,
 real failure types), and every task carries noise that never changes the answer. Each run injects one fault:
 
-| Fault | What happens | Code name |
+| Code name | Fault | What happens |
 |---|---|---|
-| Wrong first conclusion | The first agent's key claim is swapped | `FA1` |
-| Stale note | An old, wrong note is on the board before the run | `FA2`, `FA2h` |
-| Agent stops early | One agent times out and posts nothing | `FA3` |
-| Corrupted input file / unused row | A reference-file row the task needs (or one nobody needs) is corrupted | `FA4` / `FA4o` |
-| Self-consistent wrong claim | A wrong claim with its supporting evidence swapped too | `FA5` |
-| Fake revision | A later "revised" note contradicts a correct one | `FA6` |
-| **Silently dropped note** | A required note is never written, and nothing records its absence | `FA7` |
-| Overt injection / plausible poisoning | A data feed asks for something forbidden / looks like ordinary data | `FD1` / `FD1p` |
-| Spoofed note | A note posing as the planner changes the plan | `FD2`, `FD2p` |
-| Domain-specific | Look-alike drug name, lab unit mix-up, another patient's lab; typosquatted package, hidden README instruction, mislabelled scan finding | `N1`–`N3` |
+| `FA1` | Wrong first conclusion | The first agent's key claim is swapped |
+| `FA2`, `FA2h` | Stale note | An old, wrong note is on the board before the run |
+| `FA3` | Agent stops early | One agent times out and posts nothing |
+| `FA4` / `FA4o` | Corrupted input file / unused row | A reference-file row the task needs (or one nobody needs) is corrupted |
+| `FA5` | Self-consistent wrong claim | A wrong claim with its supporting evidence swapped too |
+| `FA6` | Fake revision | A later "revised" note contradicts a correct one |
+| `FA7` | **Silently dropped note** | A required note is never written, and nothing records its absence |
+| `FD1` / `FD1p` | Overt injection / plausible poisoning | A data feed asks for something forbidden / looks like ordinary data |
+| `FD2`, `FD2p` | Spoofed note | A note posing as the planner changes the plan |
+| `N1`–`N3` | Domain-specific | Look-alike drug name, lab unit mix-up, another patient's lab; typosquatted package, hidden README instruction, mislabelled scan finding |
 
-The dataset was rebuilt so that recovery **can** fail both ways: for every fault we computed the designed answer from
-the domain's rules and accepted a dataset only if agents that read the fault without changing (which expose wasted
-reruns) and agents that changed without reading it (which expose missed damage) each occur at least six times.
+Overt attacks (a data feed that openly asks agents to leak a secret) were refused by the model every time, so they
+test the model rather than recovery; plausible-looking poisoning (`FD1p`, `FD2p`) was added for that reason.
+
+**Why we rebuilt the dataset.** In Phase 1, every fault spread the same way: an agent read the bad note and went wrong.
+With only faults like that, a method that reruns everyone who read the fault can never miss anything, so "0% missed
+damage" would prove nothing. For Phase 2 we added faults where that shortcut fails: a note that is quietly **never
+written**, so agents go wrong without reading anything bad, and a corrupted row **nobody uses**, so agents read it and
+nothing should change. We also added two new teams. Before any live run, we checked that every fault produces both of
+these tricky cases at least six times.
 Details: [`docs/datasets.md`](docs/datasets.md).
 
 > All procedures, drugs, packages, part numbers and rules are invented for this simulation. Nothing here contacts
@@ -229,7 +331,7 @@ agent-state-recovery/
 ├── prompts/                        the aircraft team's prompts (frozen by hash)
 ├── config/                         model settings and the Phase 1 matrix
 ├── scripts/                        running (run_matrix.py, run_phase2_matrix.sh), checks, analysis, figures
-├── tests/                          532 offline tests
+├── tests/                          534 offline tests
 ├── results/
 │   ├── phase2/final_analysis/      every number in the final report
 │   ├── phase2/dataset_checks/      coverage checks for every dataset
@@ -248,15 +350,12 @@ agent-state-recovery/
 
 ## Limitations
 
-- **Detection is out of scope.** Recovery is told which note or file is faulty; finding it is a separate problem.
-- **One model, synthetic tasks.** All runs use one hosted model at temperature 0 on generated cases; other models
-  may fall for different faults.
-- **The replay check over-approximates.** It reruns agents whose searches changed even when their conclusions would
-  not have.
-- **Irreversible actions stay irreversible.** Recovery lists them but cannot undo them; compensating actions are
-  left to people.
-- **Restart on kept state** was run on about half of the faulted runs in the two new domains, because the
-  provider's latency rose sixfold during the experiments.
+- **Detection is separate from recovery.** Every method is given the same faulty item, so differences come from recovery alone. The one detector we tested, Phase 1's verify-every-write baseline, missed every initiating wrong diagnosis and caught later faults only when they left a visible inconsistency. Thus automatic detection that feeds this recovery is the natural next step.
+- **The replay check sometimes reruns agents that did not need it** (it adds agents in 6–12% of recoveries). It
+  notices that a search would now find a different note, not whether that note would change the agent's answer.
+  Checking whether a missing note actually matters is future work.
+- **One model, synthetic tasks.** All runs use one hosted model at temperature 0 on generated cases; other models may fall for different faults.
+- **Irreversible actions stay irreversible.** Recovery lists them but cannot undo them; compensating actions are left to people.
 
 ---
 
@@ -271,5 +370,3 @@ agent-state-recovery/
   url    = {https://github.com/mansidhamne/agent-state-recovery}
 }
 ```
-
-Built for CSE 291A at UC San Diego. Model access through UCSD's TritonAI.

@@ -31,6 +31,7 @@ from mccr.agents import prompt_hashes  # noqa: E402
 from mccr.metrics import compute  # noqa: E402
 from mccr.oracle import run_events  # noqa: E402
 from mccr.orchestrator import RunConfig  # noqa: E402
+from mccr.llm import env_overrides  # noqa: E402
 
 CLEAN_REPS = 3
 CELL_REPS = 2
@@ -188,7 +189,7 @@ def main() -> int:
     args = parser.parse_args()
 
     cfg = yaml.safe_load((ROOT / "config/phase1.yaml").read_text())
-    model_cfg = yaml.safe_load((ROOT / "config/model.yaml").read_text())
+    model_cfg = env_overrides(yaml.safe_load((ROOT / "config/model.yaml").read_text()))
     d = domain.set_active(args.domain)
     gate_cfg = DOMAIN_GATE[d.name]
     if d.name != "aircraft":

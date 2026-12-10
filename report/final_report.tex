@@ -48,15 +48,15 @@ but throws away good work; restarting on top of the damaged memory leaves the fa
 record of what each agent actually read and wrote, captured by the harness while the team runs, can drive a
 recovery that is as correct and as safe as a full reset while redoing less. Our method traces a reported fault
 through that record, hides the notes built on it, undoes the file changes built on it, and reruns only the agents
-it reached. A \emph{replay check} catches a damage path that read records cannot see: an agent misled by a note
-that was silently never written. We evaluate it live on three agent teams (aircraft maintenance, hospital
-medication ordering and software release triage), on \TotalRecoveries\ recoveries of the same faulted runs,
-against a ground truth built from each agent's actual claims. With the replay check, selective recovery is within
-one percentage point of a full reset's correctness in every domain (\AirReplayCorrect\%, \MedReplayCorrect\% and
-\SoftReplayCorrect\% of recoveries correct, against \AirResetCorrect\%, \MedResetCorrect\% and \SoftResetCorrect\%),
-never keeps an agent the fault had changed, and uses \AirReplayCalls--\MedReplayCalls\% fewer model calls
-(\AirReplayDollars--\MedReplayDollars\% fewer dollars). Without it, a silently dropped note defeats selective
-recovery in up to two thirds of cases. Recording the history costs about 0.1\% of
+it reached. A \emph{replay check} catches a damage path that read records cannot see: a note an agent was supposed
+to post but never did, so later agents decided without it while reading nothing wrong. We evaluate it live on three agent teams (aircraft maintenance, hospital
+medication ordering and software release triage), on \TotalRecoveries\ recoveries of \PooledFaulted\ faulted
+runs, against a ground truth built from each agent's actual claims. Restarting on the damaged memory is correct in
+only \PooledRestartCorrect\% of recoveries. With the replay check, selective recovery is correct in
+\PooledReplayCorrect\% of recoveries against \PooledResetCorrect\% for a full reset, never keeps an agent the fault
+had changed, and uses \PooledReplayCalls\% fewer model calls than a full reset (\PooledReplayDollars\% fewer dollars;
+medians per run, pooled over the three domains). Without the replay check, a dropped note defeats selective recovery
+in as many as two thirds of cases. Recording the history costs about 0.1\% of
 run time.
 \end{abstract}
 
@@ -127,8 +127,8 @@ Each domain has eight tasks: two for development and six for evaluation, with di
 over real categories (real drug classes, real failure types), and noise that never changes the answer (old lab
 results, flaky tests, unrelated commits). Prompts were tuned on the development tasks only and then frozen.
 
-\paragraph{Faults.} Each run injects one fault, and recovery is told which item is faulty; detecting faults is
-outside the project's scope. \Cref{tab:faults} lists the fault types in plain terms. Accidental and adversarial
+\paragraph{Faults.} Each run injects one fault, and recovery is told which item is faulty. Detection is kept
+separate from recovery, so every method receives the same faulty item and differences come from recovery alone. \Cref{tab:faults} lists the fault types in plain terms. Accidental and adversarial
 faults are always reported separately.
 
 \begin{table}[t]
@@ -272,25 +272,27 @@ release, and \TotalRecoveries\ recoveries of them.
 \section{Results}
 \label{sec:results}
 
-\begin{figure*}[t]
+\begin{figure}[t]
 \centering
-\includegraphics[width=\textwidth]{figures/fig_tradeoff.pdf}
-\caption{\textbf{Correctness against cost.} Each point is one method over the same faulted runs. The replay check
-(red) is within a point of a full reset (black) in every domain while using a quarter to two fifths fewer model calls.
-Plain selective recovery (blue) saves as much but loses correctness, almost entirely on silently dropped notes.}
+\includegraphics[width=\columnwidth]{figures/fig_tradeoff.pdf}
+\caption{\textbf{Correctness against cost.} Colour is the method, shape the domain; each point covers the same
+faulted runs. The replay check (orange) sits within a point of the full reset (black) while saving a quarter to two
+fifths of the model calls. Plain selective recovery (blue) saves as much but loses correctness, almost entirely on
+dropped notes. In software release the two plain selective variants coincide (the hollow marker overlays the
+filled one).}
 \label{fig:tradeoff}
-\end{figure*}
+\end{figure}
 
-\begin{figure*}[t]
+\begin{figure}[t]
 \centering
-\includegraphics[width=\textwidth]{figures/fig_precision.pdf}
-\caption{\textbf{Precision.} (a) Share of reruns spent on agents the fault had not changed. (b) Share of
-recoveries that kept at least one agent the fault had changed. Only selective recovery with the replay check is
-low on both.}
+\includegraphics[width=\columnwidth]{figures/fig_precision.pdf}
+\caption{\textbf{The two errors of recovery.} Horizontal: share of reruns spent on agents the fault had not
+changed. Vertical: share of recoveries that kept an agent the fault had changed. Best is bottom left. Only the
+replay check (orange) has no missed damage while wasting fewer reruns than the full reset (black).}
 \label{fig:precision}
-\end{figure*}
+\end{figure}
 
-\subsection{Selective recovery is as correct as a full reset, for less}
+\subsection{Nearly as correct as a full reset, for less}
 
 \Cref{fig:tradeoff} shows the main result. With the replay check, selective recovery is correct in
 \AirReplayCorrect\% of aircraft recoveries, \MedReplayCorrect\% in medication and \SoftReplayCorrect\% in software
@@ -314,13 +316,13 @@ ignores the poison) but leave the tampered file in place, which a clean recovery
 
 \subsection{Fewer wasted reruns, and no missed damage}
 
-\Cref{fig:precision}(a) shows how much of each method's work is wasted. The full reset spends \AirResetWaste\%,
+\Cref{fig:precision} places every method on both errors at once. Horizontally it shows how much of each method's work is wasted. The full reset spends \AirResetWaste\%,
 \MedResetWaste\% and \SoftResetWaste\% of its reruns on agents the fault had not changed; selective recovery
 spends \AirSelWaste\%, \MedSelWaste\% and \SoftSelWaste\%. The remaining waste comes from agents that read the
 fault and were not fooled by it: the model often refuses or ignores injected text, so its conclusions do not
 change, but a method that looks only at reads cannot tell such an agent from one that was fooled.
 
-\Cref{fig:precision}(b) shows missed damage. Without the replay check, selective recovery keeps an agent the fault
+Vertically it shows missed damage. Without the replay check, selective recovery keeps an agent the fault
 had changed in \AirSelMiss\%, \MedSelMiss\% and \SoftSelMiss\% of recoveries. With it, the rate is
 \AirReplayMiss\% in all three domains. The replay check costs a little efficiency: it adds agents to
 \AirReplayAddShare\%, \MedReplayAddShare\% and \SoftReplayAddShare\% of recoveries (\AirReplayAddMean,
@@ -440,9 +442,12 @@ And a replay-fidelity check before trusting the replay check.
 
 Our teams are small (five or seven agents, about eight to fifteen notes, top-4 search), so a fault early in the
 chain reaches most agents and caps what any selective method can save. We used one hosted model, three correlated
-repetitions and synthetic tasks; recovery is told which item is faulty; the claim extraction is hand-written per
-domain; and outside actions are reported, not prevented. Because the model refuses overt attacks, those faults
-measure the model more than recovery.
+repetitions and synthetic tasks; the claim extraction is hand-written per domain; and outside actions are reported, not prevented. Because the model refuses overt attacks, those faults
+measure the model more than recovery. Recovery is told which item is faulty. The one detector we tested, the first
+phase's verify-every-write baseline, missed every initiating wrong diagnosis and caught later faults only when they
+left a visible inconsistency, so automatic detection that feeds this recovery is the natural next step. The replay check also over-approximates: it
+notices that a kept agent's search would now return a different note, not whether that note would change the agent's
+answer, so checking whether a missing note actually matters is future work.
 
 Restart is not recovery when a fault lives on in shared memory or in files. Recording what each agent actually
 retrieved, at the moment it retrieved it, is enough to repair the board and the files and rerun only the agents a
@@ -452,7 +457,7 @@ gap. What still limits precision is that a read cannot tell an agent that saw a 
 that was fooled.
 
 \paragraph{Artifacts.} Code, tasks, prompts, run logs, tables and the experiment diary:
-\url{https://github.com/mansidhamne/agent-state-recovery} (branch \texttt{phase2\_krishna}).
+\url{https://github.com/mansidhamne/agent-state-recovery}.
 
 % ---------------------------------------------------------------------
 \small
