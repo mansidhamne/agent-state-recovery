@@ -207,7 +207,7 @@ are always reported separately. Details: [`docs/metrics.md`](docs/metrics.md).
 
 ## Interactive demo
 
-[**Open the replay**](https://mansidhamne.github.io/agent-state-recovery/replay/final_replay.html) in your browser (nothing to install). It plays eight real runs
+[**Open the replay**](https://mansidhamne.github.io/agent-state-recovery/replay/final_replay.html) in your browser. It plays eight real runs
 from our experiments step by step: the agents, the notes on the shared board, where the fault enters, and what each
 recovery method redoes, played one method after another from the same faulted run. Each scene first states the case,
 the fault and the right answer.
@@ -216,10 +216,7 @@ the fault and the right answer.
 
 Good places to start: [a dropped note](https://mansidhamne.github.io/agent-state-recovery/replay/final_replay.html#scene=4) (selective recovery alone fails,
 the replay check fixes it), [the source file is wrong](https://mansidhamne.github.io/agent-state-recovery/replay/final_replay.html#scene=5), and
-[medication: an order that cannot be recalled](https://mansidhamne.github.io/agent-state-recovery/replay/final_replay.html#scene=7). The page is one self-contained file,
-[`replay/final_replay.html`](replay/final_replay.html), built from the run logs by
-[`scripts/export_final_replay.py`](scripts/export_final_replay.py); the Phase 1 version is
-[`replay/replay.html`](replay/replay.html).
+[medication: an order that cannot be recalled](https://mansidhamne.github.io/agent-state-recovery/replay/final_replay.html#scene=7).
 
 ---
 
