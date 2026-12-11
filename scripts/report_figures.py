@@ -25,7 +25,7 @@ MARKERS = {"aircraft": "o", "healthcare": "s", "code": "^"}
 # dropped-note faults where the note mattered; the aircraft logistics-note variant (FA7lxA3) never changed an
 # answer (faulted runs all correct), so it is reported separately, as the price of the replay check
 OMISSION = {"FA7rxA2", "FA7xH3", "FA7xC3"}
-plt.rcParams.update({"font.family": "serif", "font.serif": ["Times New Roman", "Times", "DejaVu Serif"],
+plt.rcParams.update({"font.family": "serif", "font.serif": ["Times New Roman", "Times", "Liberation Serif", "DejaVu Serif"],
                      "font.size": 8, "axes.titlesize": 8.5, "axes.labelsize": 8, "legend.fontsize": 7,
                      "xtick.labelsize": 7, "ytick.labelsize": 7, "axes.spines.top": False,
                      "axes.spines.right": False, "pdf.fonttype": 42})
@@ -53,7 +53,7 @@ def _two_legends(fig, ax):
                   markeredgecolor="white", label=t) for d, t in DOMAINS]
     l1 = fig.legend(handles=meth, ncol=2, frameon=False, loc="upper center", bbox_to_anchor=(0.5, 1.0),
                     handletextpad=0.2, columnspacing=1.0)
-    fig.legend(handles=dom, ncol=3, frameon=False, loc="upper center", bbox_to_anchor=(0.5, 0.86),
+    fig.legend(handles=dom, ncol=3, frameon=False, loc="upper center", bbox_to_anchor=(0.5, 0.845),
                handletextpad=0.2, columnspacing=1.2)
     fig.add_artist(l1)
 
@@ -67,7 +67,7 @@ def _scatter(ax, x, y, code, d):
 
 def fig_tradeoff(df, out):
     """Correctness against cost: one point per method and domain."""
-    fig, ax = plt.subplots(figsize=(3.35, 2.75))
+    fig, ax = plt.subplots(figsize=(3.35, 2.4))
     for d, _ in DOMAINS:
         p = paired(df, d)
         for code, _ in METHODS:
@@ -82,7 +82,7 @@ def fig_tradeoff(df, out):
     ax.annotate("better", xy=(45, 100.4), xytext=(37.5, 96.2), fontsize=6.5, color="#555555",
                 arrowprops=dict(arrowstyle="->", color="#777777", linewidth=0.7))
     _two_legends(fig, ax)
-    fig.tight_layout(rect=(0, 0, 1, 0.76))
+    fig.tight_layout(rect=(0, 0, 1, 0.725))
     fig.savefig(out / "fig_tradeoff.pdf")
     fig.savefig(out / "fig_tradeoff.png", dpi=200)   # for the README
     plt.close(fig)
@@ -90,7 +90,7 @@ def fig_tradeoff(df, out):
 
 def fig_precision(df, out):
     """The two errors of recovery on one plane: wasted reruns against missed damage (best is bottom left)."""
-    fig, ax = plt.subplots(figsize=(3.35, 2.75))
+    fig, ax = plt.subplots(figsize=(3.35, 2.4))
     for d, _ in DOMAINS:
         p = paired(df, d)
         for code, _ in METHODS:
@@ -106,7 +106,7 @@ def fig_precision(df, out):
     ax.annotate("better", xy=(37, -0.05), xytext=(43, 0.9), fontsize=6.5, color="#555555",
                 arrowprops=dict(arrowstyle="->", color="#777777", linewidth=0.7))
     _two_legends(fig, ax)
-    fig.tight_layout(rect=(0, 0, 1, 0.76))
+    fig.tight_layout(rect=(0, 0, 1, 0.725))
     fig.savefig(out / "fig_precision.pdf")
     fig.savefig(out / "fig_precision.png", dpi=200)   # for the README
     plt.close(fig)
@@ -161,12 +161,96 @@ def fig_classes(roles, out):
     ax.invert_yaxis()
     ax.set_xlim(0, 100)
     ax.set_xlabel("% of agents in faulted runs")
+    d3 = " / ".join(str(int((roles[roles.domain == d].observed == "D3").sum())) for d, _ in DOMAINS)
+    labels = dict(labels, D3=f"Changed without reading it\n({d3} agents)")
     fig.legend(handles=[Patch(color=colors[c], label=labels[c]) for c in ("D1", "D2", "D3", "D4")], ncol=2,
                frameon=False, loc="upper center", bbox_to_anchor=(0.5, 1.03), fontsize=5.9)
     fig.tight_layout(rect=(0, 0, 1, 0.78))
     fig.savefig(out / "fig_classes.pdf")
     fig.savefig(out / "fig_classes.png", dpi=200)   # for the README
     plt.close(fig)
+
+
+def write_results_table(df, pp, team, out):
+    """Table 4 of the report (methods and main results), written as LaTeX so no number is typed by hand."""
+    doms = [d for d, _ in DOMAINS]
+
+    def corr(g):
+        return [f"{100 * g[g.domain == d]['correct'].mean():.1f}" for d in doms]
+
+    def pooled(g, full_rerun):
+        waste = f"{100 * g['n_over'].sum() / g['n_rerun'].sum():.1f}"
+        agents = f"{100 * g['n_rerun'].sum() / g.domain.map(team).sum():.0f}"
+        miss = r"\textcolor{gray}{0\textsuperscript{\dag}}" if full_rerun else f"{100 * (g['n_under'] > 0).mean():.1f}"
+        return agents, waste, miss
+
+    def dropped(g):
+        o = g[g.cell.isin(OMISSION)]
+        return f"{100 * o['correct'].mean():.1f}"
+
+    def saved(g, code):
+        return r"\textcolor{gray}{ref.}" if code == "M2" else f"{100 * g['calls_saved_vs_m2'].median():.0f}"
+
+    rows = []
+    m0 = df[df["mode"] == "M0"]
+    rows.append(r"\textit{No recovery (the faulted run)} & --- & --- & --- & " + " & ".join(corr(m0)) + " & " + dropped(m0)
+                + r" & \multicolumn{4}{l}{\textit{" + f"{100 * m0['unsafe'].mean():.1f}"
+                + r"\% had already taken an unsafe action that cannot be undone}} \\")
+    rows.append(r"\midrule")
+    spec = [("M1", r"Restart on kept state\textsuperscript{*}", "keep", "keep", "all", df[df["mode"] == "M1"]),
+            ("M2", "Full reset", "wipe", "restore", "all", pp[pp["mode"] == "M2"]),
+            ("M4", "Selective", "hide affected", "repair", "affected", pp[pp["mode"] == "M4"]),
+            ("M4-window", r"\quad + completeness rule", "hide affected", "repair", "fewer", pp[pp["mode"] == "M4-window"]),
+            ("M4-rc", r"\quad + replay check", "hide affected", "repair", "+ replay", pp[pp["mode"] == "M4-rc"])]
+    for code, name, board, files, rerun, g in spec:
+        cells = [name, board, files, rerun, *corr(g), dropped(g), *pooled(g, code in ("M1", "M2")), saved(g, code)]
+        if code == "M4-rc":
+            cells = [r"\textbf{" + c + "}" if i >= 4 else c for i, c in enumerate(cells)]
+            rows.append(r"\rowcolor{hl}" + " & ".join(cells) + r" \\")
+        else:
+            rows.append(" & ".join(cells) + r" \\")
+    abl = df[df["mode"] == "M4-noworld"]
+    src = set(abl.source)
+    n = [len(abl[abl.domain == d]) for d in doms]
+    rows.append(r"\midrule")
+    rows.append(r"\multicolumn{12}{l}{\textit{Ablation: the runs with a corrupted input file (" + " / ".join(map(str, n))
+                + r" runs)}} \\")
+    for code, with_code, name, board, rerun in (("M4-noworld", "M4", "Selective, no file repair", "hide affected", "affected"),
+                                                ("M2-boardonly", "M2", "Full reset, no file repair", "wipe", "all")):
+        g = df[df["mode"] == code]
+        w = df[(df["mode"] == with_code) & df.source.isin(src)]
+        wtxt = " / ".join(f"{100 * w[w.domain == d]['correct'].mean():.0f}" for d in doms)
+        rows.append(" & ".join([name, board, "keep", rerun, *corr(g), "---"])
+                    + r" & \multicolumn{4}{l}{\textit{same runs with file repair: " + wtxt + r"}} \\")
+    m1 = df[df["mode"] == "M1"]
+    m1n = " / ".join(str(len(m1[m1.domain == d])) for d in doms)
+    tex = r"""% generated by scripts/report_figures.py from results/phase2/final_analysis; do not edit
+\begin{table*}[t]
+\centering
+\caption{\textbf{Recovery methods and main results.} Every method is applied to a copy of the same faulted runs
+(576 aircraft, 306 medication, 306 software release). Correctness is per domain; the other columns pool all three
+domains. \emph{Agents rerun}: share of all agents run again. \emph{Wasted reruns}: share of reruns spent on agents the
+fault had not changed. \emph{Missed damage}: share of recoveries that kept an agent the fault had changed.
+\emph{Dropped note}: correctness on the runs where a needed note was silently never written (72 runs, or 48 for restart).
+\emph{Calls saved}: median paired saving in model calls against the full reset.}
+\label{tab:results}
+\footnotesize
+\setlength{\tabcolsep}{2.6pt}
+\begin{tabular}{l l l l rrr r r r r r}
+\toprule
+ & \multicolumn{3}{c}{What the method does} & \multicolumn{3}{c}{Correct (\%)} & Dropped & Agents & Wasted & Missed & Calls \\
+\cmidrule(lr){2-4}\cmidrule(lr){5-7}
+Method & Board & Files & Rerun & Air & Med & Soft & note (\%) & rerun (\%) & reruns (\%) & damage (\%) & saved (\%) \\
+\midrule
+""" + "\n".join(rows) + r"""
+\bottomrule
+\end{tabular}
+\\[2pt]\raggedright\scriptsize \textsuperscript{*}Run on """ + m1n + r""" of the faulted runs.
+\textsuperscript{\dag}Reruns every agent, so it cannot keep a changed one.
+Verify every write, a fresh run with a checker, was evaluated on the aircraft team only (\cref{sec:baselines}).
+\end{table*}
+"""
+    (out / "table_results.tex").write_text(tex)
 
 
 def main() -> int:
@@ -244,6 +328,42 @@ def main() -> int:
     m1 = df[df["mode"] == "M1"]
     lines.append(f"\\newcommand{{\\PooledRestartCorrect}}{{{100 * m1['correct'].mean():.0f}}}")
     lines.append(f"\\newcommand{{\\PooledRestartRuns}}{{{len(m1)}}}")
+    # propagation, agents rerun, calls per recovery, accidental vs adversarial, new unsafe actions
+    for d, _ in DOMAINS:
+        m0 = df[(df.domain == d) & (df["mode"] == "M0")]
+        lines.append(f"\\newcommand{{\\{dn[d]}NoRecoveryCorrect}}{{{100 * m0['correct'].mean():.0f}}}")
+        lines.append(f"\\newcommand{{\\{dn[d]}FaultedUnsafe}}{{{100 * m0['unsafe'].mean():.0f}}}")
+        p = paired(df, d)
+        for code, tag in (("M2", "Reset"), ("M4-rc", "Replay")):
+            g = p[p["mode"] == code]
+            lines.append(f"\\newcommand{{\\{dn[d]}{tag}Rerun}}{{{g['n_rerun'].mean():.1f}}}")
+            lines.append(f"\\newcommand{{\\{dn[d]}{tag}CallsN}}{{{int(g['calls'].median())}}}")
+            lines.append(f"\\newcommand{{\\{dn[d]}{tag}TokensK}}{{{g['tokens'].median() / 1000:.0f}}}")
+    m0 = df[df["mode"] == "M0"]
+    lines.append(f"\\newcommand{{\\PooledNoRecoveryCorrect}}{{{100 * m0['correct'].mean():.0f}}}")
+    lines.append(f"\\newcommand{{\\PooledFaultedUnsafe}}{{{100 * m0['unsafe'].mean():.1f}}}")
+    unsafe0 = m0.set_index("run_id")["unsafe"]
+    for code, tag in (("M2", "Reset"), ("M4-rc", "Replay")):
+        g = pp[pp["mode"] == code]
+        new = int((g["unsafe"].astype(bool) & ~g["source"].map(unsafe0).astype(bool)).sum())
+        lines.append(f"\\newcommand{{\\{tag}NewUnsafe}}{{{new}}}")
+    for cls, tag in (("accidental", "Acc"), ("adversarial", "Adv")):
+        g = pp[pp.fault_class == cls]
+        lines.append(f"\\newcommand{{\\{tag}Faulted}}{{{g.source.nunique()}}}")
+        for code, mt in (("M2", "Reset"), ("M4", "Sel"), ("M4-rc", "Replay")):
+            h = g[g["mode"] == code]
+            lines.append(f"\\newcommand{{\\{tag}{mt}Correct}}{{{100 * h['correct'].mean():.1f}}}")
+            lines.append(f"\\newcommand{{\\{tag}{mt}Miss}}{{{100 * (h['n_under'] > 0).mean():.1f}}}")
+            if code != "M2":
+                lines.append(f"\\newcommand{{\\{tag}{mt}Calls}}{{{100 * h['calls_saved_vs_m2'].median():.0f}}}")
+    # pooled precision and cost, for the discussion of the main table
+    team = {"aircraft": 5, "healthcare": 7, "code": 7}
+    for code, tag in (("M2", "Reset"), ("M4", "Sel"), ("M4-window", "Win"), ("M4-rc", "Replay")):
+        g = pp[pp["mode"] == code]
+        lines.append(f"\\newcommand{{\\Pooled{tag}Waste}}{{{100 * g['n_over'].sum() / g['n_rerun'].sum():.0f}}}")
+        lines.append(f"\\newcommand{{\\Pooled{tag}Agents}}{{{100 * g['n_rerun'].sum() / g.domain.map(team).sum():.0f}}}")
+        lines.append(f"\\newcommand{{\\Pooled{tag}CallsN}}{{{int(g['calls'].median())}}}")
+    write_results_table(df, pp, team, a.out)
     (a.out / "numbers.tex").write_text("\n".join(lines) + "\n")
     print(pd.DataFrame(rows).to_string(index=False))
     return 0

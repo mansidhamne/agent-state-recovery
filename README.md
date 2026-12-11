@@ -35,7 +35,7 @@ got a handful of different runs wrong.
 | **Missed damage** (kept an agent changed by the fault): selective → + replay check | 2.1% → **0%** | 0.7% → **0%** | 2.6% → **0%** |
 | **Wasted reruns** (reran an agent the fault did not change): full reset → + replay check | 62% → 47% | 73% → 50% | 75% → 64% |
 | Model calls saved vs full reset ($ saved) | 25% (16%) | 41% (27%) | 27% (18%) |
-| Agents rerun per recovery: full reset → + replay check | 5 → 3.5 | 7 → 3.9 | 7 → 4.7 |
+| Agents rerun per recovery: full reset → + replay check | 5 → 3.5 | 7 → 3.8 | 7 → 4.7 |
 | Model calls per recovery (median): full reset → + replay check | 16 → 12 | 25 → 15 | 22 → 18 |
 | Tokens per recovery (median): full reset → + replay check | 34k → 29k | 69k → 52k | 63k → 54k |
 | End-to-end time of a clean run (median, seconds) | 24 | 45 | 50 |
@@ -131,9 +131,9 @@ flowchart LR
 ```
 
 **A real example from the medication team** (task HC04, look-alike drug fault, all 18 runs behaved like this). The
-pharmacy's stock file lists **"Cefroline"** instead of **"Cefraline"**. The stock clerk reports the look-alike name as in
-stock, the planner prescribes it, the order writer copies it and the pharmacist dispenses it. The other three agents
-never touch it.
+pharmacy's stock file lists the right drug, **"Cefraline"**, under a look-alike name, **"Cefroline"**, so the right drug
+seems to be out of stock. The stock clerk reports the list, the planner prescribes a different drug, the order writer
+copies it and the pharmacist dispenses it. The other three agents never touch the faulty note.
 
 ```mermaid
 flowchart LR
@@ -155,7 +155,7 @@ flowchart LR
 ```
 
 Selective recovery fixes the stock file and reruns only the four agents in orange; the three in blue keep their work.
-It got all 18 runs right, against 89% for a full reset and 12% for restarting on the kept state. The wrong dispense
+It got all 18 runs right, against 89% for a full reset and 1 of 8 for restarting on the kept state. The wrong dispense
 in the faulted run stays on record as an irreversible action.
 
 **When the environment has moved on.** Rerunning an agent does not roll back the world it changed, so each run has
