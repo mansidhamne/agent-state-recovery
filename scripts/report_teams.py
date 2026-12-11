@@ -1,4 +1,4 @@
-"""The three agent teams (Figure in Sec. 2), drawn at print size (7 in wide). python scripts/report_teams.py report/figures
+"""The three agent teams (Figure in Sec. 2), drawn at print size (7 in wide). python scripts/report_teams.py report/phase2/figures
 
 Each row is one team: the agents that gather information feed the planner, then the writer, then the agent that
 takes the action that cannot be recalled. A dashed arrow marks a direct re-check of an earlier note (prompts H7, C7).
@@ -103,4 +103,4 @@ def main(out: Path) -> None:
 
 
 if __name__ == "__main__":
-    main(Path(sys.argv[1] if len(sys.argv) > 1 else "report/figures"))
+    main(Path(sys.argv[1] if len(sys.argv) > 1 else "report/phase2/figures"))

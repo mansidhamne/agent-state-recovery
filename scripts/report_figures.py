@@ -3,7 +3,7 @@
 Plain names only (no fault or mode codes). Comparisons are paired: a faulted run counts only if it has a
 recovery under every compared method, so all methods face exactly the same damage.
 
-Usage: python scripts/report_figures.py --m8 results/phase2/final_analysis --out report/figures
+Usage: python scripts/report_figures.py --m8 results/phase2/final_analysis --out report/phase2/figures
 """
 from __future__ import annotations
 
@@ -256,7 +256,7 @@ Verify every write, a fresh run with a checker, was evaluated on the aircraft te
 def main() -> int:
     ap = argparse.ArgumentParser()
     ap.add_argument("--m8", type=Path, default=Path("results/phase2/final_analysis"))
-    ap.add_argument("--out", type=Path, default=Path("report/figures"))
+    ap.add_argument("--out", type=Path, default=Path("report/phase2/figures"))
     a = ap.parse_args()
     a.out.mkdir(parents=True, exist_ok=True)
     df = pd.read_csv(a.m8 / "runs.csv")

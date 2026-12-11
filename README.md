@@ -6,7 +6,7 @@
 CSE 291A: Systems for LLMs and AI Agents · UC San Diego · Fall 2026</p>
 
 
-<img src="report/figures/fig_arch.png" width="900" alt="How a fault spreads through an agent team, and how selective recovery repairs it">
+<img src="report/phase2/figures/fig_arch.png" width="900" alt="How a fault spreads through an agent team, and how selective recovery repairs it">
 
 </div>
 
@@ -16,7 +16,7 @@ CSE 291A: Systems for LLMs and AI Agents · UC San Diego · Fall 2026</p>
 
 **Jump to:** [Results](#results-at-a-glance) · [How it works](#how-it-works) · [Interactive demo](#interactive-demo) · [Quick start](#quick-start) ·
 [Reproduce the results](#reproduce-the-results) · [The dataset](#the-dataset) · [Repository map](#repository-map) ·
-[Limitations](#limitations) · [Report](report/final_report.pdf)
+[Limitations](#limitations) · [Report](report/phase2/final_report.pdf)
 
 ---
 
@@ -66,12 +66,12 @@ for the full reset and 3 of 1,188 for selective recovery with the replay check.
 events per run), and tracing a fault takes under half a millisecond. The figure below shows the precision side of the
 trade-off: what each method reruns for nothing, against what it wrongly keeps.
 
-<p align="center"><img src="report/figures/fig_precision.png" width="480" alt="Wasted reruns against missed damage"></p>
+<p align="center"><img src="report/phase2/figures/fig_precision.png" width="480" alt="Wasted reruns against missed damage"></p>
 
 <table>
 <tr>
-<td width="50%"><img src="report/figures/fig_tradeoff.png" alt="Correctness against cost"></td>
-<td width="50%"><img src="report/figures/fig_omission.png" alt="Silently dropped note"></td>
+<td width="50%"><img src="report/phase2/figures/fig_tradeoff.png" alt="Correctness against cost"></td>
+<td width="50%"><img src="report/phase2/figures/fig_omission.png" alt="Silently dropped note"></td>
 </tr>
 <tr>
 <td><b>Correctness against cost.</b> Colour is the method, shape the domain. The replay check (orange) sits next to the
@@ -267,7 +267,7 @@ number behind the report.
 | What | Command |
 |---|---|
 | Every figure and number in the report | `python scripts/report_figures.py` |
-| The architecture figure | `python scripts/report_arch.py report/figures` |
+| The architecture figure | `python scripts/report_arch.py` |
 | Re-check that every dataset can expose both errors | `python scripts/validate_coverage.py --domain healthcare` (or `code`, `aircraft`) |
 
 **From the raw runs** (minutes, no model). The 7,519 run folders (1.6 GB) are too large for git, so they are published
@@ -338,7 +338,7 @@ Details: [`docs/datasets.md`](docs/datasets.md).
 ```
 agent-state-recovery/
 ├── report/
-│   ├── final_report.pdf, .tex      final report (Phase 2) and its figures in figures/
+│   ├── phase2/                     final report (final_report.pdf, .tex, references.bib) and its figures
 │   └── phase1/                     Phase 1 report
 ├── src/mccr/                       the harness: agents, board, tools, faults, provenance, recovery, grader, metrics
 ├── domains/                        one pack per team: content, rules, task generator, prompts, claim extractors

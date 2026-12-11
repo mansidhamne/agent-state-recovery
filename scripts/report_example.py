@@ -4,7 +4,7 @@ Every label that states a fact (which agents read what, which drug was chosen, h
 many files were restored, which agents were kept, how many model calls each recovery used, and whether it passed)
 is read from the run folders and results/phase2/final_analysis/runs.csv, not typed by hand.
 
-Usage: python scripts/report_example.py [--run HC04__N1xH4__M0__observe__r0] [--out report/figures]
+Usage: python scripts/report_example.py [--run HC04__N1xH4__M0__observe__r0] [--out report/phase2/figures]
 """
 from __future__ import annotations
 

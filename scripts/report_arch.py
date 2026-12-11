@@ -1,4 +1,4 @@
-"""Architecture figure for the final report (plain language). python scripts/report_arch.py report/figures
+"""Architecture figure for the final report (plain language). python scripts/report_arch.py report/phase2/figures
 
 Drawn at its printed size (7 in wide, the full text block), so the font sizes below are the sizes on the page:
 8 pt inside boxes, 9-9.5 pt for headings.
@@ -92,6 +92,6 @@ ax.text(0.008, 0.06, "Actions that cannot be undone (an order placed, a drug dis
         "never counted as recovered.\nThe same machinery runs unchanged on the two seven-agent teams: hospital "
         "medication ordering and software release triage.", fontsize=NOTE, color=PURPLE, va="center", linespacing=1.2)
 
-out = Path(sys.argv[1] if len(sys.argv) > 1 else "report/figures")
+out = Path(sys.argv[1] if len(sys.argv) > 1 else "report/phase2/figures")
 fig.savefig(out / "fig_arch.pdf")
 fig.savefig(out / "fig_arch.png", dpi=200)

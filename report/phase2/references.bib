@@ -1,0 +1,318 @@
+% =====================================================================
+% references.bib -- CSE 291A Fall 2026, Option 5 final report
+% Entries verified on 2026-12-10 against PMLR, NeurIPS proceedings, ACL Anthology,
+% USENIX/dblp, ACM DL, Springer, IOS Press, iclr.cc and arXiv abstract pages.
+% Keys are unchanged from the old thebibliography, except yu2026rollback -> wang2026rollback
+% (first author is Yiqi Wang).
+% =====================================================================
+
+% ---------------- Fault propagation in LLMs and multi-agent systems ----------------
+
+@inproceedings{snowball,
+  author    = {Muru Zhang and Ofir Press and William Merrill and Alisa Liu and Noah A. Smith},
+  title     = {How Language Model Hallucinations Can Snowball},
+  booktitle = {Proceedings of the 41st International Conference on Machine Learning ({ICML})},
+  series    = {Proceedings of Machine Learning Research},
+  volume    = {235},
+  pages     = {59670--59684},
+  publisher = {PMLR},
+  year      = {2024},
+  url       = {https://proceedings.mlr.press/v235/zhang24ay.html}
+}
+
+@inproceedings{resilience,
+  author    = {Jen-Tse Huang and J. Zhou and T. Jin and X. Zhou and Z. Chen and W. Wang and Y. Yuan and Michael R. Lyu and Maarten Sap},
+  title     = {On the Resilience of {LLM}-Based Multi-Agent Collaboration with Faulty Agents},
+  booktitle = {Proceedings of the 42nd International Conference on Machine Learning ({ICML})},
+  series    = {Proceedings of Machine Learning Research},
+  volume    = {267},
+  pages     = {26202--26226},
+  publisher = {PMLR},
+  year      = {2025},
+  url       = {https://proceedings.mlr.press/v267/huang25ay.html}
+}
+
+@inproceedings{mast,
+  author    = {Mert Cemri and M. Z. Pan and S. Yang and L. A. Agrawal and B. Chopra and R. Tiwari and Kurt Keutzer and Aditya Parameswaran and Dan Klein and Kannan Ramchandran and Matei Zaharia and Joseph E. Gonzalez and Ion Stoica},
+  title     = {Why Do Multi-Agent {LLM} Systems Fail?},
+  booktitle = {Advances in Neural Information Processing Systems ({NeurIPS}), Datasets and Benchmarks Track},
+  year      = {2025},
+  note      = {arXiv:2503.13657}
+}
+
+@inproceedings{agentsmith,
+  author    = {X. Gu and X. Zheng and T. Pang and C. Du and Q. Liu and Y. Wang and J. Jiang and M. Lin},
+  title     = {Agent {Smith}: A Single Image Can Jailbreak One Million Multimodal {LLM} Agents Exponentially Fast},
+  booktitle = {Proceedings of the 41st International Conference on Machine Learning ({ICML})},
+  series    = {Proceedings of Machine Learning Research},
+  volume    = {235},
+  pages     = {16647--16672},
+  publisher = {PMLR},
+  year      = {2024},
+  url       = {https://proceedings.mlr.press/v235/gu24e.html}
+}
+
+@inproceedings{infection,
+  author    = {Donghyun Lee and Mo Tiwari and Brando Miranda},
+  title     = {Prompt Infection: {LLM}-to-{LLM} Prompt Injection within Multi-agent Systems},
+  booktitle = {Computer Security. {ESORICS} 2025 International Workshops},
+  publisher = {Springer Nature Switzerland},
+  address   = {Cham},
+  pages     = {511--520},
+  year      = {2026},
+  doi       = {10.1007/978-3-032-16092-8_28}
+}
+
+% ---------------- Attack benchmarks ----------------
+
+@inproceedings{agentdojo,
+  author    = {Edoardo Debenedetti and Jie Zhang and Mislav Balunovi{\'c} and Luca Beurer-Kellner and Marc Fischer and Florian Tram{\`e}r},
+  title     = {{AgentDojo}: A Dynamic Environment to Evaluate Prompt Injection Attacks and Defenses for {LLM} Agents},
+  booktitle = {Advances in Neural Information Processing Systems ({NeurIPS}), Datasets and Benchmarks Track},
+  volume    = {37},
+  pages     = {82895--82920},
+  publisher = {Curran Associates, Inc.},
+  year      = {2024},
+  doi       = {10.52202/079017-2636}
+}
+
+@inproceedings{tamas,
+  author    = {I. Kavathekar and H. Jain and A. Rathod and Ponnurangam Kumaraguru and T. Ganu},
+  title     = {{TAMAS}: Benchmarking Adversarial Risks in Multi-Agent {LLM} Systems},
+  booktitle = {Proceedings of the 64th Annual Meeting of the Association for Computational Linguistics ({ACL}) (Volume 1: Long Papers)},
+  pages     = {31238--31268},
+  year      = {2026},
+  doi       = {10.18653/v1/2026.acl-long.1442},
+  url       = {https://aclanthology.org/2026.acl-long.1442/}
+}
+
+% ---------------- Rollback and selective re-execution ----------------
+
+@article{elnozahy2002rollback,
+  author    = {E. N. Elnozahy and Lorenzo Alvisi and Yi-Min Wang and David B. Johnson},
+  title     = {A Survey of Rollback-Recovery Protocols in Message-Passing Systems},
+  journal   = {ACM Computing Surveys},
+  volume    = {34},
+  number    = {3},
+  pages     = {375--408},
+  year      = {2002},
+  doi       = {10.1145/568522.568525}
+}
+
+@inproceedings{kim2010retro,
+  author    = {Taesoo Kim and Xi Wang and Nickolai Zeldovich and M. Frans Kaashoek},
+  title     = {Intrusion Recovery Using Selective Re-execution},
+  booktitle = {9th {USENIX} Symposium on Operating Systems Design and Implementation ({OSDI})},
+  pages     = {89--104},
+  publisher = {{USENIX} Association},
+  year      = {2010},
+  url       = {http://www.usenix.org/events/osdi10/tech/full_papers/Kim.pdf}
+}
+
+@inproceedings{warp,
+  author    = {Ramesh Chandra and Taesoo Kim and Meelap Shah and Neha Narula and Nickolai Zeldovich},
+  title     = {Intrusion Recovery for Database-Backed Web Applications},
+  booktitle = {Proceedings of the 23rd ACM Symposium on Operating Systems Principles ({SOSP})},
+  pages     = {101--114},
+  year      = {2011},
+  doi       = {10.1145/2043556.2043567}
+}
+
+@article{buildsystems,
+  author    = {Andrey Mokhov and Neil Mitchell and Simon {Peyton Jones}},
+  title     = {Build Systems {\`a} la Carte},
+  journal   = {Proceedings of the ACM on Programming Languages},
+  volume    = {2},
+  number    = {ICFP},
+  pages     = {79:1--79:29},
+  year      = {2018},
+  doi       = {10.1145/3236774}
+}
+
+% ---------------- Agent memory: poisoning and memory layers ----------------
+
+@inproceedings{chen2024agentpoison,
+  author    = {Zhaorun Chen and Zhen Xiang and Chaowei Xiao and Dawn Song and Bo Li},
+  title     = {{AgentPoison}: Red-teaming {LLM} Agents via Poisoning Memory or Knowledge Bases},
+  booktitle = {Advances in Neural Information Processing Systems ({NeurIPS})},
+  volume    = {37},
+  pages     = {130185--130213},
+  year      = {2024}
+}
+
+@inproceedings{minja,
+  author    = {S. Dong and S. Xu and P. He and Y. Li and J. Tang and T. Liu and H. Liu and Zhen Xiang},
+  title     = {Memory Injection Attacks on {LLM} Agents via Query-Only Interaction},
+  booktitle = {Advances in Neural Information Processing Systems ({NeurIPS})},
+  volume    = {38},
+  pages     = {52119--52153},
+  year      = {2025},
+  doi       = {10.52202/085713-1554}
+}
+
+@inproceedings{chhikara2025mem0,
+  author    = {Prateek Chhikara and Dev Khant and Saket Aryan and Taranjeet Singh and Deshraj Yadav},
+  title     = {{Mem0}: Building Production-Ready {AI} Agents with Scalable Long-Term Memory},
+  booktitle = {{ECAI} 2025},
+  series    = {Frontiers in Artificial Intelligence and Applications},
+  volume    = {413},
+  pages     = {2993--3000},
+  publisher = {IOS Press},
+  year      = {2025},
+  doi       = {10.3233/FAIA251160}
+}
+
+% ---------------- Agent memory repair (2026 preprints) ----------------
+
+@misc{wang2026rollback,
+  author        = {Yiqi Wang and Caili Yu and Jiaqi Zhang and Yiqun Duan and Mingkai Zheng and Zhangkai Wu and Kaize Shi and Taotao Cai},
+  title         = {From Faulty Memories to Corrected Actions: Dependency-Guided Rollback Repair for Memory-Augmented Agents},
+  year          = {2026},
+  howpublished  = {arXiv:2608.10502},
+  eprint        = {2608.10502},
+  archivePrefix = {arXiv}
+}
+
+@misc{memtx,
+  author        = {Xiaoyang Li and Yiqi Wang and Haohui Lu and Zhi Chen and Mo Li and Pingan Song and Mingkai Zheng and Taotao Cai},
+  title         = {{MemTX}: Transactional Belief Commit for Stateful Agent Memory},
+  year          = {2026},
+  howpublished  = {arXiv:2607.23929},
+  eprint        = {2607.23929},
+  archivePrefix = {arXiv}
+}
+
+@misc{pacmi,
+  author        = {Y. Wang and J. Liu and J. Zhang and Z. Wu and Y. Duan and M. Zheng and T. Cai},
+  title         = {{PACMI}: Provenance-Aware Cascading Memory Invalidation for Long-Term {LLM} Agents},
+  year          = {2026},
+  howpublished  = {arXiv:2610.05732},
+  eprint        = {2610.05732},
+  archivePrefix = {arXiv}
+}
+
+@misc{planfence,
+  author        = {Evan Chen and Shiqiang Wang and Christopher G. Brinton},
+  title         = {Fresh Memory, Stale Plans: Derivation Currency for Distributed {LLM}-Agent Memory},
+  year          = {2026},
+  howpublished  = {arXiv:2609.03340},
+  eprint        = {2609.03340},
+  archivePrefix = {arXiv}
+}
+
+@misc{agentrewind,
+  author        = {Yu Zhuang and Kefei Chen and Yitong Duan and Shuxin Zheng and Jian Li and Xu-Yao Zhang},
+  title         = {{AgentRewind}: Recoverable Execution for Long-Horizon {LLM} Agents},
+  year          = {2026},
+  howpublished  = {arXiv:2608.14380},
+  eprint        = {2608.14380},
+  archivePrefix = {arXiv}
+}
+
+% ---------------- Transactional runtimes ----------------
+
+@inproceedings{atomix,
+  author    = {Bardia Mohammadi and Nearchos Potamitis and Lars Klein and Akhil Arora and Laurent Bindschaedler},
+  title     = {{Atomix}: Timely, Transactional Tool Use for Reliable Agentic Workflows},
+  booktitle = {{ICLR} 2026 Workshop on Agentic {AI} in the Wild: From Hallucinations to Reliable Autonomy},
+  year      = {2026},
+  note      = {arXiv:2602.14849}
+}
+
+@article{sagallm,
+  author    = {Edward Y. Chang and Longling Geng},
+  title     = {{SagaLLM}: Context Management, Validation, and Transaction Guarantees for Multi-Agent {LLM} Planning},
+  journal   = {Proceedings of the VLDB Endowment},
+  volume    = {18},
+  number    = {12},
+  pages     = {4874--4886},
+  year      = {2025},
+  doi       = {10.14778/3750601.3750611}
+}
+
+% ---------------- Failure attribution ----------------
+
+@inproceedings{whowhen,
+  author    = {Shaokun Zhang and Ming Yin and Jieyu Zhang and Jiale Liu and Zhiguang Han and Jingyang Zhang and Beibin Li and Chi Wang and Huazheng Wang and Yiran Chen and Qingyun Wu},
+  title     = {Which Agent Causes Task Failures and When? {On} Automated Failure Attribution of {LLM} Multi-Agent Systems},
+  booktitle = {Proceedings of the 42nd International Conference on Machine Learning ({ICML})},
+  series    = {Proceedings of Machine Learning Research},
+  volume    = {267},
+  pages     = {76583--76599},
+  publisher = {PMLR},
+  year      = {2025},
+  url       = {https://proceedings.mlr.press/v267/zhang25cq.html}
+}
+
+% ---------------- Added after the related-work review (verified 2026-12-10) ----------------
+
+@inproceedings{brown2003undo,
+  author    = {Aaron B. Brown and David A. Patterson},
+  title     = {Undo for Operators: Building an Undoable E-mail Store},
+  booktitle = {Proceedings of the 2003 {USENIX} Annual Technical Conference ({USENIX ATC})},
+  publisher = {{USENIX} Association},
+  year      = {2003},
+  url       = {https://www.usenix.org/conference/2003-usenix-annual-technical-conference/undo-operators-building-undoable-e-mail-store}
+}
+
+@misc{memsecbench,
+  author        = {Xuanze Chen and Xukang Xie and Wentao Fu and Jiajun Zhou and Shanqing Yu and Qi Xuan},
+  title         = {{MemSecBench}: Tracking Agent Memory Poisoning from Persistence to Consequence and Repair},
+  year          = {2026},
+  howpublished  = {arXiv:2607.27080},
+  eprint        = {2607.27080},
+  archivePrefix = {arXiv}
+}
+
+@misc{shepherd,
+  author        = {Simon Yu and Derek Chong and Ananjan Nandi and Dilara Soylu and Jiuding Sun and Christopher D. Manning and Weiyan Shi},
+  title         = {Shepherd: Enabling Programmable Meta-Agents via Reversible Agentic Execution Traces},
+  year          = {2026},
+  howpublished  = {arXiv:2605.10913},
+  eprint        = {2605.10913},
+  archivePrefix = {arXiv}
+}
+
+@misc{camel,
+  author        = {Edoardo Debenedetti and Ilia Shumailov and Tianqi Fan and Jamie Hayes and Nicholas Carlini and Daniel Fabian and Christoph Kern and Chongyang Shi and Andreas Terzis and Florian Tram{\`e}r},
+  title         = {Defeating Prompt Injections by Design},
+  year          = {2025},
+  howpublished  = {arXiv:2503.18813},
+  eprint        = {2503.18813},
+  archivePrefix = {arXiv}
+}
+
+@misc{fides,
+  author        = {Manuel Costa and Boris K{\"o}pf and Aashish Kolluri and Andrew Paverd and Mark Russinovich and Ahmed Salem and Shruti Tople and Lukas Wutschitz and Santiago Zanella-B{\'e}guelin},
+  title         = {Securing {AI} Agents with Information-Flow Control},
+  year          = {2025},
+  howpublished  = {arXiv:2505.23643},
+  eprint        = {2505.23643},
+  archivePrefix = {arXiv}
+}
+
+@inproceedings{gsafeguard,
+  author    = {Shilong Wang and Guibin Zhang and Miao Yu and Guancheng Wan and Fanci Meng and Chongye Guo and Kun Wang and Yang Wang},
+  title     = {{G-Safeguard}: A Topology-Guided Security Lens and Treatment on {LLM}-based Multi-agent Systems},
+  booktitle = {Proceedings of the 63rd Annual Meeting of the Association for Computational Linguistics ({ACL}) (Volume 1: Long Papers)},
+  pages     = {7261--7276},
+  year      = {2025},
+  doi       = {10.18653/v1/2025.acl-long.359}
+}
+
+@misc{goex,
+  author        = {Shishir G. Patil and Tianjun Zhang and Vivian Fang and Noppapon {C.} and Roy Huang and Aaron Hao and Martin Casado and Joseph E. Gonzalez and Raluca Ada Popa and Ion Stoica},
+  title         = {{GoEX}: Perspectives and Designs Towards a Runtime for Autonomous {LLM} Applications},
+  year          = {2024},
+  howpublished  = {arXiv:2404.06921},
+  eprint        = {2404.06921},
+  archivePrefix = {arXiv}
+}
+
+@inproceedings{agentracer,
+  author    = {Guibin Zhang and Junhao Wang and Junjie Chen and Wangchunshu Zhou and Kun Wang and Shuicheng Yan},
+  title     = {{AgenTracer}: Who Is Inducing Failure in the {LLM} Agentic Systems?},
+  booktitle = {International Conference on Learning Representations ({ICLR})},
+  year      = {2026},
+  note      = {arXiv:2509.03312}
+}

@@ -5,7 +5,7 @@ sub-metric in the older tables, is [`archive/METRICS.md`](archive/METRICS.md).
 
 All final numbers come from `scripts/m8_analysis.py`, which reads only the run folders (never live objects), and
 are written to `results/phase2/final_analysis/`. `scripts/report_figures.py` turns them into the report's
-figures and into `report/figures/numbers.tex`, so the report never contains a hand-copied number.
+figures and into `report/phase2/figures/numbers.tex`, so the report never contains a hand-copied number.
 
 ## Ground rules
 
