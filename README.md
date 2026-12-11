@@ -1,7 +1,7 @@
 <div align="center">
 
-<h1>When Restart Is Not Recovery</h1>
-<h3>Repairing only what a fault touched in teams of LLM agents</h3>
+<h1>Trace, Repair, Replay</h1>
+<h3>Selective Recovery in Agentic Crews</h3>
 <p><b>Mansi Dhamne · Krishna Sharma</b><br>
 CSE 291A: Systems for LLMs and AI Agents · UC San Diego · Fall 2026</p>
 
