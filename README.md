@@ -381,7 +381,7 @@ Built as a course project for CSE 291A at UC San Diego; [how it maps to the assi
 
 ```bibtex
 @misc{dhamne2026restart,
-  title  = {When Restart Is Not Recovery: Repairing Only What a Fault Touched in Teams of LLM Agents},
+  title  = {Trace, Repair, Replay: Selective Recovery in Agentic Crews},
   author = {Dhamne, Mansi and Sharma, Krishna},
   year   = {2026},
   note   = {CSE 291A course project, UC San Diego},
