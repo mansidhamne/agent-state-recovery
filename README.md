@@ -29,7 +29,7 @@ got a handful of different runs wrong.
 | | Aircraft | Medication | Software |
 |---|:-:|:-:|:-:|
 | Faulted runs recovered by every method | 576 | 306 | 306 |
-| Clean runs (no fault) correct | 97% | 100% | 90% |
+| Clean runs (no fault) correct | 98% | 100% | 100% |
 | Faulted runs correct with **no recovery** (how far faults spread) | 51% | 51% | 64% |
 | **Correct:** full reset → selective + replay check | 99.8% → 99.1% | 98.7% → 98.0% | 97.4% → 98.0% |
 | **Missed damage** (kept an agent changed by the fault): selective → + replay check | 2.1% → **0%** | 0.7% → **0%** | 2.6% → **0%** |

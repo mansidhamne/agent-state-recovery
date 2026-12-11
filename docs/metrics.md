@@ -22,8 +22,8 @@ For every agent invocation, a domain-specific extractor (`domains/<d>/fingerprin
 and files and pulls out its **claims** in the task's closed vocabulary: the diagnosis, the chosen drug and dose, the
 release decision and pinned versions, and so on. An agent of a faulted run is **changed** when its claims are not
 among the claims the same agent made in the clean runs of the same task (five per task in the new domains, eight per aircraft task). In
-clean runs this check agrees with itself almost perfectly (one disagreement in 189 claim sets in medication, none in
-software release).
+clean runs this check agrees with itself almost perfectly (3 disagreements in 720 claim sets: two in
+aircraft, one in software release, none in medication).
 
 ## The measures
 
