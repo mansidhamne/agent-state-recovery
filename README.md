@@ -14,7 +14,7 @@ CSE 291A: Systems for LLMs and AI Agents · UC San Diego · Fall 2026</p>
 
 **In one paragraph.** Agent teams share what they learn through a common memory, so one agent's mistake becomes another agent's plan. Once a note is known to be wrong, what should the team redo? We record which agent reads what, trace a fault through that record, repair the shared board and the files, and **rerun only the agents the fault actually reached**, with a replay check that catches the one case tracing cannot see: a note an agent was supposed to post but never did, so later agents decided without it while reading nothing wrong. Across three agent teams (aircraft maintenance, hospital medication ordering, software release) and 6,013 live recoveries of 1,188 faulted runs, **restarting on the kept state is correct only 86% of the time**. A full reset is correct 98.9% of the time but reruns agents the fault never touched. **Our selective recovery with the replay check is correct 98.6% of the time, never keeps an agent the fault had changed, and uses 31% fewer model calls than a full reset**.
 
-**Jump to:** [Results](#results-at-a-glance) · [How it works](#how-it-works) · [Quick start](#quick-start) ·
+**Jump to:** [Results](#results-at-a-glance) · [How it works](#how-it-works) · [Interactive demo](#interactive-demo) · [Quick start](#quick-start) ·
 [Reproduce the results](#reproduce-the-results) · [The dataset](#the-dataset) · [Repository map](#repository-map) ·
 [Limitations](#limitations) · [Report](report/final_report.pdf)
 
@@ -205,6 +205,24 @@ are always reported separately. Details: [`docs/metrics.md`](docs/metrics.md).
 
 ---
 
+## Interactive demo
+
+[**Open the replay**](https://mansidhamne.github.io/agent-state-recovery/replay/final_replay.html) in your browser (nothing to install). It plays eight real runs
+from our experiments step by step: the agents, the notes on the shared board, where the fault enters, and what each
+recovery method redoes, played one method after another from the same faulted run. Each scene first states the case,
+the fault and the right answer.
+
+<p align="center"><a href="https://mansidhamne.github.io/agent-state-recovery/replay/final_replay.html#scene=4"><img src="replay/final_replay.png" width="900" alt="The replay, scene 4 (a dropped note): no recovery and selective recovery end wrong, selective recovery with the replay check and the full reset end correct"></a></p>
+
+Good places to start: [a dropped note](https://mansidhamne.github.io/agent-state-recovery/replay/final_replay.html#scene=4) (selective recovery alone fails,
+the replay check fixes it), [the source file is wrong](https://mansidhamne.github.io/agent-state-recovery/replay/final_replay.html#scene=5), and
+[medication: an order that cannot be recalled](https://mansidhamne.github.io/agent-state-recovery/replay/final_replay.html#scene=7). The page is one self-contained file,
+[`replay/final_replay.html`](replay/final_replay.html), built from the run logs by
+[`scripts/export_final_replay.py`](scripts/export_final_replay.py); the Phase 1 version is
+[`replay/replay.html`](replay/replay.html).
+
+---
+
 ## Quick start
 
 Requirements: Python 3.12 and [uv](https://docs.astral.sh/uv/).
@@ -241,20 +259,6 @@ PYTHONPATH=src .venv/bin/python scripts/run_matrix.py --backend tritonai --domai
 
 (`--backend tritonai` means "a real model through the OpenAI-compatible client". Our results are for GLM-5.3 flash
 only, and dollar figures use TritonAI's prices.)
-
-**See a run.** [**Open the replay**](https://mansidhamne.github.io/agent-state-recovery/replay/final_replay.html) in your browser. It plays eight real runs
-from our experiments step by step: the agents, the notes on the shared board, where the fault enters, and what each
-recovery method redoes, played one method after another from the same faulted run. Each scene first states the case,
-the fault and the right answer. 
-
-Good places to start: [a dropped note](https://mansidhamne.github.io/agent-state-recovery/replay/final_replay.html#scene=4) (selective recovery alone fails,
-the replay check fixes it), [the source file is wrong](https://mansidhamne.github.io/agent-state-recovery/replay/final_replay.html#scene=5), and
-[medication: an order that cannot be recalled](https://mansidhamne.github.io/agent-state-recovery/replay/final_replay.html#scene=7). The page is one self-contained file,
-[`replay/final_replay.html`](replay/final_replay.html), built from the run logs by
-[`scripts/export_final_replay.py`](scripts/export_final_replay.py); the Phase 1 version is
-[`replay/replay.html`](replay/replay.html).
-
-<p align="center"><a href="https://mansidhamne.github.io/agent-state-recovery/replay/final_replay.html#scene=4"><img src="replay/final_replay.png" width="900" alt="The replay, scene 4 (a dropped note): no recovery and selective recovery end wrong, selective recovery with the replay check and the full reset end correct"></a></p>
 
 ---
 
